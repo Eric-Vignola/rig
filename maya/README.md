@@ -182,9 +182,9 @@ the canonical class.
 
 ### `create()` is final, `_create()` is the hook
 
-`DGNode.create(*args, **kwargs)` loads `PLUGIN_NAME` when set, calls the
-class's `_create` (which must return a node name), stamps a custom type
-when there is one and wraps the result. Subclasses override `_create`, and
+`DGNode.create(*args, **kwargs)` calls the class's `_create` (which must
+return a node name), stamps a custom type when there is one and wraps the
+result. Subclasses override `_create`, and
 that is where the constructor signatures diverge:
 
 | Call | Builds with |

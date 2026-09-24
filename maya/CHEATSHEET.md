@@ -31,9 +31,9 @@ Concepts, the resolution rules and the verified behaviour live in [`README.md`](
 | 16 | [`Choice`](#16-choice) | data types that follow the selector |
 | 17 | [`Follicle`](#17-follicle) | rivet a transform to a mesh |
 | 18 | [`Reference`](#18-reference) | file references and their namespaces |
-| 20 | [Name helpers](#20-name-helpers) | short / clean names, suffixes, component range strings |
-| 21 | [`cmds` results as typed nodes, and `Axis`](#21-cmds-results-as-typed-nodes-and-axis) | wrapping `maya.cmds` results in `PyNode`; the mirror axis |
-| 22 | [`plugins` — `load_plugin` and undo](#22-plugins--load_plugin-and-undo) | an undoable API command in six lines |
+| 19 | [Name helpers](#19-name-helpers) | short / clean names, suffixes, component range strings |
+| 20 | [`cmds` results as typed nodes, and `Axis`](#20-cmds-results-as-typed-nodes-and-axis) | wrapping `maya.cmds` results in `PyNode`; the mirror axis |
+| 21 | [`plugins` — `load_plugin` and undo](#21-plugins--load_plugin-and-undo) | an undoable API command in six lines |
 
 ---
 
@@ -1095,7 +1095,7 @@ print(cmds.objExists("hero:cube"), Reference.find_by_path(path))                
 
 ---
 
-## 20. Name helpers
+## 19. Name helpers
 
 Pure string functions; nothing here touches the scene. Each lives beside the
 class that uses it: `dg_node` (short and clean names), `joint`
@@ -1119,7 +1119,7 @@ print(list(iter_component_tokens("pt", [[0, 0, 0], [0, 0, 1], [1, 2, 3]])))  # [
 
 ---
 
-## 21. `cmds` results as typed nodes, and `Axis`
+## 20. `cmds` results as typed nodes, and `Axis`
 
 `maya.cmds` hands back names; `PyNode` turns one into its typed node. The
 DSL's `rig.bridges.commands` does this for every command, returning `Node` /
@@ -1140,7 +1140,7 @@ print(Axis.X, Axis.Z.value)  # Axis.X 2
 
 ---
 
-## 22. `plugins` — `load_plugin` and undo
+## 21. `plugins` — `load_plugin` and undo
 
 `load_plugin` is a context manager: it loads by name from
 `MAYA_PLUG_IN_PATH`, and falls back to the copy bundled in `rig/maya/plugins`.
