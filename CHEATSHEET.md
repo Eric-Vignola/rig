@@ -319,6 +319,19 @@ rename, delete or reparent it, or to add, replace or destroy its
 attributes, before Maya's own error, with one message and nothing changed.
 Lock the plugs first, then the node: Maya locks no plug of a locked node.
 
+Locking a node does not lock its channels. Maya uses the word for two
+things, and what `lock` is given says which:
+
+| | Stops | Leaves |
+|---|---|---|
+| `node << lock`, `node.lock()` | renaming, deleting and reparenting the node; adding, replacing and destroying its attributes; locking and unlocking its plugs | every value and connection: its channels still move |
+| `node.tx << lock`, `node.tx.lock()` | a value or a connection on that plug, even the one it holds | the node: it still renames, deletes and reparents |
+
+To freeze a transform where it is, lock its plugs:
+`ctl.set_xform_attrs_locked(True)` locks translate, rotate and scale, and
+`List([ctl.tx, ctl.v]) << lock` any others. Unlocking the node leaves its
+plugs as they are.
+
 ```python
 from rig import InjectionError
 from rig.spec import lock
