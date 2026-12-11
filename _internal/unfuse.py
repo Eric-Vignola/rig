@@ -36,16 +36,16 @@ from rig._internal.fuse import (
 )
 from rig._internal.journal import statement
 
-_CODE = {v: k for k, v in OP.items()}       # an op's int -> its name
-_HEADER = {1: 6, 2: 12}                      # a program version -> its header's length
-_SLOT_KIND = {"s": "s", "a": "s", "v": "v", "e": "e", "q": "q", "m": "m"}   # an input slot's value kind
+_CODE      = {v: k for k, v in OP.items()}                                 # an op's int -> its name
+_HEADER    = {1: 6, 2: 12}                                                 # a program version -> its header's length
+_SLOT_KIND = {"s": "s", "a": "s", "v": "v", "e": "e", "q": "q", "m": "m"}  # an input slot's value kind
 
 
 # ------------------------------------------------------------------ the program
 def _node_fn(node) -> tuple:
     """(MFnDependencyNode, name) of the rigExpression ``node`` (a name or a node)"""
     name = str(node)
-    sel = om.MSelectionList()
+    sel  = om.MSelectionList()
     try:
         sel.add(name)
     except RuntimeError:
@@ -71,14 +71,14 @@ def _parse(program: list, name: str) -> tuple:
     """(its instructions, its output registers {kind: [register, ...]}); ValueError when
     ``program`` is none rig.mll runs"""
     version = program[1] if len(program) > 1 and program[0] == MAGIC else None
-    head = _HEADER.get(version)
+    head    = _HEADER.get(version)
     if head is None or len(program) < head:
         raise ValueError(f"rig.unfuse: {name!r} holds no rig.fuse() program")
-    v2 = version == 2
-    n = program[3]
+    v2     = version == 2
+    n      = program[3]
     counts = dict(zip(OUT_KINDS, (program[4], program[5], *(program[8:12] if v2 else (0, 0, 0, 0)))))
-    body = program[head:head + 5 * n]
-    tail = program[head + 5 * n:]
+    body   = program[head:head + 5 * n]
+    tail   = program[head + 5 * n:]
     if n < 0 or len(body) != 5 * n or len(tail) != sum(counts.values()):
         raise ValueError(f"rig.unfuse: {name!r}'s program is malformed")
     instructions = [tuple(body[i:i + 5]) for i in range(0, len(body), 5)]
@@ -119,7 +119,7 @@ class _Inputs:
 
     def __init__(self, fn: om.MFnDependencyNode, name: str) -> None:
         self.arrays = {slot: fn.findPlug(attr, False) for slot, attr in _SLOT_ATTR.items()}
-        self.name = name
+        self.name   = name
         self.found: dict = {}
 
     def leaf(self, slot: str, index: int) -> Fused:
@@ -136,7 +136,7 @@ class _Inputs:
     def _leaf(self, slot: str, index: int, plug: om.MPlug) -> Fused:
         from rig._internal.plug import Plug
         kind = _SLOT_KIND[slot]
-        src = plug.source()
+        src  = plug.source()
         if not src.isNull:
             return Fused(kind, "in_" + slot, extra=Plug(_maya_side(src)), key=("unfuse", self.name, slot, index))
         if slot == "s":
@@ -153,7 +153,7 @@ class _Inputs:
         parts = []
         for c in range(plug.numChildren()):
             child = plug.child(c)
-            csrc = child.source()
+            csrc  = child.source()
             if not csrc.isNull:
                 angle = slot == "e"
                 parts.append(Fused("s", "in_a" if angle else "in_s", extra=Plug(_maya_side(csrc)),
@@ -214,7 +214,7 @@ def decompile(node) -> dict:
     i, n = 0, len(instructions)
     while i < n:
         code, dst, a, b, c = instructions[i]
-        op = _CODE.get(code)
+        op  = _CODE.get(code)
         ext = None
         if op in ("COMPOSE", "AIM"):
             if i + 1 >= n or _CODE.get(instructions[i + 1][0]) != "EXT":
@@ -228,7 +228,7 @@ def decompile(node) -> dict:
         elif op == "CONST_S":
             value, file = F._constant(const(a, 1)[0]), 0
         elif op in ("CONST_V", "CONST_Q", "CONST_M"):
-            k = op[-1].lower()
+            k     = op[-1].lower()
             width = {"v": 3, "q": 4, "m": 16}[k]
             value, file = F._constants(k, const(a, width)), FILE[k]
         elif op == "COMP":
@@ -258,7 +258,7 @@ def decompile(node) -> dict:
             value, file = Fused("m", "aim", (reg(0, a), reg(0, b), reg(0, ext[2]), reg(0, ext[3]))), 2
         elif op in _MQ:
             fused_op, takes = _MQ[op]
-            kind = _RESULT.get(fused_op) or F._TAKES[fused_op][0]
+            kind     = _RESULT.get(fused_op) or F._TAKES[fused_op][0]
             operands = tuple(reg({"m": 2, "q": 1}.get(t, 0), r) for t, r in zip(takes, (a, b, c)))
             value, file = Fused(kind, fused_op, operands), FILE[kind]
         elif op == "TIME":
@@ -412,15 +412,15 @@ class _Rebuild:
 
     def __init__(self, values: list) -> None:
         self.R = _rig()
-        self.memo: dict = {}
-        self.decompositions: dict = {}     # (matrix key, order key) -> decomposeMatrix's outputTranslate
-        self.axis_angles: dict = {}
-        self.betweens: dict = {}           # a turn (Q_ARC) -> its angleBetween
+        self.memo:           dict = {}
+        self.decompositions: dict = {}  # (matrix key, order key) -> decomposeMatrix's outputTranslate
+        self.axis_angles:    dict = {}
+        self.betweens:       dict = {}  # a turn (Q_ARC) -> its angleBetween
         # the parts of each matrix a decomposition gives (several parts: one decomposeMatrix),
         # and the rotate orders its eulers are read in (the first: the other parts' node)
-        self.parts: dict = {}
+        self.parts:  dict = {}
         self.orders: dict = {}
-        seen: set = set()
+        seen:        set = set()
         todo = list(values)
         while todo:
             e = todo.pop()
@@ -538,12 +538,12 @@ class _Rebuild:
                 base = base.args[0]
             if not _is_identity(base, "m"):
                 raise ValueError("rig.unfuse: a row set into a matrix that is not the identity")
-            keys = sorted(rows)
+            keys  = sorted(rows)
             names = ("x", "y", "z", "position")
             return (lambda *vs: M.fourbyfour(**{names[k]: v for k, v in zip(keys, vs)})), tuple(rows[k] for k in keys)
         if op == "mbin" and x == "mul":
             chain = []
-            todo = [e]
+            todo  = [e]
             while todo:
                 t = todo.pop()
                 if t.op == "mbin" and t.extra == "mul":
@@ -616,7 +616,7 @@ class _Rebuild:
             names.append("rotate")
         elif rotation.op == "ematrix":
             operands += [rotation.args[0], rotation.args[1]]
-            names += ["rotate", "rotate_order"]
+            names    += ["rotate", "rotate_order"]
             kwargs_order = True
         elif not _is_identity(rotation, "m"):
             operands.append(rotation)
@@ -668,7 +668,7 @@ class _Rebuild:
             else:
                 operands.append(t)
                 weights.append(None)
-        n = len(operands)
+        n    = len(operands)
         flat = operands + [w for w in weights if w is not None]
 
         def make(*values):
@@ -749,7 +749,7 @@ class _Rebuild:
 
     # -- a value made: its operands first (no recursion: a long chain is a deep tree)
     def value(self, e: Fused):
-        memo = self.memo
+        memo  = self.memo
         stack = [(e, None)]
         while stack:
             x, planned = stack.pop()
@@ -846,10 +846,10 @@ def _unfuse_one(name: str) -> list:
     connected where they went, the node deleted. The UUIDs of the nodes made."""
     fn, name = _node_fn(name)
     values = decompile(name)
-    wired = _wired(fn, values)
+    wired  = _wired(fn, values)
     with _Scope(name) as scope:
         rebuild = _Rebuild([values[key] for key in wired])
-        made = {key: rebuild.value(values[key]) for key in wired}
+        made    = {key: rebuild.value(values[key]) for key in wired}
         _rewire(wired, made)
     journal.cmds_edit.delete(name)
     return scope.members
@@ -904,14 +904,14 @@ def one_op(name: str, budget: int = 1):
     breaks a block."""
     fn, name = _node_fn(name)
     values = decompile(name)
-    wired = _wired(fn, values)
+    wired  = _wired(fn, values)
     if not wired:
         return None                # (a value made a plug and read in Python: it stays)
     with _Scope(name), _Added() as added:
         try:
             rebuild = _Rebuild([values[key] for key in wired])
-            made = {key: rebuild.value(values[key]) for key in wired}
-            fits = len(added.names(conversions=False)) <= budget
+            made    = {key: rebuild.value(values[key]) for key in wired}
+            fits    = len(added.names(conversions=False)) <= budget
         except Exception:  # noqa: BLE001 (the rule never breaks a block: the node stays)
             fits = False
         if fits:

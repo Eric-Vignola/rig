@@ -50,8 +50,8 @@ class TestDisplayLayer(MayaTestCase):
         self.assertEqual(DisplayLayer.define(self.layer.get_name()), self.layer)
         cmds.select(self.xform.get_name())
         fresh = DisplayLayer.define("fresh")
-        self.assertEqual(fresh.get_name(), "fresh")
-        self.assertEqual(fresh.get_members(), [])
+        self.assertEqual(fresh.get_name(),             "fresh")
+        self.assertEqual(fresh.get_members(),          [])
         self.assertEqual(DisplayLayer.define("fresh"), fresh)
         with self.assertRaisesRegex(TypeError, "not a displayLayer"):
             DisplayLayer.define(self.xform.get_name())

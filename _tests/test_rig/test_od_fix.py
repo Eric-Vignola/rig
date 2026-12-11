@@ -57,20 +57,20 @@ class TestADynamicSource(_OneDriver):
                 for k in range(5):
                     with self.subTest(rhs=label, k=k):
                         self.new_scene()
-                        src = Node.create("transform", name="src")
+                        src  = Node.create("transform", name="src")
                         cube = _cube("cube")
-                        d = _cube("d")
+                        d    = _cube("d")
                         _vec("src")
                         cmds.setAttr("src.vec", 1, 2, 3)
                         cmds.connectAttr("src.vec", "cube.t")
                         cmds.flushUndo()
                         state0 = self.scene_state()
                         cube.ty << rhs(d)
-                        self.assertEqual(_inputs("cube.t"), [])
+                        self.assertEqual(_inputs("cube.t"),  [])
                         self.assertEqual(_inputs("cube.tx"), ["src.vecX"])
                         self.assertEqual(_inputs("cube.ty"), want)
                         self.assertEqual(_inputs("cube.tz"), ["src.vecZ"])
-                        self.assertEqual(_doubles("cube"), [])
+                        self.assertEqual(_doubles("cube"),   [])
                         self.check_one_step(state0)
                         del src
         self.each_route(body)
@@ -79,7 +79,7 @@ class TestADynamicSource(_OneDriver):
         def body():
             src = Node.create("transform", name="src")
             dst = Node.create("transform", name="dst")
-            o = _cube("o")
+            o   = _cube("o")
             _vec("src")
             _vec("dst")
             cmds.connectAttr("src.vec", "dst.vec")
@@ -118,9 +118,9 @@ class TestADynamicSource(_OneDriver):
                     cmds.flushUndo()
                     state0 = self.scene_state()
                     getattr(dst, leaf) << rhs
-                    self.assertEqual(_inputs("dst.top"), [])
+                    self.assertEqual(_inputs("dst.top"),     [])
                     self.assertEqual(_inputs("dst." + leaf), [])
-                    self.assertEqual(_doubles("dst"), [])
+                    self.assertEqual(_doubles("dst"),        [])
                     if double:
                         self.assertEqual(_inputs("dst.vecX"), ["o.translateX"])
                     self.check_one_step(state0)
@@ -178,7 +178,7 @@ class TestANestedLock(_OneDriver):
                     self.new_scene()
                     src = Node.create("transform", name="src")
                     dst = Node.create("transform", name="dst")
-                    o = _cube("o")
+                    o   = _cube("o")
                     _nested("src")
                     _nested("dst")
                     cmds.connectAttr("src.top", "dst.top")
@@ -232,13 +232,13 @@ class TestNoneUnderAnUnsplittableWire(_OneDriver):
     def test_none_removes_the_key(self):
         def body():
             cube, curve = self.keyed()
-            wire = _inputs("cube.r")
+            wire   = _inputs("cube.r")
             state0 = self.scene_state()
             with _Rig() as log:
                 cube.rx << None
             self.assertEqual(_inputs("cube.rx"), [])
-            self.assertEqual(_inputs("cube.r"), wire)
-            self.assertEqual(_doubles("cube"), [])
+            self.assertEqual(_inputs("cube.r"),  wire)
+            self.assertEqual(_doubles("cube"),   [])
             self.assertTrue(any("stays its one driver" in line for line in log.lines), log.lines)
             self.check_one_step(state0, lambda: self.assertEqual(_inputs("cube.rx"), [curve]))
         self.each_route(body)
@@ -263,13 +263,13 @@ class TestTheCheapTest(_OneDriver):
             _nested("n")
             with mock.patch.object(_plug, "_driven_below", wraps=_plug._driven_below) as walk, \
                     mock.patch.object(_plug, "_wired_ancestor", wraps=_plug._wired_ancestor) as up:
-                g.t << c.t
-                g.t << c.t
-                g.t << None
+                g.t   << c.t
+                g.t   << c.t
+                g.t   << None
                 n.top << None
                 n.vec << c.t
-            self.assertEqual(walk.call_count, 0)
-            self.assertEqual(up.call_count, 1)  # n.vec is a child: its parent is looked at
+            self.assertEqual(walk.call_count,   0)
+            self.assertEqual(up.call_count,     1)  # n.vec is a child: its parent is looked at
             self.assertEqual(_connections("g"), [])
             # and a keyed child, a driven grandchild are still found
             cmds.setKeyframe("g.tx", t=0, v=0)

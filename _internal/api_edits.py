@@ -49,7 +49,7 @@ _API_CLASSES: tuple = ()
 _NAMES:       tuple = ()
 _STR:         Any = None
 _CHECK:       Any = None
-_BOUND              = False
+_BOUND = False
 
 
 def _bind() -> None:
@@ -454,7 +454,7 @@ class _DataSet:
             self.saved = mplug.asMObject()
         except RuntimeError:          # no data yet
             self.saved = OpenMaya.MObject.kNullObj
-        self.done  = False
+        self.done = False
 
     def doIt(self) -> None:  # noqa: N802 (the journal's object protocol)
         self.mplug.setMObject(self.data)

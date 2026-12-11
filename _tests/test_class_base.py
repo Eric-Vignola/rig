@@ -26,7 +26,7 @@ class TestBaseNodes(MayaTestCase):
 
     def test_properties(self):
         # casting node name
-        self.assertEqual(Node("|" + self.node_name), self.parent)
+        self.assertEqual(Node("|" + self.node_name),       self.parent)
         self.assertEqual(Node(self.parent.get_mobject()),  self.parent)
         self.assertEqual(Node(self.parent.get_mdagpath()), self.parent)
 
@@ -115,7 +115,7 @@ class TestBaseNodes(MayaTestCase):
     def test_connections(self):
         joint = Node.create("joint")
         self.parent.find_attr("tx") >> self.child.find_attr("ty")
-        self.child.find_attr("ty") >> joint.find_attr("tz")
+        self.child.find_attr("ty")  >> joint.find_attr("tz")
 
         self.assertEqual(
             joint.find_connected_nodes(depth=0, source=True, destination=False),

@@ -207,9 +207,9 @@ class TestXformNodes(MayaTestCase):
         self.assertFalse(dup in s.get_members())
         self.assertFalse(c in s.get_members())
 
-        self.assertEqual(dup.find_attr("t").get()[0],         (0, 0, 0))
-        self.assertEqual(dup.get_scale_pivot(),  OpenMaya.MPoint())
-        self.assertEqual(dup.get_rotate_pivot(), OpenMaya.MPoint())
+        self.assertEqual(dup.find_attr("t").get()[0], (0, 0, 0))
+        self.assertEqual(dup.get_scale_pivot(),       OpenMaya.MPoint())
+        self.assertEqual(dup.get_rotate_pivot(),      OpenMaya.MPoint())
 
     def _add_user_attrs(self):
         """Adds one user defined attr of each serialized flavour on the root."""
@@ -309,7 +309,7 @@ class TestXformNodes(MayaTestCase):
         hierarchy = self.root.serialize_hierarchy()
 
         self.new_scene()
-        group   = cmds.createNode("transform", name="group")
+        group = cmds.createNode("transform", name="group")
         cmds.xform(group, translation=(0, 3, -1), rotation=(0, 45, 15))
         outside = cmds.createNode("transform", name="outside", parent=group)
         cmds.xform(outside, translation=(1, 0, 0), rotation=(30, 0, 0))

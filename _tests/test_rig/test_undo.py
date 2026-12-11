@@ -197,10 +197,10 @@ class TestPublicUndoChunk(UndoWalk, MayaTestCase):
             (build_empty_parens, "build_empty_parens", None),
         ):
             with self.subTest(name):
-                self.assertEqual(wrapper.__name__, name)
+                self.assertEqual(wrapper.__name__,     name)
                 self.assertEqual(wrapper.__qualname__, name)
-                self.assertEqual(wrapper.__doc__, doc)
-                self.assertEqual(wrapper.__module__, __name__)
+                self.assertEqual(wrapper.__doc__,      doc)
+                self.assertEqual(wrapper.__module__,   __name__)
                 self.assertTrue(callable(wrapper.__wrapped__))
                 self.assertIsNot(wrapper.__wrapped__, wrapper)
                 self.assertEqual(wrapper.__wrapped__.__qualname__, name)

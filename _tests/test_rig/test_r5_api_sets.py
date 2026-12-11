@@ -46,7 +46,7 @@ from rig.nodetypes.transform import Transform
 from rig._tests._base import MayaTestCase
 from rig._tests._undo import UndoWalk
 
-PLUGIN = "undoable_api_command"
+PLUGIN  = "undoable_api_command"
 
 _VALUES = [2.7, -2.7, 2.5, 3.5, 2, -1, 0.4, 5, 300, 40000, 1e10, float("nan"), float("inf")]
 
@@ -99,7 +99,7 @@ class _SetCase(UndoWalk, MayaTestCase):
         returned), ``cmds`` (the ``cmds.setAttr`` calls), ``printed`` (Maya's Error: and
         Warning: lines)."""
         record = {"routes": [], "printed": [], "cmds": None}
-        real = api_edits.api_set
+        real   = api_edits.api_set
 
         def spy(attr, value):
             record["routes"].append(real(attr, value))
@@ -310,7 +310,7 @@ class TestTheCoercionMatrix(_SetCase):
                 # a transform's translate and rotate (internal cm / rad, read in the UI unit)
                 for plug in ("V.tx", "V.rz"):
                     for value in (2.5, 90, -1e3):
-                        on = self.outcome(plug, value, True)
+                        on  = self.outcome(plug, value, True)
                         off = self.outcome(plug, value, False)
                         self.assertEqual(on[:2], off[:2])
                         self.assertEqual(on[2:], ([True], 0))
@@ -529,9 +529,9 @@ class TestTheRoute(_SetCase):
                 cmds.flushUndo()
                 with self.watch(True) as record:
                     case()
-                self.assertEqual(record["routes"], routes)
+                self.assertEqual(record["routes"],          routes)
                 self.assertEqual(record["cmds"].call_count, cmds_sets)
-                self.assertEqual(self.count_steps(), steps)
+                self.assertEqual(self.count_steps(),        steps)
         self.assertEqual((cmds.getAttr("a.tx"), cmds.getAttr("a.ty"), cmds.getAttr("a.ro")), (2.5, 3.5, 2))
         self.assertEqual(cmds.getAttr("a.s"), [(2.0, 3.0, 4.0)])
         self.assertEqual((cmds.getAttr("a.rx"), cmds.getAttr("a.rz"), cmds.getAttr("a.w")), (4.0, 4.0, 0.5))
@@ -571,7 +571,7 @@ class TestTheRoute(_SetCase):
             except Exception as exc:  # noqa: BLE001 (the error is what is compared)
                 error = _brief(exc)
             types = [c for c in record["cmds"].call_args_list]
-        state = (error, self.state(), sorted(cmds.ls()))
+        state  = (error, self.state(), sorted(cmds.ls()))
         undone = (self.undo_all(), self.state(), sorted(cmds.ls()))[1:]
         return state, undone, record["routes"], record["printed"], len(types)
 
@@ -580,11 +580,11 @@ class TestTheRoute(_SetCase):
             with self.subTest(case=label):
                 on, on_undone, routes_on, printed_on, cmds_on = self.outcome(case, True)
                 off, off_undone, _, printed_off, cmds_off = self.outcome(case, False)
-                self.assertEqual(on, off)
-                self.assertEqual(on_undone, off_undone)
+                self.assertEqual(on,         off)
+                self.assertEqual(on_undone,  off_undone)
                 self.assertEqual(printed_on, printed_off)
-                self.assertEqual(routes_on, routes)
-                self.assertEqual(cmds_on, cmds_off - routes.count(True))
+                self.assertEqual(routes_on,  routes)
+                self.assertEqual(cmds_on,    cmds_off - routes.count(True))
 
     def test_an_array_element_keeps_its_type_query(self):
         # today's query (getAttr -type), made once on both routes; the API is not asked
@@ -611,9 +611,9 @@ class TestTheRoute(_SetCase):
         with mock.patch.object(api_edits, "_add", refuse), \
                 mock.patch.object(cmds, "setAttr", wraps=cmds.setAttr) as set_attr:
             _statement(lambda: Node("a").tx.set(2.5))
-        self.assertEqual(set_attr.call_count, 1)
+        self.assertEqual(set_attr.call_count,  1)
         self.assertEqual(cmds.getAttr("a.tx"), 2.5)
-        self.assertEqual(self.count_steps(), 1)
+        self.assertEqual(self.count_steps(),   1)
 
     def test_a_failed_modifier_call_takes_cmds(self):
         class Refusing:
@@ -739,9 +739,9 @@ class TestStatementGranularity(_SetCase):
         # `journal.one_step`); the API route made fewer steps than the cmds one before (the
         # disconnect a cmds step, the sets one journal)
         self.assertEqual((on[0], on[2]), (off[0], off[2]))
-        self.assertEqual(len(on[1]), len(off[1]))
-        self.assertEqual(on[1][-1], off[1][-1])
-        self.assertEqual(off[0][-1][1], None)  # the connection is gone
+        self.assertEqual(len(on[1]),     len(off[1]))
+        self.assertEqual(on[1][-1],      off[1][-1])
+        self.assertEqual(off[0][-1][1],  None)  # the connection is gone
 
     def test_a_post_create_set_of_a_journaled_plug(self):
         # CR-5: a user's post_create (run outside the statement) sets the plug the statement
@@ -777,7 +777,7 @@ class TestStatementGranularity(_SetCase):
         self.assertEqual(walks[1][1], (9.0, 2.0))
         # the same states in the same order; the API run has fewer steps (its two sets are in
         # two journals: the user's call-out registers the first)
-        api_states = [w for i, w in enumerate(walks[1][0]) if i == 0 or w != walks[1][0][i - 1]]
+        api_states  = [w for i, w in enumerate(walks[1][0]) if i == 0 or w != walks[1][0][i - 1]]
         cmds_states = [w for i, w in enumerate(walks[0][0]) if i == 0 or w != walks[0][0][i - 1]]
         self.assertEqual(api_states, cmds_states)
         self.assertIn((1.0, False), api_states)
@@ -869,7 +869,7 @@ class TestReferenceEdits(_SetCase):
     def setUp(self):
         super().setUp()
         self.folder = tempfile.mkdtemp(prefix="rig_d3_ref_")
-        self.path = os.path.join(self.folder, "d3_ref.ma").replace("\\", "/")
+        self.path   = os.path.join(self.folder, "d3_ref.ma").replace("\\", "/")
         cmds.file(new=True, force=True)
         cmds.createNode("transform", name="rl")
         cmds.addAttr("rl", longName="lk", attributeType="double")
@@ -894,7 +894,7 @@ class TestReferenceEdits(_SetCase):
         def body():
             Node("R:rl").tx << 2.5
             Node("R:rl").ro << 3
-            Node("R:rl").t << (4, 5, 6)
+            Node("R:rl").t  << (4, 5, 6)
             try:
                 Node("R:rl").lk << 1.0  # locked in the file: refused on both routes
             except Exception as error:  # noqa: BLE001
@@ -902,8 +902,8 @@ class TestReferenceEdits(_SetCase):
 
         with mock.patch.object(journal, "API_EDITS", api):
             _statement(body)
-        node = cmds.referenceQuery(self.path, referenceNode=True)
-        after = sorted(cmds.referenceQuery(node, editStrings=True))
+        node   = cmds.referenceQuery(self.path, referenceNode=True)
+        after  = sorted(cmds.referenceQuery(node, editStrings=True))
         values = cmds.getAttr("R:rl.t") + [cmds.getAttr("R:rl.ro")]
         self.undo_all()
         undone = sorted(cmds.referenceQuery(node, editStrings=True))
@@ -937,9 +937,9 @@ class TestPluginLoading(_SetCase):
             _statement(lambda: Node("a").tx << 2.5)
             _statement(lambda: Node("a").ty << 3.5)
             Node("a").tz << Node("b").tx
-        self.assertEqual(load.call_count, 1)
+        self.assertEqual(load.call_count,     1)
         self.assertEqual(set_attr.call_count, 2)
-        self.assertEqual(warning.call_count, 1)
+        self.assertEqual(warning.call_count,  1)
         self.assertIn("connections and value sets take the cmds route", warning.call_args[0][0])
         self.assertEqual((cmds.getAttr("a.tx"), cmds.getAttr("a.ty")), (2.5, 3.5))
         self.assertEqual(self.count_steps(), 3)
@@ -951,6 +951,6 @@ class TestPluginLoading(_SetCase):
         with mock.patch.object(cmds, "loadPlugin", wraps=cmds.loadPlugin) as load, \
                 mock.patch.object(cmds, "setAttr", wraps=cmds.setAttr) as set_attr:
             _statement(lambda: Node("a").tx << 2.5)
-        self.assertEqual(load.call_count, 1)
+        self.assertEqual(load.call_count,     1)
         self.assertEqual(set_attr.call_count, 0)
-        self.assertEqual(self.count_steps(), 1)
+        self.assertEqual(self.count_steps(),  1)

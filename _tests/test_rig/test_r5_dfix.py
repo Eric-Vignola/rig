@@ -100,7 +100,7 @@ class _Printed:
     ``lines`` is a list of ``("E" | "W", text)``."""
 
     def __enter__(self):
-        self.lines = []
+        self.lines     = []
         self._callback = OpenMaya.MCommandMessage.addCommandOutputCallback(self._on_output)
         return self
 
@@ -177,7 +177,7 @@ class _DFixCase(UndoWalk, MayaTestCase):
         with _Printed() as printed:
             for _ in range(1 + cycles):
                 record["undo"] = []
-                n = 0
+                n              = 0
                 while not self.queue_empty():
                     self.assertLess(n, 200)
                     cmds.undo()
@@ -277,8 +277,8 @@ class TestUserCallbacks(_DFixCase):
 
         on, off = self.both(case)
         self.assertEqual(on["dangling"], [])
-        self.assertEqual(on["printed"], [])  # was an Error from the journal at every undo
-        self.assertEqual(on, off)
+        self.assertEqual(on["printed"],  [])  # was an Error from the journal at every undo
+        self.assertEqual(on,             off)
 
 
 # --------------------------------------------------------------------------------------- #
@@ -485,9 +485,9 @@ class TestARefusedPlugin(_DFixCase):
     def test_the_edits_with_no_other_route_give_maya_s_reason(self):
         cmds.polyCube(name="box", constructionHistory=False)
         cmds.flushUndo()
-        box    = Mesh("boxShape")
-        before = cmds.xform("box.vtx[0]", query=True, translation=True)
-        points = OpenMaya.MPointArray(box.get_fn_set().getPoints())
+        box       = Mesh("boxShape")
+        before    = cmds.xform("box.vtx[0]", query=True, translation=True)
+        points    = OpenMaya.MPointArray(box.get_fn_set().getPoints())
         points[0] = OpenMaya.MPoint(9, 9, 9)
         with _Printed() as printed, self.assertRaises(RuntimeError) as raised:
             box.set_points(points, world_space=False)
@@ -610,8 +610,8 @@ class TestASwallowedConnect(_DFixCase):
                 with container("grp"):
                     Node.create("transform", name="inner")
                     container.publish_output(Node("ext").worldMatrix[0], "outW", at="double")
-                    container.publish_output(Node("ext").label, "outL", at="double")
-                    container.publish_output(Node("md").outputX, "outX", at="double")
+                    container.publish_output(Node("ext").label,          "outL", at="double")
+                    container.publish_output(Node("md").outputX,         "outX", at="double")
             return (printed.lines, cmds.listConnections("ext", source=False, destination=True) or [],
                     cmds.isConnected("md.outputX", "grp_attributes.outX"))
 
@@ -661,9 +661,9 @@ def _injected_rail_spine():
         source = source.replace(anchor, text + anchor)
     anchor = "        for u_default in u:\n"
     assert source.count(anchor) == 1, anchor
-    source = source.replace(anchor, anchor + "            _RIDER[0] += 1\n")
-    source = source.replace("def make_curve(", _HOOK_HEAD.lstrip("\n") + "\n" + "def make_curve(", 1)
-    module = types.ModuleType("rig.examples._rail_spine_injected")
+    source          = source.replace(anchor, anchor + "            _RIDER[0] += 1\n")
+    source          = source.replace("def make_curve(", _HOOK_HEAD.lstrip("\n") + "\n" + "def make_curve(", 1)
+    module          = types.ModuleType("rig.examples._rail_spine_injected")
     module.__file__ = rail_spine.__file__
     exec(compile(source, rail_spine.__file__ + " (injected)", "exec"), module.__dict__)  # noqa: S102
     return module
@@ -738,8 +738,8 @@ def _injections():
     def container_scope(loc):
         with container("innerCtn"):
             node = rn.plusMinusAverage()
-            node.input1D[0] << loc["rail"].pivot
-            node.input1D[1] << 2.0
+            node.input1D[0]          << loc["rail"].pivot
+            node.input1D[1]          << 2.0
             loc["rider_path"].uValue << 0.3
             raise ValueError("boom inside a container scope")
 
@@ -848,13 +848,13 @@ class TestAnErrorMidBuild(_DFixCase):
         record = {"S": self.save(name + "_S")}
 
         def build():
-            self.rail._RIDER[0] = -1
+            self.rail._RIDER[0]    = -1
             self.rail.INJECT["fn"] = action
             try:
                 rail = self.rail.create_rail(pcs, list(self.U), scale_controls=pcs, orient_controls=pcs,
                                              degree=3, periodic=False, aim_axis=1, up_axis=0, debug=True)
                 rail.stretch << 0
-                pcs[1].tx << 10
+                pcs[1].tx    << 10
             finally:
                 self.rail.INJECT["fn"] = None
 
@@ -870,27 +870,27 @@ class TestAnErrorMidBuild(_DFixCase):
                 error = raised
             self.assertEqual((journal._S.open, journal._S.pending), (False, []))
             record["error"] = _brief(error)
-            record["P"] = self.save(name + "_P")
+            record["P"]     = self.save(name + "_P")
             with _Printed() as printed:
-                record["undo"] = self.walk_all(True, 1 if api else 0)
-                record["E"] = self.save(name + "_E")
-                record["redo"] = self.walk_all(False, 1 if api else 0)
-                record["R"] = self.save(name + "_R")
+                record["undo"]  = self.walk_all(True, 1 if api else 0)
+                record["E"]     = self.save(name + "_E")
+                record["redo"]  = self.walk_all(False, 1 if api else 0)
+                record["R"]     = self.save(name + "_R")
                 record["undo2"] = self.walk_all(True, 0)
-                record["E2"] = self.save(name + "_E2")
+                record["E2"]    = self.save(name + "_E2")
             record["printed"] = [line for line in printed.lines if line[0] == "E"]
         return record
 
     def check(self, name, chunk):
-        on  = self.run_case(name, chunk, True)
-        off = self.run_case(name, chunk, False)
+        on   = self.run_case(name, chunk, True)
+        off  = self.run_case(name, chunk, False)
         what = f"{name} ({'chunk' if chunk else 'bare'})"
         if name != "none":
             self.assertIsNotNone(on["error"], what)
-        self.assertEqual(on["error"], off["error"], what)
-        self.assertEqual(on["printed"], [], what)
-        self.assertEqual(on["undo"][1], [], what + ": dangling after an undo step")
-        self.assertEqual(on["redo"][1], [], what + ": dangling after a redo step")
+        self.assertEqual(on["error"],   off["error"], what)
+        self.assertEqual(on["printed"], [],           what)
+        self.assertEqual(on["undo"][1], [],           what + ": dangling after an undo step")
+        self.assertEqual(on["redo"][1], [],           what + ": dangling after a redo step")
         self.assertTrue(on["E"] == on["S"], what + ": undo-all is not the setup scene")
         self.assertTrue(on["R"] == on["P"], what + ": redo-all is not the partial scene")
         self.assertTrue(on["E2"] == on["S"], what + ": the second undo-all is not the setup scene")
@@ -918,7 +918,7 @@ class TestAnErrorMidBuild(_DFixCase):
         for i in range(5):
             pcs.append(Node(cmds.spaceLocator()[0]))
             pcs[i].ty << i * 5
-        self.rail._RIDER[0] = -1
+        self.rail._RIDER[0]    = -1
         self.rail.INJECT["fn"] = lambda label, rider, loc: seen.add((label, rider))
         try:
             self.rail.create_rail(pcs, list(self.U), scale_controls=pcs, orient_controls=pcs, degree=3,

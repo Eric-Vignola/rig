@@ -86,9 +86,9 @@ class TestOneStatement(_Case):
             seen.append(_stable_key(node.input1X))
 
         body()
-        self.assertEqual(seen[0], seen[2])
-        self.assertEqual(seen[0][0], (_uuid("md1"), seen[0][0][1]))
-        self.assertEqual(seen[0][0], seen[1][0])
+        self.assertEqual(seen[0],          seen[2])
+        self.assertEqual(seen[0][0],       (_uuid("md1"), seen[0][0][1]))
+        self.assertEqual(seen[0][0],       seen[1][0])
         self.assertEqual(journal.NODE_IDS, {})
 
     def test_not_filled_outside_a_statement(self):
@@ -192,13 +192,13 @@ class TestDeleteAndRecreate(_Case):
 
         @statement
         def body():
-            first = Node.create("network", name="nw0")
+            first      = Node.create("network", name="nw0")
             out["old"] = self.assertFresh(first.message)
-            old_hash = out["old"][0][1]
+            old_hash   = out["old"][0][1]
             cmds_edit.delete("nw0")
             for i in range(200):
                 node = Node.create("network", name="nw%d" % (i + 1))
-                key = self.assertFresh(node.message)
+                key  = self.assertFresh(node.message)
                 if key[0][1] == old_hash:
                     out["new"] = key
                     break
@@ -234,15 +234,15 @@ class TestReference(_Case):
         the same statement. The old node object's key raises as its fresh one does; a new
         node object of the reloaded node is keyed afresh."""
         folder = tempfile.mkdtemp(prefix="rig_s7_")
-        path = os.path.join(folder, "ref_md.ma").replace("\\", "/")
+        path   = os.path.join(folder, "ref_md.ma").replace("\\", "/")
         cmds.createNode("multiplyDivide", name="refmd")
         cmds.file(rename=path)
         cmds.file(save=True, type="mayaAscii", force=True)
         cmds.file(new=True, force=True)
         ref_file = cmds.file(path, reference=True, namespace="R")
         ref_node = cmds.referenceQuery(ref_file, referenceNode=True)
-        old = Node("R:refmd")
-        keys = []
+        old      = Node("R:refmd")
+        keys     = []
 
         @statement
         def body():
@@ -260,7 +260,7 @@ class TestReference(_Case):
 
 class TestClearPoints(_Case):
     def _fill(self):
-        node = Node.create("multiplyDivide")
+        node                       = Node.create("multiplyDivide")
         journal.NODE_IDS[id(node)] = (node, node._objhandle, ("x", 0))
         return node
 
@@ -287,7 +287,7 @@ class TestClearPoints(_Case):
 
         @statement
         def body():
-            other = OpenMaya.MObjectHandle(node._mobject)
+            other                      = OpenMaya.MObjectHandle(node._mobject)
             journal.NODE_IDS[id(node)] = (node, other, (_UUID_A, 0))
             self.assertNotEqual(self.assertFresh(node.input1X)[0][0], _UUID_A)
 
@@ -304,7 +304,7 @@ class TestMemoHit(_Case):
             return len(calls)
 
         node = Node.create("multiplyDivide", name="md1")
-        got = []
+        got  = []
 
         @statement
         def body():

@@ -251,8 +251,8 @@ class TestCreatePositionalName(MayaTestCase):
         from rig.nodetypes import Blinn, Transform
 
         self.assertEqual(str(Transform.create(name="ctl")), "ctl")
-        self.assertEqual(str(Transform.define("ctl")), "ctl")
-        self.assertEqual(str(Blinn.create(name="red")), "red")
+        self.assertEqual(str(Transform.define("ctl")),      "ctl")
+        self.assertEqual(str(Blinn.create(name="red")),     "red")
 
 
 class TestRetireShadeReview(MayaTestCase):

@@ -49,7 +49,7 @@ from rig.spec._base import _AttrSpec
 from rig._tests._base import MayaTestCase
 from rig._tests._undo import UndoWalk
 
-PLUGIN = "undoable_api_command"
+PLUGIN      = "undoable_api_command"
 PLUGIN_PATH = bundled_plugin_path(PLUGIN)
 
 
@@ -222,7 +222,7 @@ def _guard_cases():
 
     def converted_material():
         red = Lambert.create(name="red")
-        p = red.diffuse
+        p   = red.diffuse
         red.astype("phong")
         Node("m").outputX.connect(p)
 
@@ -307,7 +307,7 @@ class TestTheRoute(_ApiCase):
                     error = _brief(exc)
         finally:
             OpenMaya.MMessage.removeCallback(callback)
-        state = (error, self.connections(), sorted(cmds.ls()))
+        state  = (error, self.connections(), sorted(cmds.ls()))
         undone = [self.undo_all(), self.connections(), sorted(cmds.ls())][1:]
         return state, undone, calls, printed
 
@@ -316,8 +316,8 @@ class TestTheRoute(_ApiCase):
             with self.subTest(case=label):
                 on, on_undone, calls, printed_on = self.outcome(case, True)
                 off, off_undone, _, printed_off = self.outcome(case, False)
-                self.assertEqual(on, off)
-                self.assertEqual(on_undone, off_undone)
+                self.assertEqual(on,         off)
+                self.assertEqual(on_undone,  off_undone)
                 self.assertEqual(calls[-1:], [route == "api"] if calls else [])
                 if route == "api" or label != "incompatible types":
                     self.assertEqual(printed_on, printed_off)
@@ -544,7 +544,7 @@ class TestReferenceEdits(_ApiCase):
     def setUp(self):
         super().setUp()
         self.folder = tempfile.mkdtemp(prefix="rig_d2_ref_")
-        self.path = os.path.join(self.folder, "d2_ref.ma").replace("\\", "/")
+        self.path   = os.path.join(self.folder, "d2_ref.ma").replace("\\", "/")
         cmds.file(new=True, force=True)
         cmds.createNode("transform", name="rl")
         cmds.file(rename=self.path)
@@ -564,7 +564,7 @@ class TestReferenceEdits(_ApiCase):
         cmds.flushUndo()
         with mock.patch.object(journal, "API_EDITS", api):
             Node("R:rl").tx << Node("a").ty
-            Node("a").tz << Node("R:rl").rx
+            Node("a").tz    << Node("R:rl").rx
         node  = cmds.referenceQuery(self.path, referenceNode=True)
         after = sorted(cmds.referenceQuery(node, editStrings=True))
         self.undo_all()
@@ -634,9 +634,9 @@ class TestPluginLoading(_ApiCase):
             Node("a").tx << Node("b").ty
             Node("a").ty << Node("b").tx
             self.assertEqual(load.call_count, 1)  # not tried again in this kind epoch
-            _base._clear_static_data_type()      # what a plug-in load or unload does
+            _base._clear_static_data_type()       # what a plug-in load or unload does
             Node("a").tz << Node("b").tx
-        self.assertEqual(load.call_count, 2)
+        self.assertEqual(load.call_count,    2)
         self.assertEqual(connect.call_count, 3)
         self.assertEqual(warning.call_count, 1)
         text = warning.call_args[0][0]
@@ -650,9 +650,9 @@ class TestPluginLoading(_ApiCase):
     def test_missing_the_edits_with_no_other_route_raise(self):
         cmds.polyCube(name="box", constructionHistory=False)
         cmds.flushUndo()
-        box    = Mesh("boxShape")
-        before = cmds.xform("box.vtx[0]", query=True, translation=True)
-        points = OpenMaya.MPointArray(box.get_fn_set().getPoints())
+        box       = Mesh("boxShape")
+        before    = cmds.xform("box.vtx[0]", query=True, translation=True)
+        points    = OpenMaya.MPointArray(box.get_fn_set().getPoints())
         points[0] = OpenMaya.MPoint(9, 9, 9)
         with self.missing(), self.assertRaises(RuntimeError) as raised:
             box.set_points(points, world_space=False)

@@ -63,7 +63,7 @@ def _driven(kind):
     for one kind of driver; the undo queue is flushed after it."""
     cmds.currentTime(0)
     if kind in ("curve", "curve_angle"):
-        n = _cube("a")
+        n    = _cube("a")
         attr = "tx" if kind == "curve" else "rx"
         cmds.setKeyframe("a." + attr, t=0, v=1)
         cmds.setKeyframe("a." + attr, t=10, v=11)
@@ -99,7 +99,7 @@ def _driven(kind):
     return n, name, cmds.getAttr(name), {o: (_inputs(o), cmds.getAttr(o)) for o in others}
 
 
-KINDS = ("curve", "curve_angle", "constraint", "pairblend", "plain", "expression")
+KINDS  = ("curve", "curve_angle", "constraint", "pairblend", "plain", "expression")
 GUARDS = ("plain", "expression")
 
 
@@ -132,9 +132,9 @@ class TestAValueReplacesTheDriver(_Case):
                 result = plug << 5
             self.assertEqual(str(result), name)
             _settle()
-            self.assertEqual(cmds.getAttr(name), 5)
+            self.assertEqual(cmds.getAttr(name),      5)
             self.assertEqual(list(plug.get_inputs()), [])
-            self.assertEqual(_inputs(name), [])
+            self.assertEqual(_inputs(name),           [])
             # the driver keeps its other channels
             for other, (inputs, value) in others.items():
                 self.assertEqual(_inputs(other), inputs, other)
@@ -164,8 +164,8 @@ def _add_value_tests():
         def test(self, kind=kind):
             self.check(kind)
         test.__name__ = f"test_{kind}"
-        guard = "guard (858ceab broke this driver too): " if kind in GUARDS else ""
-        test.__doc__ = f"{guard}``<< 5`` on a plug driven by: {kind}."
+        guard         = "guard (858ceab broke this driver too): " if kind in GUARDS else ""
+        test.__doc__  = f"{guard}``<< 5`` on a plug driven by: {kind}."
         setattr(TestAValueReplacesTheDriver, test.__name__, test)
 
 
@@ -247,7 +247,7 @@ class TestOtherValues(_Case):
         (step 1's rebind keeps the element's plug usable for the set)."""
         def body():
             n = Node.create("network", name="net")
-            n << Float("w", multi=True, keyable=False)
+            n      << Float("w", multi=True, keyable=False)
             n.w[1] << 0
             curve = cmds.createNode("animCurveTU", name="crv")
             cmds.setKeyframe(curve, t=0, v=1)
@@ -259,8 +259,8 @@ class TestOtherValues(_Case):
                 slot << 5
             _settle()
             self.assertEqual(cmds.getAttr("net.w[1]"), 5)
-            self.assertEqual(_inputs("net.w[1]"), [])
-            self.assertEqual(slot.get_mplug().name(), "net.w[1]")
+            self.assertEqual(_inputs("net.w[1]"),      [])
+            self.assertEqual(slot.get_mplug().name(),  "net.w[1]")
             self.undo_steps(1)
             self.assertEqual(_inputs("net.w[1]"), ["crv.output"])
             self.redo_steps(1)
@@ -311,10 +311,10 @@ class TestTheGuards(_Case):
             cmds.flushUndo()
             state0 = self.scene_state()
             g.tx << 5
-            self.assertEqual(_inputs("g.t"), [])
-            self.assertEqual(_inputs("g.tx"), [])
-            self.assertEqual(_inputs("g.ty"), ["c.translateY"])
-            self.assertEqual(_inputs("g.tz"), ["c.translateZ"])
+            self.assertEqual(_inputs("g.t"),         [])
+            self.assertEqual(_inputs("g.tx"),        [])
+            self.assertEqual(_inputs("g.ty"),        ["c.translateY"])
+            self.assertEqual(_inputs("g.tz"),        ["c.translateZ"])
             self.assertEqual(cmds.getAttr("g.t")[0], (5.0, 5.0, 6.0))
             c.ty << 9
             self.assertEqual(cmds.getAttr("g.ty"), 9.0)

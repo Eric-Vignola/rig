@@ -32,7 +32,7 @@ class TestUndoWalkQueue(UndoWalk, MayaTestCase):
             self.assertFalse(cmds.undoInfo(query=True, infinity=True))
             self.assertEqual(cmds.undoInfo(query=True, length=True), 23)
             self.assertTrue(cmds.undoInfo(query=True, undoQueueEmpty=True))  # flushed
-            self.undo_queue_restore()  # a second restore is a no-op
+            self.undo_queue_restore()                                        # a second restore is a no-op
             self.assertEqual(cmds.undoInfo(query=True, length=True), 23)
         finally:
             # hand the setUp's saved queue back to tearDown
@@ -87,9 +87,9 @@ class TestUndoWalkSceneState(UndoWalk, MayaTestCase):
         for before, after in zip(states, states[1:]):
             self.assertNotEqual(before, after)
         mesh = states[-1]["meshes"]["cubeShape"]
-        self.assertEqual(mesh["uv_sets"], ["map1", "uv2"])
+        self.assertEqual(mesh["uv_sets"],    ["map1", "uv2"])
         self.assertEqual(mesh["color_sets"], ["cs1"])
-        self.assertEqual(mesh["points"][0], (-0.5, 0.0, 0.5))  # vertex 0 (-0.5, -0.5, 0.5) moved up 0.5
+        self.assertEqual(mesh["points"][0],  (-0.5, 0.0, 0.5))  # vertex 0 (-0.5, -0.5, 0.5) moved up 0.5
         self.assertIn(("cube.translateX", "other.translateY"), states[-1]["connections"])
         # one step at a time, back and forth
         for k in range(len(edits), 0, -1):
@@ -159,15 +159,15 @@ class TestUndoWalkSkin(UndoWalk, MayaTestCase):
         cmds.joint(name="j2", position=(0, 1, 0))
         cmds.select(clear=True)
         cmds.flushUndo()
-        names = dict(meshes=["cubeShape"], skins=["skin"])
+        names  = dict(meshes=["cubeShape"], skins=["skin"])
         states = [self.scene_state(**names)]
         cmds.skinCluster("j1", "j2", "cube", name="skin", toSelectedBones=True)
         states.append(self.scene_state(**names))
         cmds.skinPercent("skin", "cube.vtx[0]", transformValue=[("j1", 0.25), ("j2", 0.75)])
         states.append(self.scene_state(**names))
         skin = states[-1]["skins"]["skin"]
-        self.assertEqual(skin["influences"], ["|j1", "|j1|j2"])
-        self.assertEqual(skin["weights"][0], (0.25, 0.75))
+        self.assertEqual(skin["influences"],   ["|j1", "|j1|j2"])
+        self.assertEqual(skin["weights"][0],   (0.25, 0.75))
         self.assertEqual(len(skin["weights"]), 8)
         self.assertIsNone(states[0]["skins"]["skin"])
         self.undo_steps(1)

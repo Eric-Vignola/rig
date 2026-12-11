@@ -114,12 +114,12 @@ def _choice_scene():
     (getAttr's type of the output is "typed" for input 1, so data_type runs the
     hook there)."""
     cmds.file(new=True, force=True)
-    cmds.createNode("choice", name="ch")
+    cmds.createNode("choice",         name="ch")
     cmds.createNode("multiplyDivide", name="srcA")
-    cmds.createNode("transform", name="srcB")
-    cmds.createNode("composeMatrix", name="srcM")
-    cmds.connectAttr("srcA.output", "ch.input[0]")
-    cmds.connectAttr("srcB.tx", "ch.input[1]")
+    cmds.createNode("transform",      name="srcB")
+    cmds.createNode("composeMatrix",  name="srcM")
+    cmds.connectAttr("srcA.output",       "ch.input[0]")
+    cmds.connectAttr("srcB.tx",           "ch.input[1]")
     cmds.connectAttr("srcM.outputMatrix", "ch.input[2]")
 
 
@@ -583,25 +583,25 @@ def _ops(names):
         return by_name, plug.child(0) is by_name, getattr(plug, last) is plug.child(2)
 
     return {
-        "by name":          lambda plug: getattr(plug, first),
-        "by name twice":    twice(lambda plug: getattr(plug, first)),
-        "last by name":     lambda plug: getattr(plug, last),
-        "missing name":     lambda plug: plug.nope,
-        "private name":     lambda plug: getattr(plug, "_nope"),
-        "child(0)":         lambda plug: plug.child(0),
-        "child(0) twice":   twice(lambda plug: plug.child(0)),
-        "child(2)":         lambda plug: plug.child(2),
-        "child(99)":        lambda plug: plug.child(99),
-        "child(-1)":        lambda plug: plug.child(-1),
-        "child([0])":       lambda plug: plug.child([0]),
+        "by name":            lambda plug: getattr(plug, first),
+        "by name twice":      twice(lambda plug: getattr(plug, first)),
+        "last by name":       lambda plug: getattr(plug, last),
+        "missing name":       lambda plug: plug.nope,
+        "private name":       lambda plug: getattr(plug, "_nope"),
+        "child(0)":           lambda plug: plug.child(0),
+        "child(0) twice":     twice(lambda plug: plug.child(0)),
+        "child(2)":           lambda plug: plug.child(2),
+        "child(99)":          lambda plug: plug.child(99),
+        "child(-1)":          lambda plug: plug.child(-1),
+        "child([0])":         lambda plug: plug.child([0]),
         "child, name, child": child_name_child,
-        "name, child":      name_child,
+        "name, child":        name_child,
     }
 
 
 # held plugs looked up again across a delete (the undo queue on), its undo and a
 # new scene, after a first lookup by name and by index
-_HELD = (("md", "input1", ("input1X", "input1Z")), ("|T2|S", "t", ("translateX", "translateZ")))
+_HELD     = (("md", "input1", ("input1X", "input1Z")), ("|T2|S", "t", ("translateX", "translateZ")))
 _HELD_OPS = ("by name", "last by name", "child(0)", "child(2)", "missing name", "private name")
 
 
@@ -624,7 +624,7 @@ def _held_outcomes(table):
             change()
             for how, (plug, node) in held.items():
                 for label in _HELD_OPS:
-                    key = f"{node_name}.{path} {how} {state}: {label}"
+                    key        = f"{node_name}.{path} {how} {state}: {label}"
                     table[key] = _call(lambda: (ops[label](plug), node))
 
 

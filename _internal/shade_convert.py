@@ -288,8 +288,8 @@ def _clone(src_plug: Plug, dst_node: str, name: str, hidden: bool | None = None)
     # a clone is a new attribute, as it always was: a name taken on the node (a
     # stale parked __attr__, a static attribute of the new type) is replaced or
     # refused by Maya, never re-declared
-    spec.overwrite        = True
-    new_plug              = _cast_node(dst_node) << spec
+    spec.overwrite = True
+    new_plug       = _cast_node(dst_node) << spec
     if type(src_plug)._raw_is_multi(src_plug):
         for index in src_plug.get_logical_indices() or []:
             try:
@@ -557,7 +557,7 @@ def _rebind(scan: _Scan, name: str) -> None:
 
 
 def _scan_locks(scan: _Scan) -> None:
-    old   = scan.old
+    old = scan.old
     roots = list(dict.fromkeys([
         *scan.values,
         *(_root_of(old, a) for a in sorted(scan.wires)),
@@ -595,8 +595,8 @@ def _prepare(scan: _Scan, park: bool) -> str:
     old, dst = scan.old, scan.dst
     # spelled absolutely, in the old node's namespace: a bare name would land
     # in the current namespace, and the rename back would fail
-    space    = _absolute(old).rpartition(":")[0]
-    new      = cmds.createNode(dst, name=f"{space}:{_leaf(old)}{SUFFIX}", skipSelect=True)
+    space = _absolute(old).rpartition(":")[0]
+    new   = cmds.createNode(dst, name=f"{space}:{_leaf(old)}{SUFFIX}", skipSelect=True)
     try:
         if cmds.nodeType(new) != dst:
             raise RuntimeError(f"Maya made a {cmds.nodeType(new)} for '{_name_of(dst)}', not a {_name_of(dst)}")
@@ -865,8 +865,8 @@ def convert(
     written. On a shader already of that type the node itself is returned,
     ``attrs`` written only under ``update``."""
     _gate_type(dst)
-    old  = _name_of(node)   # a deleted node raises here
-    src  = cmds.nodeType(old)
+    old = _name_of(node)   # a deleted node raises here
+    src = cmds.nodeType(old)
     if cmds.ls(old, defaultNodes=True):
         raise RuntimeError(
             f"'{old}' is a Maya default node and cannot be converted (cmds.delete "
@@ -998,7 +998,7 @@ class _Repoint:
 
     def _swap(self, src: int, dst: int) -> None:
         node, keys = self.node, _state_keys()
-        d          = node.__dict__
+        d = node.__dict__
         held, back = self.stand_ins[src], self.stand_ins[dst]
         hd, bd     = held.__dict__, back.__dict__
         # the object's incarnation goes to its stand-in, with its plugs

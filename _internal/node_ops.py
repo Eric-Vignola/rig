@@ -236,7 +236,7 @@ class NodeOp(_Declared):
 
         # 5. Store in cache (with handles for staleness validation).
         if cache_key is not None:
-            handles = _entry_handles(result, args, kwargs)
+            handles                = _entry_handles(result, args, kwargs)
             self._cache[cache_key] = _CacheEntry(value=result, handles=handles)
 
         return result

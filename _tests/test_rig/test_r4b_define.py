@@ -154,7 +154,7 @@ class TestDefine(_Case):
         cmds.setAttr("ctl.tx", 9)
         self.assertEqual(Transform.define("ctl", tx=5, update=False), ctl)  # update=False: left as it is
         self.assertEqual(cmds.getAttr("ctl.tx"), 9.0)
-        self.assertEqual(Transform.define("ctl", tx=5, ty=6), ctl)            # the default: set
+        self.assertEqual(Transform.define("ctl", tx=5, ty=6), ctl)          # the default: set
         self.assertEqual((cmds.getAttr("ctl.tx"), cmds.getAttr("ctl.ty")), (5.0, 6.0))
         self.assertEqual(cmds.undoInfo(query=True, undoName=True), "rig.define")
         cmds.undo()
@@ -174,7 +174,7 @@ class TestDefine(_Case):
         pattern = r"^Transform\.define\(\): a transform has no attribute 'tyop', and no create flag"
         self.assertRefused(AttributeError, pattern, lambda: Transform.define("rig", tyop=1))
         self.assertRefused(AttributeError, pattern, lambda: Transform.define("new", tyop=1))
-        self.assertRefused(TypeError, "field", lambda: Transform.define("new", rotateOrder="nope"))
+        self.assertRefused(TypeError,      "field", lambda: Transform.define("new", rotateOrder="nope"))
 
     def test_a_subtype_is_found_most_derived(self):
         cmds.createNode("joint", name="j1")
@@ -278,7 +278,7 @@ class TestDefine(_Case):
         grp = Transform.create(name="grp")
         cmds.namespace(setNamespace=":char")
         cmds.namespace(relativeNames=True)
-        made = Transform.define("x")
+        made  = Transform.define("x")
         under = Transform.define("y", parent=grp)
         self.assertEqual(Transform.define("x"), made)
         self.assertEqual(Transform.define("y", parent=grp), under)
@@ -294,7 +294,7 @@ class TestDefine(_Case):
         self.assertEqual((str(layer), cmds.getAttr("L.displayType")), ("L", 2))
         self.assertIsNone(cmds.editDisplayLayerMembers("L", query=True))  # the selection is never taken
         self.assertEqual(DisplayLayer.define("L", displayType=0), layer)
-        self.assertEqual(cmds.getAttr("L.displayType"), 0)  # found, and set
+        self.assertEqual(cmds.getAttr("L.displayType"), 0)                # found, and set
         objset = ObjectSet.define("S")
         self.assertEqual((type(objset), ObjectSet.define("S")), (ObjectSet, objset))
         engine = ShadingEngine.define("redSG")
@@ -320,8 +320,8 @@ class TestDefine(_Case):
                 pattern = rf"^{cls.__name__}\.define\(\) is refused: .*{creator}"
                 self.assertRefused(TypeError, pattern, lambda: cls.define("thing"))
         # on a hit too: define is not how these are found (Mesh('x') refers)
-        self.assertRefused(TypeError, "Mesh.define", lambda: Mesh.define(cube))
-        self.assertRefused(TypeError, "Mesh.define", lambda: Mesh.define("cubeShape"))
+        self.assertRefused(TypeError, "Mesh.define",       lambda: Mesh.define(cube))
+        self.assertRefused(TypeError, "Mesh.define",       lambda: Mesh.define("cubeShape"))
         self.assertRefused(TypeError, "NurbsCurve.define", lambda: NurbsCurve.define("circleShape"))
         # the other doors' messages do not name a define these classes refuse
         with self.assertRaisesRegex(
@@ -383,7 +383,7 @@ class TestNodeDefine(_Case):
         self.assertEqual((cmds.nodeType("md"), cmds.getAttr("md.operation"), cmds.getAttr("md.input1X")),
                          ("multiplyDivide", 2, 3.0))
         self.assertEqual(Node.define("multiplyDivide", "md", operation="multiply", update=False), made)
-        self.assertEqual(cmds.getAttr("md.operation"), 2)  # update=False: left as it is
+        self.assertEqual(cmds.getAttr("md.operation"), 2)          # update=False: left as it is
         Node.define("multiplyDivide", "md", operation="multiply")  # the default: set
         self.assertEqual(cmds.getAttr("md.operation"), 1)
         cmds.createNode("transform", name="rig")
@@ -407,7 +407,7 @@ class TestNodeDefine(_Case):
                 self.assertRefused(error, pattern, call)
 
     def test_an_unregistered_dag_type_takes_a_parent(self):
-        rig = Transform.create(name="rig")
+        rig  = Transform.create(name="rig")
         made = Node.define("aimConstraint", "aim", parent=rig)
         self.assertEqual((cmds.nodeType(str(made)), made.get_long_name()), ("aimConstraint", "|rig|aim"))
         self.assertEqual(Node.define("aimConstraint", "aim", parent="rig"), made)

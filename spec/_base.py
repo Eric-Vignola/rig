@@ -94,13 +94,13 @@ _STRUCTURE = frozenset((
 # (equal to the attribute's, or a TypeError): hasMinValue / hasMaxValue among
 # them, since an edit toggles them whatever the value and its undo / redo are
 # not inverses (runs\r4b\FIX; a min / max given sets them)
-_EDITABLE   = frozenset((
+_EDITABLE = frozenset((
     "defaultValue", "minValue", "maxValue", "softMinValue", "softMaxValue", "niceName",
     "enumName", "category",
 ))
 # a compound's settings that go to its children only (the others go to the
 # parent and to each child, as on creation)
-_PER_CHILD  = frozenset((
+_PER_CHILD = frozenset((
     "defaultValue", "minValue", "maxValue", "softMinValue", "softMaxValue", "hasMinValue",
     "hasMaxValue", "hasSoftMinValue", "hasSoftMaxValue",
 ))
@@ -164,9 +164,9 @@ def _plug_of(node_string: str, long_name: str, node: Any = None, added: Any = No
                     or known["_mplug"].attribute() != mplug.attribute()
                 ):
                     attrh = _attr_handle(mplug)
-                plug  = str.__new__(Plug, f"{node_string}.{long_name}")
+                plug = str.__new__(Plug, f"{node_string}.{long_name}")
                 # owned by the node, with its handle (see `_ensure_owner_alive`)
-                state = _attr_state(mplug, handle, attrh)
+                state          = _attr_state(mplug, handle, attrh)
                 state["_node"] = node
                 plug.__dict__.update(state)
                 return plug
@@ -220,9 +220,9 @@ class _AttrSpec(_Declared):
             self.size      = None
             self.overwrite = True
 
-        self.compound:     Optional[List[str]] = None  # e.g. ['X', 'Y', 'Z']
+        self.compound:       Optional[List[str]] = None  # e.g. ['X', 'Y', 'Z']
         self._compound_type: Optional[str] = None        # override children's at=
-        self.notes:        Optional[str] = None        # set by Note
+        self.notes:          Optional[str] = None        # set by Note
 
     @staticmethod
     def _pop_alias(d: Dict[str, Any], keys: tuple, default: Any) -> Any:
@@ -402,7 +402,7 @@ class _AttrSpec(_Declared):
         ``en``, a ``dv`` given by field name as its index), minus the structure
         (``_STRUCTURE``). rig's own defaults (``keyable=True``, a ``Note``'s
         flags) are not settings."""
-        given    = {_LONG_FLAGS.get(k, k) for k in getattr(self, "_given", ())} - _STRUCTURE
+        given = {_LONG_FLAGS.get(k, k) for k in getattr(self, "_given", ())} - _STRUCTURE
         settings: Dict[str, Any] = {}
         for key, value in self.kargs.items():
             flag = _LONG_FLAGS.get(key, key)
@@ -695,7 +695,7 @@ def _existing_kind(node_string: str, long_name: str, attribute: Any) -> tuple:
     children = ()
     if attribute.hasFn(OpenMaya.MFn.kCompoundAttribute):
         compound = OpenMaya.MFnCompoundAttribute(attribute)
-        names    = [
+        names = [
             OpenMaya.MFnAttribute(compound.child(i)).name for i in range(compound.numChildren())
         ]
         children = tuple(

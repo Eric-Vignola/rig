@@ -83,7 +83,7 @@ class TestSequenceOfVectors(_Options):
         from rig._internal.container import _resolve_published
 
         target = next(c for c in cmds.ls(type="container") if c.startswith("sequence"))
-        yp = _resolve_published(target, "yp")
+        yp     = _resolve_published(target, "yp")
         self.assertIsNotNone(yp)
         self.assertEqual(cmds.getAttr(f"{yp}[1]"), [(4.0, 2.0, 1.0)])
 
@@ -187,9 +187,9 @@ class TestGenericVectorChannels(_Options):
 
     def test_the_channels_come_from_one_node_and_keep_doubles(self):
         _, _, ch = self.choice_of_vectors()
-        before = set(cmds.ls())
+        before   = set(cmds.ls())
         channels = _get_compound(ch)
-        made = set(cmds.ls()) - before
+        made     = set(cmds.ls()) - before
         self.assertEqual([cmds.nodeType(n) for n in made], ["network"])
         self.assertEqual([c.get() for c in channels], [1.0, 2.0, 3.0])
         cmds.setAttr("C.t", 7, 8, 9)
@@ -219,7 +219,7 @@ class TestGenericVectorChannels(_Options):
                     self.assertEqual(list(out.get()), list(points[k].t.get()), f"x={x}")
 
     def test_a_compound_plug_and_a_scalar_plug_make_no_node(self):
-        a = Node.create("transform", name="A")
+        a      = Node.create("transform", name="A")
         before = len(cmds.ls())
         self.assertEqual([str(c) for c in _get_compound(a.t)], ["A.translateX", "A.translateY", "A.translateZ"])
         self.assertEqual([str(c) for c in _get_compound(a.tx)], ["A.translateX"])
@@ -229,7 +229,7 @@ class TestGenericVectorChannels(_Options):
         quats = []
         for name in ("A", "B"):
             node = cmds.createNode("transform", name=name)
-            dm = cmds.createNode("decomposeMatrix", name=name + "_dm")
+            dm   = cmds.createNode("decomposeMatrix", name=name + "_dm")
             cmds.connectAttr(node + ".worldMatrix[0]", dm + ".inputMatrix")
             quats.append(Node(dm).outputQuat)
         ch = f.choice(quats, selector=0)
@@ -257,7 +257,7 @@ class TestRailSpineUnflattened(_Options):
         return {j: np.array(cmds.getAttr(j + ".worldMatrix[0]")) for j in cmds.ls(type="joint")}
 
     def test_it_builds_and_matches_the_flattened_build(self):
-        flat = self.build(True)
+        flat   = self.build(True)
         nested = self.build(False)
         self.assertEqual(sorted(nested), sorted(flat))
         for joint, world in flat.items():

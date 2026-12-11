@@ -178,7 +178,7 @@ class Conversion:
         for src, attr, _ in self.lost_wires:
             line = f"   wire        {src} -> {attr}"
             if attr not in parked:
-                node  = src.split(".", 1)[0]
+                node = src.split(".", 1)[0]
                 line += f"   ({node} kept in the scene, disconnected; rig.cleanup() never sweeps it)"
             lines.append(line)
         for attr, value, locked in self.lost_values:
@@ -477,10 +477,10 @@ class Material(DGNode):
     def create(
         cls,
         *inputs:   Any,
-        name:      str | None  = None,
+        name:      str  | None = None,
         parent:    Any         = None,
         container: bool | None = None,
-        type:      str | None  = None,
+        type:      str  | None = None,
         **kwargs:  Any,
     ) -> "Material":
         """Makes a new shader network, always: the shader
@@ -504,11 +504,11 @@ class Material(DGNode):
         never prefixed; ``container=True`` adds the shader, engine and
         materialInfo to the scope. The selection never changes.
         """
-        call      = f"{cls.__name__}.create()"
+        call = f"{cls.__name__}.create()"
         # the generic class names the caller's type= ('blinn' only stands in
         # when none was given; review of the shade retirement, 2026-10-22)
-        shown     = type if isinstance(type, str) else "blinn"
-        named     = _positional_name(cls, inputs, extra="" if _own_type(cls) else f", type={shown!r}")
+        shown = type if isinstance(type, str) else "blinn"
+        named = _positional_name(cls, inputs, extra="" if _own_type(cls) else f", type={shown!r}")
         if named is not None:
             raise named
         node_type = cls._shader_type(type, "create", call)
@@ -573,7 +573,7 @@ class Material(DGNode):
         parent:    Any         = None,
         update:    bool        = True,
         container: bool | None = None,
-        type:      str | None  = None,
+        type:      str  | None = None,
         **kwargs:  Any,
     ) -> "Material":
         """Finds the shader at the key ``name`` names, or makes its network

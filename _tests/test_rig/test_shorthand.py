@@ -266,10 +266,10 @@ class TestShorthandFacts(MayaTestCase):
         for operand in self._operands():
             with self.subTest(operand=repr(operand)):
                 facts = _Facts(operand)
-                self.assertIs(facts.is_matrix, _is_matrix(operand))
-                self.assertIs(facts.is_compound, _is_compound(operand))
+                self.assertIs(facts.is_matrix,     _is_matrix(operand))
+                self.assertIs(facts.is_compound,   _is_compound(operand))
                 self.assertIs(facts.is_quaternion, _is_quaternion(operand))
-                self.assertIs(facts.is_vector, _is_vector(operand))
+                self.assertIs(facts.is_vector,     _is_vector(operand))
 
     def test_shorthand_facts_query_data_type_once(self):
         data_type = Attribute.get_data_type

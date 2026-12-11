@@ -72,9 +72,9 @@ class Follicle(DAGNode):
         follicle  = cls._wrap(cmds.createNode("follicle", name=name + "Shape"))
         fTranform = follicle.get_parent()
         follicle.find_attr("outTranslate") >> fTranform.find_attr("translate")
-        follicle.find_attr("outRotate") >> fTranform.find_attr("rotate")
-        mesh.find_attr("worldMatrix") >> follicle.find_attr("inputWorldMatrix")
-        mesh.find_attr("outMesh") >> follicle.find_attr("inputMesh")
+        follicle.find_attr("outRotate")    >> fTranform.find_attr("rotate")
+        mesh.find_attr("worldMatrix")      >> follicle.find_attr("inputWorldMatrix")
+        mesh.find_attr("outMesh")          >> follicle.find_attr("inputMesh")
         if uv_set:
             follicle.find_attr("mapSetName").set(uv_set)
 

@@ -335,7 +335,7 @@ def rotate(vector_in: Any, rotate_vec: Any, rotate_order: Any = 0) -> Any:
     with container("rotate1"):
         vector_in  = container.publish_input(vector_in, "vector", at="double3")
         rotate_vec = container.publish_input(rotate_vec, "rotate", at="double3")
-        cm = container.createNode("composeMatrix", name="rotate_compose1")
+        cm         = container.createNode("composeMatrix", name="rotate_compose1")
         cm.inputRotate      << rotate_vec
         cm.inputRotateOrder << rotate_order
         vp = container.createNode("vectorProduct", name="rotate_vp1")

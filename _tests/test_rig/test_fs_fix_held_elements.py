@@ -31,7 +31,7 @@ from rig._tests._undo import UndoWalk
 def _setup(kind):
     """``(n, s1, s2, name1, name2)`` for a multi of ``kind`` on node ``n``; the undo queue
     is flushed after it."""
-    n = Node.create("network", name="n")
+    n = Node.create("network",   name="n")
     a = Node.create("transform", name="a")
     b = Node.create("transform", name="b")
     if kind == "Float":
@@ -50,7 +50,7 @@ def _setup(kind):
         n << Message("w", multi=True)
         srcs = (a.message, b.message, "a.message", "b.message")
     elif kind == "hide":
-        n << Float("w", multi=True)
+        n   << Float("w", multi=True)
         n.w << hide
         srcs = (a.tx, b.tx, "a.translateX", "b.translateX")
     else:
@@ -175,7 +175,7 @@ class TestHeldAcrossUndo(UndoWalk, MayaTestCase):
             cmds.undo()
             cmds.undo()
             self.assertFalse(found.get_mplug().isDestination)
-            items << [s2, s1]
+            items       << [s2, s1]
             Plug(found) << s2
             self.assertEqual(_input("n.w[0]"), [name2])
             self.assertEqual(_input("n.w[1]"), [name1])
@@ -185,9 +185,9 @@ class TestHeldAcrossUndo(UndoWalk, MayaTestCase):
     def test_a_static_generic_slot(self):
         """guard: ``choice.input[0]`` (a static generic slot) held across the undo."""
         def body():
-            ch = Node.create("choice", name="ch")
-            a = Node.create("transform", name="a")
-            b = Node.create("transform", name="b")
+            ch = Node.create("choice",    name="ch")
+            a  = Node.create("transform", name="a")
+            b  = Node.create("transform", name="b")
             cmds.flushUndo()
             ch.input[0] << a.wm
             held = ch.input[0]
@@ -217,7 +217,7 @@ class TestHeldAcrossUndo(UndoWalk, MayaTestCase):
         n, _s1, _s2, _n1, _n2 = _setup("Float")
         gc.collect()
         before = len(_base._HELD_ELEMENTS)
-        held = [n.w[i] for i in range(50)]
+        held   = [n.w[i] for i in range(50)]
         self.assertEqual(len(_base._HELD_ELEMENTS), before + 50)
         n.w, Node("a").t, Node("a").tx, Node("a").wm  # no element: nothing kept
         self.assertEqual(len(_base._HELD_ELEMENTS), before + 50)

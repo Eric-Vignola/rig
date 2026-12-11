@@ -72,7 +72,7 @@ class TestALockedPlugsCurve(_Case):
     def test_a_locked_compound(self):
         """A curve on ``k.ty`` with ``k.t`` locked: the child is locked through it."""
         self.k.ty << AnimCurve([0, 1])
-        self.k.t << lock
+        self.k.t  << lock
         cmds.flushUndo()
         curve = AnimCurve.of(self.k.ty)[0]
         with self.assertRaises(InjectionError):
@@ -97,8 +97,8 @@ class TestASteppedCurve(_Case):
     def setUp(self):
         super().setUp()
         self.a = Node.create("transform", name="a")
-        self.a << Enum("mode", en="off:on:max")
-        self.a.v << AnimCurve([1, 0, 1])
+        self.a      << Enum("mode", en="off:on:max")
+        self.a.v    << AnimCurve([1, 0, 1])
         self.a.mode << AnimCurve([0, 2, 0])
         cmds.flushUndo()
 

@@ -107,8 +107,8 @@ class Slot:
 
     def __init__(self, alternatives: Tuple[Core, ...], variadic: bool, text: str) -> None:
         self.alternatives, self.variadic, self.text = alternatives, variadic, text
-        self.scalar = any(c.scalar for c in alternatives)
-        self.only_scalar = all(c.scalar for c in alternatives)
+        self.scalar       = any(c.scalar for c in alternatives)
+        self.only_scalar  = all(c.scalar for c in alternatives)
         self.takes_number = any(c.items is None and all(d.optional for d in c.channels) for c in alternatives)
 
     def __repr__(self) -> str:
@@ -185,7 +185,7 @@ class _Reader:
         return Core(items, tuple(channels), self._text(start))
 
     def slot(self) -> Slot:
-        start = self.i
+        start    = self.i
         variadic = self.peek() == "*"
         if variadic:
             self.take("*")
@@ -270,12 +270,12 @@ def parse(text: str) -> Layout:
 #   _UNKNOWN     anything whose shape is not known here: fits every core
 # Plain sequences (list, tuple, range, ndarray) and Lists are read element by element.
 
-_SCALAR = ()
-_MATRIX = (4, 4)
-_UNKNOWN = None
-_SEQUENCES = (list, tuple, range, np.ndarray)   # List is a list
-_NUMBERS = frozenset({int, float, bool, np.float64, np.float32, np.int64, np.int32})
-_FUSED_SHAPE = {"s": _SCALAR, "a": _SCALAR, "v": (3,), "e": (3,), "q": (4,), "m": _MATRIX}
+_SCALAR          = ()
+_MATRIX          = (4, 4)
+_UNKNOWN         = None
+_SEQUENCES       = (list, tuple, range, np.ndarray)   # List is a list
+_NUMBERS         = frozenset({int, float, bool, np.float64, np.float32, np.int64, np.int32})
+_FUSED_SHAPE     = {"s": _SCALAR, "a": _SCALAR, "v": (3,), "e": (3,), "q": (4,), "m": _MATRIX}
 _MATRIX_LITERALS = {(4, 4), (16,), (3, 3), (9,)}
 
 
@@ -300,12 +300,12 @@ def _kind_shapes() -> dict:
 
 
 _KIND_SHAPES = _kind_shapes()
-_COMPOUND = OpenMaya.MFn.kCompoundAttribute
-_TYPED = OpenMaya.MFn.kTypedAttribute
-_GENERIC = OpenMaya.MFn.kGenericAttribute
+_COMPOUND    = OpenMaya.MFn.kCompoundAttribute
+_TYPED       = OpenMaya.MFn.kTypedAttribute
+_GENERIC     = OpenMaya.MFn.kGenericAttribute
 _MATRIX_DATA = OpenMaya.MFnData.kMatrix
-_ANY_DATA = OpenMaya.MFnData.kAny
-_NOT_FIXED = object()
+_ANY_DATA    = OpenMaya.MFnData.kAny
+_NOT_FIXED   = object()
 
 
 def _plain(value: Any) -> bool:
@@ -340,7 +340,7 @@ def _plug_shape(plug: Any):
     "any" one by its runtime data (the compound a choice selects). _UNKNOWN, with nothing read, for a plug
     whose node or attribute was freed (reading it can crash Maya; rig's operand checks raise for it)
     or that holds no handle of its node."""
-    d = plug.__dict__
+    d      = plug.__dict__
     handle = d.get("_handle")
     if handle is None or not handle.isAlive():
         return _UNKNOWN
@@ -348,10 +348,10 @@ def _plug_shape(plug: Any):
     if handle is not None and not handle.isAlive():
         return _UNKNOWN
     try:
-        mplug = plug._mplug
+        mplug     = plug._mplug
         attribute = mplug.attribute()
-        kind = attribute.apiType()
-        shape = _KIND_SHAPES.get(kind, _NOT_FIXED)
+        kind      = attribute.apiType()
+        shape     = _KIND_SHAPES.get(kind, _NOT_FIXED)
         if shape is not _NOT_FIXED:
             return shape
         if kind == _COMPOUND:
@@ -572,9 +572,9 @@ class Plan:
 
     def calls(self, args: tuple, kwargs: dict) -> Iterator[Tuple[tuple, dict]]:
         """``(args, kwargs)`` of each call"""
-        rows = self.rows
+        rows      = self.rows
         positions = [(k, v) for k, v in rows.items() if type(k) is int]
-        keywords = [(k, v) for k, v in rows.items() if type(k) is str]
+        keywords  = [(k, v) for k, v in rows.items() if type(k) is str]
         for i in range(self.count):
             row_args = list(args)
             for p, items in positions:
@@ -615,13 +615,13 @@ class Bound:
     __slots__ = ("layout", "label", "names", "positions", "variadic", "slots_by_name", "doc", "checked")
 
     def __init__(self, layout: Layout, func: Callable[..., Any]) -> None:
-        params = list(inspect.signature(func).parameters.values())
+        params     = list(inspect.signature(func).parameters.values())
         positional = [p for p in params if p.kind in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD)]
-        var = next((p for p in params if p.kind == p.VAR_POSITIONAL), None)
-        slots = list(layout.slots)
-        variadic = slots[-1] if slots and slots[-1].variadic else None
-        fixed = slots[:-1] if variadic is not None else slots
-        name = getattr(func, "__name__", repr(func))
+        var        = next((p for p in params if p.kind == p.VAR_POSITIONAL), None)
+        slots      = list(layout.slots)
+        variadic   = slots[-1] if slots and slots[-1].variadic else None
+        fixed      = slots[:-1] if variadic is not None else slots
+        name       = getattr(func, "__name__", repr(func))
         if len(fixed) > len(positional):
             raise LayoutError(f"layout {layout.text!r} has {len(fixed)} parameters, {name}() takes "
                               f"{len(positional)}")
@@ -629,17 +629,17 @@ class Bound:
             raise LayoutError(f"layout {layout.text!r}: {variadic.text!r} needs {name}()'s *args "
                               f"right after its {len(fixed)} other parameters")
         self.layout = layout
-        module = getattr(func, "__module__", None) or "rig"
+        module      = getattr(func, "__module__", None) or "rig"
         if any(part.startswith("_") for part in module.split(".")):
             module = module.split(".", 1)[0]
-        self.label = f"{module}.{getattr(func, '__name__', name)}"
-        self.names = tuple(p.name for p in positional[:len(fixed)])
-        self.positions = tuple(fixed)
-        self.variadic = variadic
+        self.label         = f"{module}.{getattr(func, '__name__', name)}"
+        self.names         = tuple(p.name for p in positional[:len(fixed)])
+        self.positions     = tuple(fixed)
+        self.variadic      = variadic
         self.slots_by_name = {n: s for n, s in zip(self.names, fixed)}
         # a parameter with a shape (not () only): every call is checked (`_check`)
         self.checked = any(not s.only_scalar for s in (*fixed, *((variadic,) if variadic else ())))
-        cores = ", ".join(f"{n} {s.text}" for n, s in zip(self.names, fixed))
+        cores        = ", ".join(f"{n} {s.text}" for n, s in zip(self.names, fixed))
         if variadic is not None:
             cores = f"{cores}, *{var.name} {variadic.text[1:]}".lstrip(", ")
         self.doc = f"Layout ``{layout.text}``: {cores}." if cores else f"Layout ``{layout.text}``."
@@ -692,10 +692,10 @@ class Bound:
             if self.checked:
                 self._check(args, kwargs)
             return None
-        rows: Dict[Any, list] = {}
-        sizes: Dict[str, Dict[int, Any]] = {}        # named size -> {its value: the argument giving it}
+        rows:    Dict[Any, list] = {}
+        sizes:   Dict[str, Dict[int, Any]] = {}                # named size -> {its value: the argument giving it}
         pending: _TList[Tuple[Any, Any]] = []
-        vectors: _TList[Tuple[Any, Any, Dict[str, int]]] = []   # flat lists of scalars in a (n?)
+        vectors: _TList[Tuple[Any, Any, Dict[str, int]]] = []  # flat lists of scalars in a (n?)
         shaped = set()                                # rows given to a parameter with channels
         scalars: _TList[Any] = []                     # what the () parameters were given
         for key, slot, value in self._given(args, kwargs):
@@ -745,8 +745,8 @@ class Bound:
         if not rows:
             return None
         lengths = {key: len(items) for key, items in rows.items()}
-        count = max(lengths.values())
-        bad = {k: n for k, n in lengths.items() if n not in (1, count)}
+        count   = max(lengths.values())
+        bad     = {k: n for k, n in lengths.items() if n not in (1, count)}
         if bad:
             parts = [f"{self._argument(k)} has {n} row{'s' if n != 1 else ''}" for k, n in lengths.items()
                      if n != 1]
@@ -856,7 +856,7 @@ def _many_words(core: Core) -> str:
     if core.matrix:
         return "matrices"
     if len(core.channels) == 1:
-        d = core.channels[0]
+        d    = core.channels[0]
         what = "vectors" if d.size is None else f"{d.size}-channel values"
         return f"scalars or {what}" if d.optional else what
     return "values"

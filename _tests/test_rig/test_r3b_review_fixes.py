@@ -55,7 +55,7 @@ def _build():
     (dyna), a double3 (dynv), a matrix (dynmat) and a double4 (dynq)."""
     cmds.createNode("transform", name="held")
     cmds.addAttr("held", longName="dynf", attributeType="double", defaultValue=0.5)
-    cmds.addAttr("held", longName="dyne", attributeType="enum", enumName="aa:bb:cc")
+    cmds.addAttr("held", longName="dyne", attributeType="enum",   enumName="aa:bb:cc")
     cmds.addAttr("held", longName="dynm", attributeType="double", multi=True)
     cmds.addAttr("held", longName="dyna", dataType="doubleArray")
     cmds.addAttr("held", longName="dynv", attributeType="double3")
@@ -181,9 +181,9 @@ class TestAttributeReadsHeldAcrossAFreeRaise(_HeldAcrossAFree):
                 self.assertEqual(enum.get_enums(), ["aa", "bb", "cc"])
         array = Attribute("held.dyna")
         self.assertTrue(array.is_typed())
-        self.assertEqual(array.filter_array_values(0.0), ([0, 2], [1.0, 2.0]))
-        self.assertEqual(Attribute("held.dynm")[3].get_name(), "dynm[3]")
-        self.assertEqual(Plug("held.dynv").dynvX.get_name(), "dynvX")
+        self.assertEqual(array.filter_array_values(0.0),        ([0, 2], [1.0, 2.0]))
+        self.assertEqual(Attribute("held.dynm")[3].get_name(),  "dynm[3]")
+        self.assertEqual(Plug("held.dynv").dynvX.get_name(),    "dynvX")
         self.assertEqual(Node("held").dynf.get_default_value(), 0.5)
         # a node deleted to the undo queue is still alive: its attrs read on
         dynf = Node("held").dynf
@@ -506,7 +506,7 @@ class TestAPlugKeepsItsHashAcrossADelete(MayaTestCase):
                 plug = make()
                 live = hash(plug)
                 cmds.delete("held")
-                keys = {plug}
+                keys    = {plug}
                 deleted = hash(plug)
                 cmds.undo()
                 self.assertEqual(hash(plug), deleted)

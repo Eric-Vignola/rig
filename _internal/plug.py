@@ -392,7 +392,7 @@ class Plug(Attribute):
             # it took)
             _ensure_owner_alive(name_or_mplug)
             source = name_or_mplug.__dict__
-            state  = _attr_state(
+            state = _attr_state(
                 source["_mplug"], source["_handle"], source.get("_attrh")
             )
             state["_node"] = source["_node"]
@@ -541,8 +541,8 @@ class Plug(Attribute):
             if isinstance(key, slice):
                 values_list = _lazy().list._values_list
 
-                mplug    = self._mplug
-                indices  = range(*key.indices(n))
+                mplug   = self._mplug
+                indices = range(*key.indices(n))
                 children = [
                     _inherit_owner(self, _new_attr(Plug, mplug.child(i))) for i in indices
                 ]
@@ -1222,15 +1222,15 @@ class Plug(Attribute):
         return _multiply_divide_op(other, self, operation=1, name="mul1")
 
     def __truediv__(self, other: Any) -> "Plug":
-        lazy = _lazy()
-        mn   = lazy.math_nodes
+        lazy                = _lazy()
+        mn                  = lazy.math_nodes
         _multiply_divide_op = mn._multiply_divide_op
 
         return _multiply_divide_op(self, other, operation=2, name="div1")
 
     def __rtruediv__(self, other: Any) -> "Plug":
-        lazy = _lazy()
-        mn   = lazy.math_nodes
+        lazy                = _lazy()
+        mn                  = lazy.math_nodes
         _multiply_divide_op = mn._multiply_divide_op
 
         return _multiply_divide_op(other, self, operation=2, name="div1")
@@ -1885,7 +1885,7 @@ class ComponentPlug(Plug):
         node_name = _name_of(type(self)._raw_get_node(self))
         name      = f"{node_name}.{self._comp_alias}" + "".join(f"[{c}]" for c in coords)
         mplug     = _maybe_translate_component(name)
-        element   = _component_plug(
+        element = _component_plug(
             mplug, node_name, self._comp_alias, self._comp_ndims, coords, None
         )
         # owned by the node object the handle holds (``self.get_node()`` bound it),
@@ -2032,7 +2032,7 @@ def _disconnect_incoming(
             # the owner check the reads below make first, raising as they do (made
             # once: the fast path below does not repeat it)
             _ensure_owner_alive(dst)
-            top = dst._mplug
+            top      = dst._mplug
             compound = top.isCompound
         except RuntimeError as e:
             raise InjectionError(
@@ -2086,7 +2086,7 @@ def _disconnect_incoming(
             return
     elif one_driver:
         mplug = dst._mplug
-        anc = _wired_ancestor(mplug) if mplug.isChild or mplug.isElement else None
+        anc   = _wired_ancestor(mplug) if mplug.isChild or mplug.isElement else None
         if anc is not None:
             # its own input and a whole wire above (two drivers): the whole wire is
             # split, ``dst`` keeping its own input (removed next), its siblings their
@@ -2241,7 +2241,7 @@ def _split_refusal(anc: Any, dst: Any, what: str, plan_out: "list | None" = None
             f"from {source!r}, which has no matching children to give each child of "
             f"{name!r} its own input; {free}. Nothing was changed"
         )
-    plan = []
+    plan     = []
     by_chain = _split_plan(src, anc, plan, _plugs_above(dst._mplug))
     for _source, target in plan:
         # a child with an input of its own keeps it (`_split_into`): not in the plan
@@ -2384,7 +2384,7 @@ def _free_of_whole_wire(dst: Any, what: str = "disconnect") -> bool:
         if refusal is not None:
             raise InjectionError(refusal)
         one_step()
-        whole  = Plug(anc)
+        whole = Plug(anc)
         # ``sourceWithConversion`` is a networked MPlug, which the disconnect below
         # can free (a dynamic compound's: its children then read freed memory, an
         # access violation): the split uses fresh, non-networked plugs, named
@@ -2393,14 +2393,14 @@ def _free_of_whole_wire(dst: Any, what: str = "disconnect") -> bool:
         if not plan:
             # the check's plan walked for a later round too: this round's own
             _split_plan(source._mplug, anc, plan)
-        pairs  = [(_plug_path(s), _plug_path(t)) for s, t in plan if s is not None]
+        pairs      = [(_plug_path(s), _plug_path(t)) for s, t in plan if s is not None]
         whole_path = _plug_path(anc)
-        kept   = [
+        kept = [
             _name_of(Plug(anc.child(i))) for i in range(anc.numChildren())
             if anc.child(i).isDestination
         ]
-        own    = _name_of(dst)
-        kept   = [name for name in kept if name != own]
+        own  = _name_of(dst)
+        kept = [name for name in kept if name != own]
         LOGGER.info(
             "%s %s: splitting the input %s of %s into one per child%s",
             what, own, _name_of(source), _name_of(whole),
@@ -3656,8 +3656,8 @@ def _set_or_connect(src: Any, dst: Any, _dst_compound: bool | None = None) -> No
             _disconnect_incoming(
                 dst_attr if dst_attr is not None else dst,
                 "connect",
-                write_follows=True,
-                one_driver=True,
+                write_follows = True,
+                one_driver    = True,
             )
             try:
                 if dst_attr is not None:
@@ -3802,6 +3802,6 @@ class _MethodPlug(Plug):
         return "Plug" + text[text.index("("):] if text[:1] != "<" else text
 
 
-_dg_node_module._METHOD_PLUG_CLASS       = _MethodPlug
+_dg_node_module._METHOD_PLUG_CLASS    = _MethodPlug
 _base_module._PLUG_FOR_METHODS        = Plug
 _base_module._METHOD_PLUG_FOR_METHODS = _MethodPlug

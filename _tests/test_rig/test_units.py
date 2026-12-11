@@ -16,9 +16,9 @@ class TestUnits(MayaTestCase):
     def setUp(self):
         super().setUp()
         linear = cmds.currentUnit(query=True, linear=True)
-        angle = cmds.currentUnit(query=True, angle=True)
+        angle  = cmds.currentUnit(query=True, angle=True)
         self.addCleanup(cmds.currentUnit, linear=linear, angle=angle)
-        patcher = mock.patch.object(units.cmds, "warning")
+        patcher      = mock.patch.object(units.cmds, "warning")
         self.warning = patcher.start()
         self.addCleanup(patcher.stop)
         self.a = Node.create("transform", name="a")      # a statement: this scene is checked

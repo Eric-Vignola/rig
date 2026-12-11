@@ -160,8 +160,8 @@ class TestSkinCluster(MayaTestCase):
 
     def test_transfer_from_meshes_onto_a_mesh_by_name_copies_every_vertex(self):
         """A mesh name without components stands for every vertex (not the first ten)."""
-        source = Node(cmds.polySphere(name="source", ch=False)[0])
-        target = Node(cmds.polySphere(name="target", ch=False)[0])
+        source      = Node(cmds.polySphere(name="source", ch=False)[0])
+        target      = Node(cmds.polySphere(name="target", ch=False)[0])
         source_skin = SkinCluster.create(source, [self.joint1, self.joint2])
         weights     = np.random.default_rng(3).random((source_skin.get_weights().shape[0], 2))
         source_skin.set_weights(weights / weights.sum(axis=1, keepdims=True))
@@ -183,7 +183,7 @@ class TestSkinCluster(MayaTestCase):
         return skin
 
     def test_transfer_from_meshes_reads_the_source_skin_nearest_the_shape(self):
-        top    = Joint.create(name="top_joint")
+        top = Joint.create(name="top_joint")
         self._skin_on_top(self.cube, top, "top_skin")
         target = Node(cmds.polyCube(name="target", height=2, ch=False)[0])
 
@@ -195,9 +195,9 @@ class TestSkinCluster(MayaTestCase):
 
     def test_transfer_from_meshes_writes_the_target_skin_nearest_the_shape(self):
         under, over = Joint.create(name="under_joint"), Joint.create(name="over_joint")
-        target      = Node(cmds.polyCube(name="target", height=2, ch=False)[0])
-        first       = SkinCluster.create(target, under)
-        nearest     = self._skin_on_top(target, over, "nearest_skin")
+        target  = Node(cmds.polyCube(name="target", height=2, ch=False)[0])
+        first   = SkinCluster.create(target, under)
+        nearest = self._skin_on_top(target, over, "nearest_skin")
 
         SkinCluster.transfer_from_meshes(str(self.cube), [f"{target}.vtx[0:3]"])
 
@@ -209,10 +209,10 @@ class TestSkinCluster(MayaTestCase):
         np.testing.assert_allclose(first.get_weights(), np.ones((8, 1)), rtol=0, atol=1e-12)
 
     def test_apply_skin_data_sets_the_skin_nearest_the_shape(self):
-        top     = Joint.create(name="top_joint")
-        nearest = self._skin_on_top(self.cube, top, "top_skin")
-        before  = self.skin.get_weights()
-        data    = self.skin.serialize()
+        top             = Joint.create(name="top_joint")
+        nearest         = self._skin_on_top(self.cube, top, "top_skin")
+        before          = self.skin.get_weights()
+        data            = self.skin.serialize()
         data.weights[:] = data.weights[:, ::-1]  # j1 and j2 swapped
 
         self.assertEqual(self.cube.get_shape().apply_skin_data(data), nearest)
@@ -246,7 +246,7 @@ class TestSkinCluster(MayaTestCase):
             with self.subTest(how=how):
                 driven = self._driven(how)
 
-                skin = driven.get_shape().apply_skin_data(data)
+                skin   = driven.get_shape().apply_skin_data(data)
 
                 self.assertTrue(cmds.objExists(self.skin.get_name()))
                 self._assert_own_skin(self.cube, self.skin)
@@ -338,8 +338,8 @@ class TestSkinCluster(MayaTestCase):
         multi=True is no fix: Maya re-binds in place only the skin nearest the
         shape, and binds a new skinCluster over the stack for another
         (runs/r5/REBIND/verify/probe_verify_head.txt, P2)."""
-        extra   = Joint.create(name="extra_joint")
-        layer   = Node(cmds.skinCluster(
+        extra = Joint.create(name="extra_joint")
+        layer = Node(cmds.skinCluster(
             [str(extra)], str(self.cube), toSelectedBones=True, multi=True, name="layer2"
         )[0])
         weights = self.skin.get_weights()
@@ -381,7 +381,7 @@ class TestSkinCluster(MayaTestCase):
 
     def test_transfer_from_meshes_reads_no_skin_from_a_blendshape_target(self):
         mesh, _ = self._skinned_intermediate_target()
-        other   = Node(cmds.polyCube(name="other", height=2, ch=False)[0])
+        other = Node(cmds.polyCube(name="other", height=2, ch=False)[0])
 
         with self.assertRaisesRegex(RuntimeError, "No skinCluster found on"):
             SkinCluster.transfer_from_meshes(str(mesh), [str(other)])
@@ -399,7 +399,7 @@ class TestBakeDeformation(UndoWalk, MayaTestCase):
     the cap (runs/r5/SKIN: None was an UnboundLocalError, a count gave 4)."""
 
     TEST_START_NEW_SCENE = True
-    JOINTS = 10
+    JOINTS               = 10
 
     def setUp(self):
         super().setUp()
@@ -618,7 +618,7 @@ class TestSkinClusterUndo(UndoWalk, MayaTestCase):
         self.redo_steps(1)
 
     def test_set_weights_full(self):
-        skin = self.skin()
+        skin   = self.skin()
         before = self.state()
         skin.set_weights(np.tile([0.25, 0.75], (8, 1)))
         after = self.state()
@@ -627,10 +627,10 @@ class TestSkinClusterUndo(UndoWalk, MayaTestCase):
         self.assertTrue(np.allclose(skin.get_weights(), np.tile([0.25, 0.75], (8, 1))))
 
     def test_set_weights_with_indices(self):
-        skin = self.skin()
+        skin   = self.skin()
         before = self.state()
         skin.set_weights(np.array([[0.5, 0.5], [0.1, 0.9]]), indices=np.array([1, 3]))
-        after = self.state()
+        after   = self.state()
         weights = skin.get_weights()
         self.assertTrue(np.allclose(weights[[1, 3]], [[0.5, 0.5], [0.1, 0.9]]))
         self.assertTrue(np.allclose(np.delete(weights, [1, 3], axis=0), np.delete(
@@ -640,9 +640,9 @@ class TestSkinClusterUndo(UndoWalk, MayaTestCase):
     def test_set_weights_skin_data_adding_and_removing_influences_is_one_step(self):
         from cgmath.geometry import SkinData
 
-        skin = self.skin()
+        skin   = self.skin()
         before = self.state()
-        data = SkinData(influences=[self.j1, self.j3], weights=np.tile([0.6, 0.4], (8, 1)))
+        data   = SkinData(influences=[self.j1, self.j3], weights=np.tile([0.6, 0.4], (8, 1)))
         skin.set_weights(data)  # adds j3, sets the weights, removes j2 (not additive)
         after = self.state()
         self.assertEqual([n.split("|")[-1] for n in after["skins"]["c_skincluster"]["influences"]], ["j1", "j3"])
@@ -653,10 +653,10 @@ class TestSkinClusterUndo(UndoWalk, MayaTestCase):
     def test_create_from_skin_data_undo_all_redo_all(self):
         from cgmath.geometry import SkinData
 
-        data = SkinData(influences=[self.j1, self.j2], weights=np.tile([0.75, 0.25], (8, 1)))
+        data   = SkinData(influences=[self.j1, self.j2], weights=np.tile([0.75, 0.25], (8, 1)))
         before = self.state()
-        skin = SkinCluster.create(self.cube, data)
-        after = self.state()
+        skin   = SkinCluster.create(self.cube, data)
+        after  = self.state()
         self.assertEqual(self.undo_name(), "rig.SkinCluster.create")
         for cycle in range(2):
             self.assertEqual(self.undo_all(), 1)
@@ -685,7 +685,7 @@ class TestSkinClusterUndo(UndoWalk, MayaTestCase):
     def test_a_wrong_weight_count_raises_before_any_edit(self):
         from cgmath.geometry import SkinData
 
-        skin = self.skin()
+        skin   = self.skin()
         before = self.state()
         cases = {
             "fewer rows": lambda: skin.set_weights(np.tile([0.25, 0.75], (5, 1))),
@@ -711,9 +711,9 @@ class TestSkinClusterUndo(UndoWalk, MayaTestCase):
         SkinCluster.create(self.cube, SkinData(influences=[self.j1, self.j2], weights=np.tile([0.9, 0.1], (8, 1))))
         cmds.flushUndo()
         before = self.state()
-        cases  = {
-            "fewer rows": np.tile([0.5, 0.5], (5, 1)),
-            "more rows": np.tile([0.5, 0.5], (9, 1)),
+        cases = {
+            "fewer rows":       np.tile([0.5, 0.5], (5, 1)),
+            "more rows":        np.tile([0.5, 0.5], (9, 1)),
             "a missing column": np.ones((8, 1)),
         }
         for undo in (True, False):
@@ -731,7 +731,7 @@ class TestSkinClusterUndo(UndoWalk, MayaTestCase):
     def test_inside_a_user_undo_chunk(self):
         import rig
 
-        skin = self.skin()
+        skin   = self.skin()
         before = self.state()
         with rig.undo_chunk("rig.test.skin"):
             skin.set_weights(np.tile([0.25, 0.75], (8, 1)))
@@ -760,7 +760,7 @@ class TestSkinClusterUndo(UndoWalk, MayaTestCase):
         cmds.file(new=True, force=True)
         cube = cmds.polyCube(name="c", constructionHistory=False)[0]
         cmds.select(clear=True)
-        j = cmds.joint(name="j1")
+        j    = cmds.joint(name="j1")
         skin = SkinCluster.create(cube, [j])
         self.assertTrue(np.allclose(skin.get_weights(), 1.0))
     # --- copy / transfer: one step each (runs\r5\XFER\review\probe_undo.py: transfer_from_meshes

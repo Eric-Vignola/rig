@@ -139,8 +139,8 @@ class TestClassBody(MayaTestCase):
                 return 4
 
         self.assertIsInstance(vars(_Fine)["get_size"], _base._PlugMethod)
-        self.assertIsInstance(vars(_Fine)["make"], _base._PlugClassMethod)
-        self.assertIsInstance(vars(_Fine)["helper"], _base._PlugStaticMethod)
+        self.assertIsInstance(vars(_Fine)["make"],     _base._PlugClassMethod)
+        self.assertIsInstance(vars(_Fine)["helper"],   _base._PlugStaticMethod)
         self.assertIsInstance(vars(_Fine)["_private"], property)
         self.assertIsNone(vars(_Fine)["_side"])
         self.assertIsInstance(vars(_Fine)["SIZE"], _ClassData)
@@ -247,7 +247,7 @@ class TestClassData(MayaTestCase):
             ctl.SIDES
 
     def test_getmembers_lists_no_class_data(self):
-        t = Transform.create(name="t")
+        t     = Transform.create(name="t")
         names = [name for name, _ in inspect.getmembers(t)]
         for name in ("NATIVE_NODE_TYPE", "CUSTOM_NODE_TYPE", "FN_SET"):
             self.assertNotIn(name, names)
@@ -307,8 +307,8 @@ class TestLateClassAssignment(MayaTestCase):
 
     def test_a_private_name_is_stored(self):
         """guard: a '_' name of a class is the class's own business."""
-        self.cls._count = 1
-        self.cls._prop  = property(lambda self: 1)
+        self.cls._count      = 1
+        self.cls._prop       = property(lambda self: 1)
         self.plug_cls._count = 1
         self.assertEqual(vars(self.cls)["_count"], 1)
         self.assertIsInstance(vars(self.cls)["_prop"], property)
@@ -316,7 +316,7 @@ class TestLateClassAssignment(MayaTestCase):
 
     def test_mock_patch_object_of_a_method_and_of_class_data(self):
         """guard: mock.patch.object patches and restores through the rule."""
-        t = Transform.create(name="t")
+        t      = Transform.create(name="t")
         before = vars(DGNode)["get_name"]
         with mock.patch.object(DGNode, "get_name", return_value="patched") as patched:
             self.assertIs(vars(DGNode)["get_name"], patched)  # a mock is kept as is
@@ -391,7 +391,7 @@ class TestUnderscoreRuleOnNodes(MayaTestCase):
         cmds.addAttr("t", longName="__tga__", attributeType="double")
         cmds.addAttr("t", longName="_tga", attributeType="double")
         t.__tga__ = 5
-        t._tga = 6
+        t._tga    = 6
         self.assertEqual(cmds.getAttr("t.__tga__"), 5)
         self.assertEqual(cmds.getAttr("t._tga"), 6)
         self.assertNotIn("_tga", vars(t))
@@ -422,8 +422,8 @@ class TestUnderscoreRuleOnNodes(MayaTestCase):
 
     def test_rigs_own_state_and_a_name_already_stored(self):
         """guard: rig's node state and a name in vars(node) are stored."""
-        t = Transform.create(name="t")
-        handle = vars(t)["_objhandle"]
+        t            = Transform.create(name="t")
+        handle       = vars(t)["_objhandle"]
         t._objhandle = handle
         self.assertIs(vars(t)["_objhandle"], handle)
         vars(t)["_mine"] = 1  # the way to keep one on an instance (tests)
@@ -490,9 +490,9 @@ class TestUnderscoreRuleOnLists(MayaTestCase):
         class _Sub(rig.List):
             _extra = None
 
-        a = Transform.create(name="a")
-        nodes = _Sub([a])
-        nodes._extra = 1
+        a                   = Transform.create(name="a")
+        nodes               = _Sub([a])
+        nodes._extra        = 1
         nodes._parent_multi = None
         self.assertEqual(vars(nodes)["_extra"], 1)
         self.assertIn("_parent_multi", vars(nodes))
@@ -507,10 +507,10 @@ class TestUnderscoreRuleOnPlugs(MayaTestCase):
 
     def test_a_child_of_that_name_is_set(self):
         t = Transform.create(name="t")
-        cmds.addAttr("t", longName="pair", attributeType="compound", numberOfChildren=2)
-        cmds.addAttr("t", longName="__child__", attributeType="double", parent="pair")
-        cmds.addAttr("t", longName="other", attributeType="double", parent="pair")
-        pair = t.pair
+        cmds.addAttr("t", longName="pair",      attributeType="compound", numberOfChildren=2)
+        cmds.addAttr("t", longName="__child__", attributeType="double",   parent="pair")
+        cmds.addAttr("t", longName="other",     attributeType="double",   parent="pair")
+        pair           = t.pair
         pair.__child__ = 5
         self.assertEqual(cmds.getAttr("t.__child__"), 5)
         self.assertNotIn("__child__", vars(pair))
@@ -518,7 +518,7 @@ class TestUnderscoreRuleOnPlugs(MayaTestCase):
     def test_a_maya_attr_of_the_node_is_set(self):
         t = Transform.create(name="t")
         cmds.addAttr("t", longName="_tga", attributeType="double")
-        plug = t.tx
+        plug      = t.tx
         plug._tga = 2  # read as plug._tga: the node's attr
         self.assertEqual(cmds.getAttr("t._tga"), 2)
         self.assertNotIn("_tga", vars(plug))
@@ -539,15 +539,15 @@ class TestUnderscoreRuleOnPlugs(MayaTestCase):
         class _StatedPlug(Plug):
             _extra = None
 
-        t     = Transform.create(name="t")
-        plug  = t.tx
-        owner = vars(plug)["_node"]
+        t          = Transform.create(name="t")
+        plug       = t.tx
+        owner      = vars(plug)["_node"]
         plug._node = owner  # rig's plug state
         self.assertIs(vars(plug)["_node"], owner)
-        stated = _StatedPlug(plug.get_mplug())
+        stated        = _StatedPlug(plug.get_mplug())
         stated._extra = 3
         self.assertEqual(vars(stated)["_extra"], 3)
-        attr = t.find_attr("tx")
+        attr         = t.find_attr("tx")
         attr._fn_set = None
         self.assertIsNone(vars(attr)["_fn_set"])
 
@@ -692,7 +692,7 @@ class TestPredicateLint(MayaTestCase):
 
         tree    = ast.parse("if node.is_valid:\n    pass\nnode.is_valid()\nx = faces.is_all\n")
         callees = {id(c.func) for c in ast.walk(tree) if isinstance(c, ast.Call)}
-        bare    = [
+        bare = [
             n.attr for n in ast.walk(tree)
             if isinstance(n, ast.Attribute) and n.attr.startswith(("is_", "has_"))
             and id(n) not in callees

@@ -76,7 +76,7 @@ class TestOneAddPerStatement(_Case):
         ref = [cmds.createNode("multiplyDivide", skipSelect=True) for _ in range(5)]
         for name in ref:
             cmds.container("ref", edit=True, addNode=[name], force=True)
-        order = {name: i for i, name in enumerate(names)}
+        order     = {name: i for i, name in enumerate(names)}
         ref_order = {name: i for i, name in enumerate(ref)}
         self.assertEqual([order[n] for n in _members("ctn")], [ref_order[n] for n in _members("ref")])
 
@@ -302,9 +302,9 @@ class TestUndoInsideAContainer(_Case):
 
     def test_a_create_with_attributes_is_one_undo_step(self):
         for label, call in {
-            "Transform.create": lambda: Transform.create(name="t", tx=1, ty=2, rotateOrder="xzy"),
-            "Node.create typed": lambda: Node.create("transform", name="t", tx=1, ty=2),
-            "Node.create DG":    lambda: Node.create("multiplyDivide", name="md", input1X=3, operation="divide"),
+            "Transform.create":    lambda: Transform.create(name="t", tx=1, ty=2, rotateOrder="xzy"),
+            "Node.create typed":   lambda: Node.create("transform", name="t", tx=1, ty=2),
+            "Node.create DG":      lambda: Node.create("multiplyDivide", name="md", input1X=3, operation="divide"),
             "DisplayLayer.create": lambda: DisplayLayer.create(name="L", displayType=2, visibility=False),
         }.items():
             with self.subTest(label):

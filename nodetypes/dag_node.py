@@ -145,8 +145,8 @@ class DAGNode(DGNode):
         undone)."""
         d = self.__dict__
         d.setdefault("_taken_mdagpath", d["_mdagpath"])
-        d["_mdagpath"]  = OpenMaya.MDagPath.getAPathTo(d["_mobject"])
-        fn = d["_fn_set"] = type(self)._raw_FN_SET(d["_mdagpath"])
+        d["_mdagpath"] = OpenMaya.MDagPath.getAPathTo(d["_mobject"])
+        fn             = d["_fn_set"] = type(self)._raw_FN_SET(d["_mdagpath"])
         return fn
 
     def _retake_path(self) -> None:
@@ -365,7 +365,7 @@ class DAGNode(DGNode):
         deformers  = []
         shape      = type(self)._raw_get_mobject(self)
         if shape.hasFn(OpenMaya.MFn.kTransform):
-            fn    = type(self)._raw_get_fn_set(self)
+            fn = type(self)._raw_get_fn_set(self)
             shape = next(
                 (c for c in (fn.child(i) for i in range(fn.childCount()))
                  if c.hasFn(OpenMaya.MFn.kShape) and not OpenMaya.MFnDagNode(c).isIntermediateObject),

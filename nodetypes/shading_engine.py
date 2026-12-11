@@ -270,8 +270,8 @@ class ShadingEngine(ObjectSet):
         shader   = OpenMaya.MFnDependencyNode(sel.getDependNode(0))
         material = shader.absoluteName()
 
-        engines = []
-        plugs   = cmds.listConnections(
+        engines  = []
+        plugs = cmds.listConnections(
             material, type="shadingEngine", source=False, destination=True, plugs=True
         )
         for plug in plugs or []:

@@ -127,7 +127,7 @@ class NodeLookupError(_Declared, LookupError, TypeError, ValueError):
                     text = None
                 if text:
                     hints.append(text)
-            text = self._text()
+            text          = self._text()
             self._message = f"{text} ({'; '.join(hints)})" if hints else text
         return self._message
 
@@ -167,7 +167,7 @@ class NodeNotFoundError(NodeLookupError):
         self.by_uuid = by_uuid
         # the flattened scope's spelling of the name, read now (see _SCOPE_HINT_HOOK)
         self.scope_name = None
-        hook = _SCOPE_HINT_HOOK
+        hook            = _SCOPE_HINT_HOOK
         if hook is not None and not by_uuid and name and "|" not in name:
             try:
                 self.scope_name = hook(name)
@@ -176,8 +176,8 @@ class NodeNotFoundError(NodeLookupError):
 
     def __str__(self) -> str:
         if self._message is None:
-            text = super().__str__()
-            door = self._read_door()
+            text          = super().__str__()
+            door          = self._read_door()
             self._door    = door
             self._message = f"{text}; {door} finds or makes it" if door else text
         return self._message
@@ -276,15 +276,15 @@ class AmbiguousNodeError(NodeLookupError):
 
     def __init__(
         self,
-        name: str = "",
+        name:       str           = "",
         candidates: Iterable[str] = (),
-        label: str = "node",
-        namespaces: bool = False,
-        message: str | None = None,
+        label:      str           = "node",
+        namespaces: bool          = False,
+        message:    str | None    = None,
     ) -> None:
         super().__init__(name, label)
-        self.candidates = list(candidates)
-        self.namespaces = namespaces
+        self.candidates  = list(candidates)
+        self.namespaces  = namespaces
         self._text_given = message
 
     def _text(self) -> str:
@@ -325,11 +325,11 @@ class NodeTypeError(_Declared, TypeError, ValueError):
 
     def __init__(
         self,
-        name: str = "",
-        label: str = "node",
-        node_type: str = "",
-        hint: str = "",
-        message: str | None = None,
+        name:      str        = "",
+        label:     str        = "node",
+        node_type: str        = "",
+        hint:      str        = "",
+        message:   str | None = None,
     ) -> None:
         super().__init__(name)
         self.name      = name

@@ -26,7 +26,7 @@ from rig._tests._undo import UndoWalk
 CHUNK = "rig.NurbsCurve.create"
 
 # six points that lie on no line or plane
-POINTS = [(0.0, 0.0, 0.0), (1.0, 0.0, 0.5), (2.0, 1.0, 0.0), (3.0, 1.0, 1.0), (4.0, 0.0, 0.0), (5.0, 0.5, 1.0)]
+POINTS   = [(0.0, 0.0, 0.0), (1.0, 0.0, 0.5), (2.0, 1.0, 0.0), (3.0, 1.0, 1.0), (4.0, 0.0, 0.0), (5.0, 0.5, 1.0)]
 
 OPEN     = OpenMaya.MFnNurbsCurve.kOpen
 PERIODIC = OpenMaya.MFnNurbsCurve.kPeriodic
@@ -69,9 +69,9 @@ def curve_state(name):
     fn = OpenMaya.MFnNurbsCurve(path)
     return {
         "degree": fn.degree,
-        "form": fn.form,
-        "knots": tuple(fn.knots()),
-        "cvs": tuple((p.x, p.y, p.z) for p in fn.cvPositions(OpenMaya.MSpace.kObject)),
+        "form":   fn.form,
+        "knots":  tuple(fn.knots()),
+        "cvs":    tuple((p.x, p.y, p.z) for p in fn.cvPositions(OpenMaya.MSpace.kObject)),
     }
 
 
@@ -106,7 +106,7 @@ class _CurveCreateCase(UndoWalk, MayaTestCase):
 
     def state(self, *curves):
         """`UndoWalk.scene_state` with the data of the curves named."""
-        state = self.scene_state()
+        state           = self.scene_state()
         state["curves"] = {name: curve_state(name) for name in curves}
         return state
 
@@ -181,21 +181,21 @@ class TestNurbsCurveCreatePoints(_CurveCreateCase):
                     curve = NurbsCurve.create(points, degree=degree, kv=kv, name="c")
                     self.check(curve, "c", "cShape")
                     state = curve_state(curve)
-                    self.assertEqual(state["knots"], knots)
+                    self.assertEqual(state["knots"],  knots)
                     self.assertEqual(state["degree"], degree)
-                    self.assertEqual(state, curve_state(cmds.curve(point=points, degree=degree, knot=knots)))
+                    self.assertEqual(state,           curve_state(cmds.curve(point=points, degree=degree, knot=knots)))
 
     def test_point_inputs(self):
-        source = cmds.curve(point=POINTS)
+        source   = cmds.curve(point=POINTS)
         expected = curve_state(source)["cvs"]
         inputs = {
-            "tuples": POINTS,
-            "lists": [list(point) for point in POINTS],
-            "array": np.array(POINTS),
-            "float32 array": np.array(POINTS, dtype=np.float32),
-            "MPointArray": Node(source).get_shape().get_points(world_space=False),
-            "MVectors": [OpenMaya.MVector(*point) for point in POINTS],
-            "MPoints": [OpenMaya.MPoint(*point) for point in POINTS],
+            "tuples":           POINTS,
+            "lists":            [list(point) for point in POINTS],
+            "array":            np.array(POINTS),
+            "float32 array":    np.array(POINTS, dtype=np.float32),
+            "MPointArray":      Node(source).get_shape().get_points(world_space=False),
+            "MVectors":         [OpenMaya.MVector(*point) for point in POINTS],
+            "MPoints":          [OpenMaya.MPoint(*point) for point in POINTS],
             "MFloatPointArray": OpenMaya.MFloatPointArray([OpenMaya.MFloatPoint(*point) for point in POINTS]),
             "homogeneous rows": [(*point, 1.0) for point in POINTS],
         }
@@ -343,9 +343,9 @@ class TestNurbsCurveCreateFromData(_CurveCreateCase):
                 self.check(curve, "c", "cShape")
                 state = curve_state(curve)
                 self.assertEqual(state["degree"], degree)
-                self.assertEqual(state["form"], OPEN)
-                self.assertEqual(state["cvs"], _rows(POINTS))
-                self.assertEqual(state["knots"], tuple(float(k) for k in data.kv))
+                self.assertEqual(state["form"],   OPEN)
+                self.assertEqual(state["cvs"],    _rows(POINTS))
+                self.assertEqual(state["knots"],  tuple(float(k) for k in data.kv))
                 # the knots cmds.curve gives, and the same curve as the points alone make
                 self.assertEqual(state, curve_state(cmds.curve(point=POINTS, degree=degree)))
                 self.assertEqual(state, curve_state(NurbsCurve.create(POINTS, degree=degree)))
@@ -388,8 +388,8 @@ class TestNurbsCurveCreateFromData(_CurveCreateCase):
         self.ready()
         for label, data in cases:
             with self.subTest(label):
-                curve = NurbsCurve.create(data)
-                params = np.linspace(0.0, float(data.max_param), 41)
+                curve    = NurbsCurve.create(data)
+                params   = np.linspace(0.0, float(data.max_param), 41)
                 expected = np.asarray(data.compute(params)[0])
                 self.assertLess(abs(_on_curve(curve, params) - expected).max(), 1e-9)
 
@@ -397,7 +397,7 @@ class TestNurbsCurveCreateFromData(_CurveCreateCase):
         self.ready()
         for periodic, points in ((False, POINTS), (True, _ring(8))):
             with self.subTest(periodic=periodic):
-                plain = curve_state(NurbsCurve.create(_bspline_data(points, 3, periodic)))
+                plain   = curve_state(NurbsCurve.create(_bspline_data(points, 3, periodic)))
                 flagged = _bspline_data(points, 3, periodic, uniform=True, registered=True)
                 self.assertEqual(curve_state(NurbsCurve.create(flagged)), plain)
 
@@ -424,7 +424,7 @@ class TestNurbsCurveCreateFromData(_CurveCreateCase):
                 source = cmds.curve(point=POINTS, degree=degree, name="src")
                 cmds.xform(source, translation=(1, 2, 3), rotation=(10, 20, 30))
                 expected = curve_state(source)
-                data = NurbsCurve(source).serialize(world_space=False)
+                data     = NurbsCurve(source).serialize(world_space=False)
                 self.ready()
                 curve  = NurbsCurve.create(data, name="rebuilt", uuids=False)
                 matrix = cmds.getAttr("src.worldMatrix[0]")
@@ -434,9 +434,9 @@ class TestNurbsCurveCreateFromData(_CurveCreateCase):
     def test_data_with_its_own_knots(self):
         self.ready()
         uneven = (0.0, 0.0, 0.0, 0.5, 1.25, 3.0, 3.0, 3.0)
-        data = _bspline_data(POINTS, 3, False, knots=np.array(uneven))
-        curve = NurbsCurve.create(data, name="uneven")
-        state = curve_state(curve)
+        data   = _bspline_data(POINTS, 3, False, knots=np.array(uneven))
+        curve  = NurbsCurve.create(data, name="uneven")
+        state  = curve_state(curve)
         self.assertEqual(state["knots"], tuple(float(k) for k in data.kv))
         self.assertEqual(state["knots"], uneven)
         params = np.linspace(0.0, float(data.max_param), 41)
@@ -451,7 +451,7 @@ class TestNurbsCurveCreateFromData(_CurveCreateCase):
                 state = curve_state(curve)
                 self.assertEqual(state["form"], PERIODIC)
                 self.assertEqual(state["knots"], tuple(float(k) for k in fitted.kv))
-                params = np.linspace(0.0, float(fitted.max_param), 61)
+                params   = np.linspace(0.0, float(fitted.max_param), 61)
                 expected = np.asarray(fitted.compute(params)[0])
                 self.assertLess(abs(_on_curve(curve, params) - expected).max(), 1e-9)
 
@@ -474,7 +474,7 @@ def _uneven_curves():
     """``{label: transform}``: Maya curves whose knots are not its default ones."""
     ep = cmds.curve(editPoint=POINTS, degree=3, name="ep")
     return {
-        "EP curve": ep,
+        "EP curve":  ep,
         "own knots": cmds.curve(point=POINTS, degree=3, knot=[5, 5, 5, 5.5, 7, 8, 8, 8], name="own"),
         "uneven periodic": cmds.closeCurve(cmds.curve(editPoint=POINTS, degree=3, name="loop"),
                                            preserveShape=0, replaceOriginal=True, constructionHistory=False)[0],
@@ -498,7 +498,7 @@ class TestNurbsCurveSerialize(_CurveCreateCase):
             with self.subTest(degree=degree):
                 cmds.file(new=True, force=True)
                 source = cmds.curve(point=POINTS, degree=degree, name="src")
-                data = NurbsCurve(source).serialize(world_space=False)
+                data   = NurbsCurve(source).serialize(world_space=False)
                 self.assertEqual(_rows(data.points), _rows(POINTS))
                 self.assertEqual((data.degree, data.periodic), (degree, False))
                 self.assertIsNone(getattr(data, "knots", None))  # nothing to carry
@@ -507,7 +507,7 @@ class TestNurbsCurveSerialize(_CurveCreateCase):
     def test_periodic_curve_holds_its_own_points(self):
         # Maya repeats a periodic curve's first `degree` CVs at its end; NurbsCurveData wraps
         # its points itself, so they are left out (they used to be wrapped twice)
-        ring = _ring(8)
+        ring  = _ring(8)
         cases = [("circle", 3, lambda: cmds.circle(sections=8, degree=3, constructionHistory=False)[0])]
         cases += [
             (f"cmds.curve(periodic=True, degree={d})", d,
@@ -518,7 +518,7 @@ class TestNurbsCurveSerialize(_CurveCreateCase):
             with self.subTest(label):
                 cmds.file(new=True, force=True)
                 periodic = make()
-                source = curve_state(periodic)
+                source   = curve_state(periodic)
                 self.assertEqual((source["form"], source["degree"]), (PERIODIC, degree))
                 data = NurbsCurve(periodic).serialize(world_space=False)
                 self.assertEqual(data.points.shape, (8, 3))
@@ -534,7 +534,7 @@ class TestNurbsCurveSerialize(_CurveCreateCase):
         self.assertFalse(data.periodic)
         self.assertEqual(_rows(data.points), _rows(POINTS + [POINTS[0]]))  # every CV
         rebuilt = curve_state(NurbsCurve.create(data, uuids=False))
-        source = curve_state(closed)
+        source  = curve_state(closed)
         self.assertEqual((rebuilt["cvs"], rebuilt["knots"], rebuilt["degree"]),
                          (source["cvs"], source["knots"], source["degree"]))
         self.assertEqual(rebuilt["form"], OPEN)  # the same curve; create makes open or periodic ones
@@ -551,11 +551,11 @@ class TestNurbsCurveSerialize(_CurveCreateCase):
         for label, xform in _uneven_curves().items():
             with self.subTest(label):
                 source = NurbsCurve(xform)
-                state = curve_state(source)
-                data = source.serialize(world_space=False)
+                state  = curve_state(source)
+                data   = source.serialize(world_space=False)
                 self.assertEqual(tuple(data.knots), state["knots"])  # Maya's own, as they are
                 rebuilt = NurbsCurve.create(data, uuids=False)
-                got = curve_state(rebuilt)
+                got     = curve_state(rebuilt)
                 self.assertEqual((got["cvs"], got["degree"], got["form"]),
                                  (state["cvs"], state["degree"], state["form"]))
                 # as they are, range and all (to rounding: cgmath 2.0.0's kv is lo + t * scale)
@@ -564,7 +564,7 @@ class TestNurbsCurveSerialize(_CurveCreateCase):
 
     def test_evenly_spaced_knots_on_another_range(self):
         # rebuildCurve -keepRange 0 gives knots from 0 to 1: the same shape as the default ones
-        source = cmds.curve(point=POINTS, degree=3, knot=[0, 0, 0, 1 / 3, 2 / 3, 1, 1, 1], name="unit")
+        source  = cmds.curve(point=POINTS, degree=3, knot=[0, 0, 0, 1 / 3, 2 / 3, 1, 1, 1], name="unit")
         rebuilt = NurbsCurve.create(NurbsCurve(source).serialize(world_space=False), uuids=False)
         self.assertEqual(curve_state(rebuilt)["cvs"], curve_state(source)["cvs"])
         self.assert_same_shape(rebuilt, NurbsCurve(source))
@@ -612,9 +612,9 @@ class TestNurbsCurveCreateUndo(_CurveCreateCase):
 
     def test_redo_returns_the_same_node(self):
         self.ready()
-        curve = NurbsCurve.create(POINTS, name="c")
+        curve  = NurbsCurve.create(POINTS, name="c")
         handle = OpenMaya.MObjectHandle(curve.get_mobject())
-        uuid = cmds.ls("cShape", uuid=True)[0]
+        uuid   = cmds.ls("cShape", uuid=True)[0]
         points = [tuple(p) for p in curve.get_points(world_space=False)]
         for _ in range(3):
             cmds.undo()
@@ -670,7 +670,7 @@ class TestNurbsCurveCreateUndo(_CurveCreateCase):
                 if cmds.objExists(str(box)) else None
             NurbsCurve.create(POINTS, name="c")
         box_name = str(box)
-        built = self.state("cShape")
+        built    = self.state("cShape")
         self.assertEqual(sorted(cmds.container(box_name, query=True, nodeList=True)), ["c", "cShape"])
         self.undo_steps(1)
         self.assertFalse(cmds.objExists("c"))
@@ -858,9 +858,9 @@ def _surface_at(shape, steps=7):
 def _closed_surface():
     """A loft of two closed (kClosed, not periodic) degree-1 curves: closed in one direction."""
     pts = [(0, 0, 0), (1, 0, 0), (1, 0, 1), (0, 0, 1), (0, 0, 0)]
-    a = cmds.curve(point=pts, degree=1)
-    b = cmds.curve(point=[(x, 1, z) for x, _, z in pts], degree=1)
-    t = cmds.loft(a, b, constructionHistory=False, degree=1, name="closed")[0]
+    a   = cmds.curve(point=pts, degree=1)
+    b   = cmds.curve(point=[(x, 1, z) for x, _, z in pts], degree=1)
+    t   = cmds.loft(a, b, constructionHistory=False, degree=1, name="closed")[0]
     cmds.delete(a, b)
     return _surface_shape(t)
 
@@ -881,10 +881,10 @@ class TestNurbsSurfaceCreate(_CurveCreateCase):
 
     def sources(self):
         return {
-            "plane": _surface_shape(cmds.nurbsPlane(name="plane", constructionHistory=False, u=3, v=2)[0]),
-            "sphere": _surface_shape(cmds.sphere(name="ball", constructionHistory=False)[0]),
+            "plane":    _surface_shape(cmds.nurbsPlane(name="plane", constructionHistory=False, u=3, v=2)[0]),
+            "sphere":   _surface_shape(cmds.sphere(name="ball", constructionHistory=False)[0]),
             "cylinder": _surface_shape(cmds.cylinder(name="cyl", constructionHistory=False)[0]),
-            "loft": _periodic_loft(),
+            "loft":     _periodic_loft(),
         }
 
     def test_the_serialize_round_trip(self):
@@ -908,8 +908,8 @@ class TestNurbsSurfaceCreate(_CurveCreateCase):
         # a nurbsPlane's 0..1 comes back as 0..3 from data whose knots are None, Maya's default:
         # the same surface, another parameter range (the knots kept keep the range,
         # test_class_shape_space)
-        shape = self.sources()["plane"]
-        data  = NurbsSurface(shape).serialize()
+        shape        = self.sources()["plane"]
+        data         = NurbsSurface(shape).serialize()
         data.knots_u = data.knots_v = None
         surface      = NurbsSurface.create(data, uuids=False)
         self.assertEqual(tuple(surface.get_fn_set().knotDomainInU), (0.0, 3.0))
@@ -932,10 +932,10 @@ class TestNurbsSurfaceCreate(_CurveCreateCase):
     def test_one_undo_step(self):
         data = NurbsSurface(self.sources()["sphere"]).serialize()
         self.ready()
-        before = self.state()
+        before  = self.state()
         surface = NurbsSurface.create(data, name="s", uuids=False)
-        after = self.state()
-        uuid = cmds.ls("s", uuid=True)
+        after   = self.state()
+        uuid    = cmds.ls("s", uuid=True)
         self.assertEqual(self.undo_name(), SURFACE_CHUNK)
         self.undo_steps(1)
         self.assert_same(self.state(), before)
@@ -948,8 +948,8 @@ class TestNurbsSurfaceCreate(_CurveCreateCase):
         data = NurbsSurface(self.sources()["plane"]).serialize()
         from cgmath.geometry import NurbsSurfaceData
 
-        few = NurbsSurfaceData(points=np.zeros((2, 5, 3)), degree_u=3, degree_v=3, periodic_u=False, periodic_v=False)
-        flat = NurbsSurfaceData(points=np.zeros((4, 4, 2)), degree_u=3, degree_v=3, periodic_u=False, periodic_v=False)
+        few        = NurbsSurfaceData(points=np.zeros((2, 5, 3)), degree_u=3, degree_v=3, periodic_u=False, periodic_v=False)
+        flat       = NurbsSurfaceData(points=np.zeros((4, 4, 2)), degree_u=3, degree_v=3, periodic_u=False, periodic_v=False)
         curve_data = NurbsCurve.create(POINTS).serialize()
         self.ready()
         for label, call, error, text in (
@@ -987,7 +987,7 @@ class TestNurbsSurfaceSerialize(_CurveCreateCase):
 
     def test_a_closed_direction_is_open(self):
         shape = _closed_surface()
-        fn = NurbsSurface(shape).get_fn_set()
+        fn    = NurbsSurface(shape).get_fn_set()
         self.assertIn(S_CLOSED, (fn.formInU, fn.formInV))
         data = NurbsSurface(shape).serialize()
         self.assertEqual((bool(data.periodic_u), bool(data.periodic_v)), (False, False))
@@ -996,9 +996,9 @@ class TestNurbsSurfaceSerialize(_CurveCreateCase):
         np.testing.assert_allclose(_surface_at(str(surface)), _surface_at(shape), atol=1e-9)
 
     def test_a_periodic_direction_trims_its_wrap(self):
-        shape = _periodic_loft()
-        fn = NurbsSurface(shape).get_fn_set()
-        data = NurbsSurface(shape).serialize()
+        shape    = _periodic_loft()
+        fn       = NurbsSurface(shape).get_fn_set()
+        data     = NurbsSurface(shape).serialize()
         periodic = (fn.formInU == S_PERIODIC, fn.formInV == S_PERIODIC)
         self.assertEqual((bool(data.periodic_u), bool(data.periodic_v)), periodic)
         self.assertTrue(any(periodic))
@@ -1007,12 +1007,12 @@ class TestNurbsSurfaceSerialize(_CurveCreateCase):
 
     def test_uneven_knots_are_kept(self):
         # re-pinned on cgmath's shape model: the knots travel as they are, nothing is said
-        rows = [cmds.curve(point=[(0, y, 0), (1, y, 0), (2, y, 0), (3, y, 0)]) for y in (0, 1, 5)]
+        rows  = [cmds.curve(point=[(0, y, 0), (1, y, 0), (2, y, 0), (3, y, 0)]) for y in (0, 1, 5)]
         shape = _surface_shape(cmds.loft(*rows, constructionHistory=False, uniform=False, name="uneven")[0])
         with self.assertNoLogs("rig.nodetypes.nurbs", level="WARNING"):
             data = NurbsSurface(shape).serialize()
-        fn    = NurbsSurface(shape).get_fn_set()
-        kept  = {axis: knots for axis, knots in (("u", data.knots_u), ("v", data.knots_v)) if knots is not None}
+        fn   = NurbsSurface(shape).get_fn_set()
+        kept = {axis: knots for axis, knots in (("u", data.knots_u), ("v", data.knots_v)) if knots is not None}
         self.assertTrue(kept)  # the loft's uneven direction
         for axis, knots in kept.items():
             self.assertEqual(list(knots), list(getattr(fn, f"knotsIn{axis.upper()}")()))

@@ -332,9 +332,9 @@ class TestAttributeKindFastPath(MayaTestCase):
             cmds.deleteAttr(f"{net}.foo")
             cmds.addAttr(net, ln="foo", **flags)
             self.assertIs(_is_compound(plug), compound)
-            self.assertIs(_is_matrix(plug), matrix)
+            self.assertIs(_is_matrix(plug),   matrix)
             self.assertIs(_is_compound(plug), _legacy_is_compound(plug))
-            self.assertIs(_is_matrix(plug), _legacy_is_matrix(plug))
+            self.assertIs(_is_matrix(plug),   _legacy_is_matrix(plug))
             cmds.deleteAttr(f"{net}.foo")
 
         cmds.addAttr(net, ln="foo", at="double")

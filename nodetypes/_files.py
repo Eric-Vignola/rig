@@ -435,13 +435,13 @@ class creates_or_updates:
         key  = (cls, fn)
         copy = self.copies.get(key)
         if copy is None:
-            copy = FunctionType(fn.__code__, fn.__globals__, fn.__name__, fn.__defaults__, fn.__closure__)
+            copy                = FunctionType(fn.__code__, fn.__globals__, fn.__name__, fn.__defaults__, fn.__closure__)
             copy.__kwdefaults__ = fn.__kwdefaults__
             copy.__dict__.update(fn.__dict__)
-            copy.__doc__        = fn.__doc__
-            copy.__module__     = fn.__module__
-            copy.__qualname__   = f"{cls.__name__}.{fn.__name__}"
-            self.copies[key]    = copy
+            copy.__doc__      = fn.__doc__
+            copy.__module__   = fn.__module__
+            copy.__qualname__ = f"{cls.__name__}.{fn.__name__}"
+            self.copies[key]  = copy
         return copy
 
     def __get__(self, obj, cls=None):

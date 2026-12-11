@@ -87,7 +87,7 @@ class _Warnings:
     """The warnings Maya's commands print while active (``MCommandMessage``)."""
 
     def __enter__(self):
-        self.seen = []
+        self.seen      = []
         self._callback = OpenMaya.MCommandMessage.addCommandOutputCallback(self._on_output)
         return self
 
@@ -104,7 +104,7 @@ class _Calls:
     """Counts the ``cmds.loadPlugin`` / ``cmds.pluginInfo`` calls made while active."""
 
     def __enter__(self):
-        self.counts = {"loadPlugin": 0, "pluginInfo": 0}
+        self.counts   = {"loadPlugin": 0, "pluginInfo": 0}
         self._patches = []
         for name in self.counts:
             real = getattr(cmds, name)

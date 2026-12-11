@@ -71,23 +71,23 @@ import weakref
 from rig._internal.container import get_options, set_options
 from rig._internal.undo import undo_chunk
 
-_MARK      = "__rig_run__"          # globals key: the Run whose code this is
+_MARK      = "__rig_run__"      # globals key: the Run whose code this is
 _PYTHON    = {"__main__", "__mp_main__", "builtins"}
 _STDLIB    = frozenset(getattr(sys, "stdlib_module_names", ())) | frozenset(sys.builtin_module_names)
 _SITE_DIRS = {"site-packages", "dist-packages"}
 _SOURCE    = importlib.machinery.SourceFileLoader
 _LOCK      = threading.RLock()
-_ACTIVE    = []                     # (run, hidden modules, saved sys.path, saved __main__) per view shown, innermost last
-_OWNER     = [None]                 # the thread showing them
+_ACTIVE    = []                 # (run, hidden modules, saved sys.path, saved __main__) per view shown, innermost last
+_OWNER     = [None]             # the thread showing them
 _MAIN      = threading.main_thread().ident
-_RIG_TOPS  = set()                  # rig and the dev packages its modules use: always shared
-_ROOTS     = ()                     # install folders (see _install_roots)
-_CODE      = {}                     # path -> (digest, code object)
-_STAMPS    = {}                     # path -> (mtime_ns, size) when first seen
-_SEEN      = set()                  # session module names already stamped
-_IMPORTER  = threading.local()      # .shared: code of a shared= package is importing, on this thread
-_REACHED   = [False]                # an import went through rig's hook (the trial of _wrapped_around_ours)
-_SOURCES   = {}                     # <rig.exec digest> -> live Runs of that code (linecache keeps its lines)
+_RIG_TOPS  = set()              # rig and the dev packages its modules use: always shared
+_ROOTS     = ()                 # install folders (see _install_roots)
+_CODE      = {}                 # path -> (digest, code object)
+_STAMPS    = {}                 # path -> (mtime_ns, size) when first seen
+_SEEN      = set()              # session module names already stamped
+_IMPORTER  = threading.local()  # .shared: code of a shared= package is importing, on this thread
+_REACHED   = [False]            # an import went through rig's hook (the trial of _wrapped_around_ours)
+_SOURCES   = {}                 # <rig.exec digest> -> live Runs of that code (linecache keeps its lines)
 _PASS, _SWAP = object(), object()
 _original_import        = builtins.__import__
 _original_import_module = importlib.import_module
@@ -315,7 +315,7 @@ def _inputs(inputs, who="rig.run", what="file"):
         return {}
     if not isinstance(inputs, collections.abc.Mapping):
         raise TypeError(f"{who}: inputs is a mapping of names (a dict, a Run), not {type(inputs).__name__}")
-    names = {}
+    names  = {}
     is_run = getattr(type(inputs), "_rig_run_result", False) is True
     for key, value in inputs.items():
         if not isinstance(key, str):
@@ -771,7 +771,7 @@ def _harvest(run):
 
 def _enter(run):
     if _ACTIVE:
-        outer = _ACTIVE[-1][0]
+        outer         = _ACTIVE[-1][0]
         outer.modules = _harvest(outer)
     else:
         _OWNER[0] = threading.get_ident()
@@ -830,10 +830,10 @@ def _install():
     if previous is _import or _wrapped_around_ours(previous):
         return                                               # ours, or a foreign wrapper around ours: left as is
     previous_module         = importlib.import_module         # a reloaded copy's hook, or a replacement
-    _original_import        = getattr(previous, "_rig_run_original", previous)
-    _original_import_module = getattr(previous_module, "_rig_run_original", previous_module)
+    _original_import        = getattr(previous,         "_rig_run_original", previous)
+    _original_import_module = getattr(previous_module,  "_rig_run_original", previous_module)
     _original_reload        = getattr(importlib.reload, "_rig_run_original", importlib.reload)
-    sys.meta_path[:] = [finder for finder in sys.meta_path if not getattr(finder, "_rig_run_finder", False)]
+    sys.meta_path[:]        = [finder for finder in sys.meta_path if not getattr(finder, "_rig_run_finder", False)]
     _import._rig_run_original, _import_module._rig_run_original = _original_import, _original_import_module
     _reload._rig_run_original = _original_reload
     builtins.__import__, importlib.import_module, importlib.reload = _import, _import_module, _reload
@@ -886,7 +886,7 @@ def _shared_importer():
 
 def _imported(shared, do, *args):
     """``do(*args)``, an import, with this thread marked as importing for a ``shared=`` package's code, or not."""
-    before = getattr(_IMPORTER, "shared", False)
+    before           = getattr(_IMPORTER, "shared", False)
     _IMPORTER.shared = shared
     try:
         return do(*args)
@@ -940,7 +940,7 @@ def _import_module(name, package=None):
 def _reload(module):
     """importlib.reload of one of a run's modules (a button the run made): reloaded with its run shown."""
     try:
-        name = object.__getattribute__(module, "__dict__").get("__name__")
+        name       = object.__getattribute__(module, "__dict__").get("__name__")
         candidates = (object.__getattribute__(module, "__dict__").get(_MARK), sys._getframe(1).f_globals.get(_MARK))
     except (AttributeError, TypeError):
         return _original_reload(module)

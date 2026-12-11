@@ -105,8 +105,8 @@ class TestNodeAssignmentSugar(MayaTestCase):
         with mock.patch.object(cmds, "setAttr", wraps=cmds.setAttr) as set_attr:
             node._private = 1
         self.assertEqual(vars(node)["_private"], 1)
-        self.assertEqual(node._private, 1)
-        self.assertEqual(set_attr.call_count, 0)
+        self.assertEqual(node._private,          1)
+        self.assertEqual(set_attr.call_count,    0)
         self.assertFalse(cmds.attributeQuery("_private", node="cube1", exists=True))
         self.assertIsNone(cmds.listAttr("cube1", userDefined=True))
 
@@ -620,7 +620,7 @@ class TestNodeMultiDimComponentIndexing(MayaTestCase):
         shape = self._lattice("lat_slab", (3, 4, 5))
         with self.assertRaises(IndexError):
             Node(shape).pt[0]
-        slab  = Node(shape).pt[0, :, :]  # all (t,u) at s=0 -> 4*5=20
+        slab = Node(shape).pt[0, :, :]  # all (t,u) at s=0 -> 4*5=20
         self.assertEqual(len(slab), 20)
         self.assertEqual(str(slab[0]), f"{shape}.pt[0][0][0]")
 
@@ -670,7 +670,7 @@ class TestNodeMultiDimComponentIndexing(MayaTestCase):
         renamed = cmds.rename(shape, "lat_rename_post")
         # exercises _axis_sizes lattice branch + _element (round U: a bare
         # handle[0] raises IndexError, the slab is spelled handle[0, :, :])
-        slab    = handle[0, :, :]
+        slab = handle[0, :, :]
         self.assertEqual(len(slab), 20)  # 4 * 5 at s=0
         self.assertEqual(str(slab[0]), f"{renamed}.pt[0][0][0]")
 

@@ -224,7 +224,7 @@ class TestAdd(MayaTestCase):
         import rig
 
         a, b, c = (Node.create("transform", name=n) for n in "abc")
-        before  = set(cmds.ls())
+        before = set(cmds.ls())
         for weights in ([0.5, 0.5], [0.1, 0.2, 0.3, 0.4]):
             with self.subTest(weights=weights):
                 with self.assertRaisesRegex(ValueError, rf"^rig\.matrix\.add\(\): 3 matrices and {len(weights)} "
@@ -878,11 +878,11 @@ class TestMatrixOneNode(MayaTestCase):
 
     def test_rows_are_one_node_each(self):
         # a List of matrices is rows: one node per matrix, still no container
-        a = Node.create("transform", name="a")
-        b = Node.create("transform", name="b")
+        a      = Node.create("transform", name="a")
+        b      = Node.create("transform", name="b")
         before = set(cmds.ls())
-        axes = m.axis(List([a.wm, b.wm]), 1)
-        made = sorted(cmds.nodeType(n) for n in set(cmds.ls()) - before)
+        axes   = m.axis(List([a.wm, b.wm]), 1)
+        made   = sorted(cmds.nodeType(n) for n in set(cmds.ls()) - before)
         self.assertEqual(made, ["axisFromMatrix", "axisFromMatrix"])
         self.assertEqual(len(axes), 2)
 
@@ -1142,7 +1142,7 @@ class TestSpineExampleRegression(MayaTestCase):
         rail.shift << 0
         on_the_end = cmds.xform(riders[0], query=True, worldSpace=True, translation=True)
         rail.shift << -1e-9
-        just_past  = cmds.xform(riders[0], query=True, worldSpace=True, translation=True)
+        just_past = cmds.xform(riders[0], query=True, worldSpace=True, translation=True)
         self.assertLess(math.dist(on_the_end, just_past), 1e-6)
 
     def test_rail_spine_simple_extrapolates_from_the_curve_ends(self):
@@ -1242,7 +1242,7 @@ class TestLimbTwistExample(MayaTestCase):
         node   = self.twist.twists[2]
         before = cmds.getAttr(f"{node}.worldMatrix[0]")
         node.ty << 1                                          # an offset on top of the ride, in its frame
-        after  = cmds.getAttr(f"{node}.worldMatrix[0]")
+        after = cmds.getAttr(f"{node}.worldMatrix[0]")
         self.assert_close([after[12 + i] - before[12 + i] for i in range(3)], before[4:7])   # one unit along its Y
 
     def test_a_twist_node_is_a_transform_by_default(self):

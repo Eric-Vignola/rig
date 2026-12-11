@@ -626,7 +626,7 @@ class TestWhatTheRideGives(_Case):
         from cgmath.geometry import MeshData
 
         square = [(0, 0, 0), (4, 0, 0), (4, 0, 4), (0, 0, 4)]
-        data   = MeshData(
+        data = MeshData(
             indices      = np.arange(7),
             counts       = np.array([7]),
             points       = np.array(square + [(1, 0, 1), (3, 0, 1), (2, 0, 3)], float),

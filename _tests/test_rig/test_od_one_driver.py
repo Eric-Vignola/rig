@@ -115,9 +115,9 @@ class TestACompoundWrite(_OneDriver):
             state0 = self.scene_state()
             with _Rig() as log:
                 result = g.t << d.t
-            self.assertEqual(str(result), "g.translate")
+            self.assertEqual(str(result),       "g.translate")
             self.assertEqual(_connections("g"), [("d.translate", "g.translate")])
-            self.assertEqual(_doubles("g"), [])
+            self.assertEqual(_doubles("g"),     [])
             self.assertEqual(
                 log.lines,
                 [
@@ -181,8 +181,8 @@ class TestACompoundWrite(_OneDriver):
         def body():
             c = _cube("c")
             n = Node.create("network", name="n")
-            n << Vector("w", multi=True)
-            n.w[0] << c.t
+            n         << Vector("w", multi=True)
+            n.w[0]    << c.t
             n.w[0].wX << c.ty
             cmds.flushUndo()
             state0 = self.scene_state()
@@ -236,12 +236,12 @@ class TestAnExistingDouble(_OneDriver):
                     state0 = self.scene_state()
                     with _Rig() as log:
                         result = g.tx << rhs(d)
-                    self.assertEqual(str(result), "g.translateX")
-                    self.assertEqual(_inputs("g.t"), [])
+                    self.assertEqual(str(result),     "g.translateX")
+                    self.assertEqual(_inputs("g.t"),  [])
                     self.assertEqual(_inputs("g.tx"), want_tx)
                     self.assertEqual(_inputs("g.ty"), ["c.translateY"])
                     self.assertEqual(_inputs("g.tz"), ["c.translateZ"])
-                    self.assertEqual(_doubles("g"), [])
+                    self.assertEqual(_doubles("g"),   [])
                     self.assertTrue(
                         any("splitting the input c.translate of g.translate" in line for line in log.lines),
                         log.lines,
@@ -263,7 +263,7 @@ class TestAnExistingDouble(_OneDriver):
             state0 = self.scene_state()
             with _Rig() as log:
                 g.ty << 5
-            self.assertEqual(_inputs("g.t"), [])
+            self.assertEqual(_inputs("g.t"),  [])
             self.assertEqual(_inputs("g.tx"), ["d.translateY"])
             self.assertEqual(_inputs("g.ty"), [])
             self.assertEqual(_inputs("g.tz"), ["c.translateZ"])
@@ -302,7 +302,7 @@ class TestAnExistingDouble(_OneDriver):
             cmds.connectAttr("d.ty", "g.tx")
             cmds.flushUndo()
             state0 = self.scene_state()
-            wire = _inputs("g.t")
+            wire   = _inputs("g.t")
             for rhs in (5, d.tz):
                 with self.subTest(rhs=repr(rhs)):
                     with self.assertRaises(InjectionError) as caught:
@@ -351,8 +351,8 @@ class TestMayasSetKeyframe(_OneDriver):
             state0 = self.scene_state()
             g.tx << AnimCurve([0, 10], times=[0, 10])
             self.assertEqual(_inputs("g.tx"), [curve])
-            self.assertEqual(_inputs("g.t"), [])
-            self.assertEqual(_doubles("g"), [])
+            self.assertEqual(_inputs("g.t"),  [])
+            self.assertEqual(_doubles("g"),   [])
             self.check_one_step(state0)
             for frame in (0, 5):
                 cmds.currentTime(frame)

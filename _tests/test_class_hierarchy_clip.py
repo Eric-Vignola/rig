@@ -792,11 +792,11 @@ class TestParent(_Case):
 
     def test_two_roots(self):
         one, two = _two_transforms(("a", "b")), _two_transforms(("c", "d"))
-        data = HierarchyData([node.copy() for node in (*one.frames[0], *two.frames[0])])
-        clip = ClipData(data, frames=3, start_frame=1)
+        data                  = HierarchyData([node.copy() for node in (*one.frames[0], *two.frames[0])])
+        clip                  = ClipData(data, frames=3, start_frame=1)
         clip["a"].rotate_y    = [0, 40, 80]
         clip["d"].translate_x = [1, 2, 3]
-        nodes = Transform.create_hierarchy(clip, parent=self._rig_grp(scale=3), world_space=True)
+        nodes                 = Transform.create_hierarchy(clip, parent=self._rig_grp(scale=3), world_space=True)
         self.assertEqual([n.get_long_name() for n in nodes[:2]], ["|rig_grp|a", "|rig_grp|a|b"])
         self.assert_worlds(nodes, clip)
 
@@ -980,10 +980,10 @@ class TestCompensation(UndoWalk, _Case):
         }
         self.addCleanup(cmds.keyTangent, g=True, **kept)
         cmds.keyTangent(g=True, inTangentType="flat", outTangentType="step")
-        clip = self._chain_without_its_root_s_compensation()
+        clip                 = self._chain_without_its_root_s_compensation()
         clip["root"].scale_x = [1, 1, 1, 1, 1, 2]
-        up    = Transform.create(name="up", sx=2, sy=2, sz=2)
-        nodes = Joint.create_hierarchy(clip, parent=up, world_space=True)
+        up                   = Transform.create(name="up", sx=2, sy=2, sz=2)
+        nodes                = Joint.create_hierarchy(clip, parent=up, world_space=True)
         self.assert_worlds(nodes, clip)
         curve = "spine_inverseScaleX"
         self.assertEqual(cmds.keyframe(curve, query=True, valueChange=True),           [1, 1, 1, 1, 1, 2])

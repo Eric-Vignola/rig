@@ -184,7 +184,7 @@ def interp(x: Any, xp: Any, fp: Any, left: Any = None, right: Any = None, period
         pairs  = sorted(((v % period, f) for v, f in zip(xp, fp)), key=lambda p: p[0])
         xp     = [pairs[-1][0] - period] + [p[0] for p in pairs] + [pairs[0][0] + period]
         fp     = [pairs[-1][1]] + [p[1] for p in pairs] + [pairs[0][1]]
-        left = right = None
+        left   = right = None
 
     def one(value):
         if period is not None:

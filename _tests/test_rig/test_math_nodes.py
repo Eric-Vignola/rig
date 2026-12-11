@@ -371,8 +371,8 @@ class TestConditionPublic(MayaTestCase):
                 self.assertEqual(list(cmds.getAttr(str(out))[0]), false)
 
     def test_scalar_branches_give_the_red_channel(self):
-        a = Node.create("transform", name="a")
-        b = Node.create("transform", name="b")
+        a   = Node.create("transform", name="a")
+        b   = Node.create("transform", name="b")
         out = condition(b.tx, a.ty, [5])           # (a sequence of one value: a scalar)
         self.assertTrue(str(out).endswith(".outColorR"), str(out))
         self.assertTrue(str(condition(b.tx, a.tx, 5)).endswith(".outColorR"))

@@ -448,7 +448,7 @@ class TestQ6FrozenAtWorldPositions(_Case):
         cmds.xform("box", translation=(0, 10, 0))
         cmds.xform(cmds.createNode("transform", name="ctl"), translation=(5, 0, 0))
         data, uvs = Mesh("box").serialize()
-        path      = Mesh("box").save(os.path.join(self.folder(), "box.npz"))
+        path = Mesh("box").save(os.path.join(self.folder(), "box.npz"))
 
         def vertex(shape, translate, own, world):
             self.assertEqual(cmds.getAttr(f"{_new_transform(shape)}.t")[0], translate)
@@ -551,7 +551,7 @@ class TestQ6FrozenAtWorldPositions(_Case):
         from cgmath.geometry import MeshData
 
         square = [(0, 0, 0), (4, 0, 0), (4, 0, 4), (0, 0, 4)]
-        data   = MeshData(
+        data = MeshData(
             indices      = np.arange(7),
             counts       = np.array([7]),
             points       = np.array(square + [(1, 0, 1), (3, 0, 1), (2, 0, 3)], float),
@@ -827,9 +827,9 @@ class TestOnlyRealLocks(_Case):
 
     def test_data_numbered_another_way(self):
         """Each face-vertex its own normal, as a file of another program holds them: the same locks."""
-        source      = _locked_sphere(scale=(1, 2, 3))
+        source = _locked_sphere(scale=(1, 2, 3))
         data, uvs   = _args(source)
-        normals     = np.asarray(data.normals)[np.asarray(data.normal_indices)]
+        normals = np.asarray(data.normals)[np.asarray(data.normal_indices)]
         data.normals, data.normal_indices = normals, np.arange(len(normals))
         frozen = Mesh.create(data, uvs, world_space=True, uuids=False)
         self.assertEqual(_locked_rows(frozen.get_long_name()), _locked_rows(source.get_long_name()))
@@ -1091,12 +1091,12 @@ class TestWorldSpaceDataBack(_Case):
         points, a lock in a plain create, is what Maya computes under the target. Its value is
         there and it needs no lock, as in the data above."""
         data, uvs = _args(_soft_sphere())
-        target    = cmds.createNode("transform", name="ctl")
+        target = cmds.createNode("transform", name="ctl")
         cmds.xform(target, scale=(1, 2, 3))
         landed = Mesh.create(data, uvs, transform=target, world_space=True, normals=False, uuids=False)
         taken  = np.array([list(n) for n in landed.get_fn_set().getNormals()]) / (1, 2, 3)
         taken /= np.linalg.norm(taken, axis=1, keepdims=True)
-        away   = np.linalg.norm(taken - data.normals, axis=1)
+        away = np.linalg.norm(taken - data.normals, axis=1)
         self.assertGreater(away.max(), 1e-3)
         data.normals                = np.array(data.normals)
         data.normals[away.argmax()] = taken[away.argmax()]
@@ -1280,7 +1280,7 @@ class TestQ8ASingularTarget(_Case):
                     source = _source(cls)
                     shape  = cls.create(*_args(source, True), transform=target, world_space=True, uuids=False)
                     self.assertGreater(np.abs(_local(shape)).max(), 1e5)
-                    atol   = 2e-4 if cls is Mesh else 1e-6
+                    atol = 2e-4 if cls is Mesh else 1e-6
                     np.testing.assert_allclose(_world(shape), _world(source), rtol=0, atol=atol)
 
 

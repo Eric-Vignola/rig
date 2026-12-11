@@ -225,8 +225,8 @@ class TestSameAnswers(_Scene):
             with self.subTest(relativeNames=relative):
                 cmds.namespace(relativeNames=relative)
                 cmds.namespace(setNamespace="char")
-                self.assertIs(Joint.exists("root"), True)
-                self.assertIs(Transform.exists("sub:x"), True)
+                self.assertIs(Joint.exists("root"),       True)
+                self.assertIs(Transform.exists("sub:x"),  True)
                 self.assertIs(Transform.exists("char:x"), True)
                 with self.assertRaisesRegex(AmbiguousNodeError, "spell the namespace"):
                     Transform.exists("x")
@@ -305,7 +305,7 @@ class TestTheProbe(_Scene):
 
 class TestNothingBuiltNothingRaised(_Scene):
     def count(self, target, attribute):
-        calls = []
+        calls    = []
         original = getattr(target, attribute)
 
         def spy(*args, **kwargs):
@@ -320,9 +320,9 @@ class TestNothingBuiltNothingRaised(_Scene):
     def test_a_hit_builds_no_node(self):
         # bind the cast's constructor parts first (they compare __init__ by identity)
         _base._construct_checked_type(Transform, "grp")
-        dg_built  = self.count(DGNode, "__init__")
+        dg_built  = self.count(DGNode,  "__init__")
         dag_built = self.count(DAGNode, "__init__")
-        refers    = self.count(_base, "_refer")
+        refers    = self.count(_base,   "_refer")
         for cls, name in ((Transform, "grp"), (Transform, "j1"), (Joint, "j1"), (DGNode, "red"),
                           (DGNode, "grp"), (DisplayLayer, "L"), (Transform, "|g1|a")):
             with self.subTest(cls=cls.__name__, name=name):
@@ -332,9 +332,9 @@ class TestNothingBuiltNothingRaised(_Scene):
     def test_a_hit_while_a_namespace_is_current_builds_no_node(self):
         # a bare name then takes the lookup rule's two namespaces, then the probe
         _base._construct_checked_type(Transform, "grp")
-        dg_built  = self.count(DGNode, "__init__")
+        dg_built  = self.count(DGNode,  "__init__")
         dag_built = self.count(DAGNode, "__init__")
-        refers    = self.count(_base, "_refer")
+        refers    = self.count(_base,   "_refer")
         for relative in (False, True):
             cmds.namespace(setNamespace=":")
             cmds.namespace(relativeNames=relative)
@@ -422,7 +422,7 @@ class TestSanitizeInfluences(MayaTestCase):
             SkinCluster._sanitize_influences(["j*"])
 
     def test_each_name_is_looked_up_once(self):
-        refers = []
+        refers   = []
         original = _base._refer
 
         def spy(cls, args, kwargs):

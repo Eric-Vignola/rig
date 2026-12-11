@@ -164,9 +164,9 @@ def build():
 
 build()
 before = len(cmds.ls(type="transform"))
-build()                                                      # a re-run finds every node
-print(len(cmds.ls(type="transform")) == before)              # True
-print(repr(Transform.create(name="rig")))                    # Transform("rig1") -- create is always new
+build()                                          # a re-run finds every node
+print(len(cmds.ls(type="transform")) == before)  # True
+print(repr(Transform.create(name="rig")))        # Transform("rig1") -- create is always new
 ```
 
 ---
@@ -631,8 +631,8 @@ cube.f[:3] << Tag("top", at=cube)                    # an editable shadow on the
 print(cube >> Tag("top"))                            # [0 1 2]
 
 cond = cube.tx == 3
-print(cond, cube.tx.get() == 3)                      # equal1.output False
-print(cube.tx == Node("pCube1").translateX)          # True  -- one Maya plug: a bool, no node
+print(cond, cube.tx.get() == 3)              # equal1.output False
+print(cube.tx == Node("pCube1").translateX)  # True  -- one Maya plug: a bool, no node
 said = []
 for test in (lambda: cube.tx == 3, lambda: cube.tx > 3):
     try:
@@ -651,8 +651,8 @@ drv = rc.createNode("transform", name="drv")
 ctl = rc.createNode("transform", name="ctl")
 cmds.parentConstraint("drv", "ctl")
 ctl.tx << AnimCurve([0, 10], times=[0, 10])          # the constraint's tx input is replaced
-print(cmds.listConnections("ctl.tx", source=True), cmds.ls(type="pairBlend"))   # ['ctl_translateX'] []
-print(cmds.listConnections("ctl.ty", source=True))   # ['ctl_parentConstraint1']
+print(cmds.listConnections("ctl.tx", source=True), cmds.ls(type="pairBlend"))  # ['ctl_translateX'] []
+print(cmds.listConnections("ctl.ty", source=True))                             # ['ctl_parentConstraint1']
 ```
 
 ---

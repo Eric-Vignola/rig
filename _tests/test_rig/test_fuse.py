@@ -53,8 +53,8 @@ class _Case(MayaTestCase):
         self.inputs()
 
     def inputs(self):
-        self.a = Node.create("transform", name="a")
-        self.b = Node.create("transform", name="b")
+        self.a   = Node.create("transform", name="a")
+        self.b   = Node.create("transform", name="b")
         self.out = Node.create("transform", name="out")
         self.a.t << [1.5, -2.0, 3.25]
         self.b.t << [0.5, 4.0, -1.0]
@@ -96,28 +96,28 @@ class TestValues(_Case):
         w, k = 0.25, 2.0
         A, B = self.a, self.b
         cases = {
-            "arith": (lambda: (A.tx * 2 + B.ty) / A.k - A.tz ** 2, (a[0] * 2 + b[1]) / k - a[2] ** 2),
-            "mod": (lambda: A.ty % 3, np.remainder(a[1], 3)),
-            "floordiv": (lambda: A.ty // 3, np.floor_divide(a[1], 3)),
-            "neg": (lambda: -A.tx, -a[0]),
-            "compare": (lambda: (A.tx > B.tx) & (A.ty < 0), 1.0),
-            "condition": (lambda: condition(A.tx > 2, A.ty, B.ty), b[1]),
-            "clamp": (lambda: F.clamp(A.tz, 0, 2), 2.0),
+            "arith":           (lambda: (A.tx * 2 + B.ty) / A.k - A.tz ** 2, (a[0] * 2 + b[1]) / k - a[2] ** 2),
+            "mod":             (lambda: A.ty % 3, np.remainder(a[1], 3)),
+            "floordiv":        (lambda: A.ty // 3, np.floor_divide(a[1], 3)),
+            "neg":             (lambda: -A.tx, -a[0]),
+            "compare":         (lambda: (A.tx > B.tx) & (A.ty < 0), 1.0),
+            "condition":       (lambda: condition(A.tx > 2, A.ty, B.ty), b[1]),
+            "clamp":           (lambda: F.clamp(A.tz, 0, 2), 2.0),
             "round_half_even": (lambda: F.round(A.k + 0.5), 2.0),
-            "abs_sign": (lambda: F.abs(A.ty) * F.sign(A.ty), -2.0),
-            "sqrt_exp_log": (lambda: F.sqrt(A.k) + F.exp(A.w) + F.log(A.k), np.sqrt(k) + np.exp(w) + np.log(k)),
-            "log_base": (lambda: F.log(A.k, 10), np.log(k) / np.log(10)),
-            "rev": (lambda: F.rev(A.w), 1 - w),
-            "min_max": (lambda: F.max([A.tx, B.tx, 1]) - F.min([A.tx, B.tx]), 1.5 - 0.5),
-            "lerp": (lambda: rig.lerp(A.tx, B.tx, A.w), a[0] + (b[0] - a[0]) * w),
-            "trig": (lambda: T.sind(A.tx * 20) + T.atan2(A.ty, B.ty), np.sin(np.deg2rad(30)) + np.arctan2(a[1], b[1])),
+            "abs_sign":        (lambda: F.abs(A.ty) * F.sign(A.ty), -2.0),
+            "sqrt_exp_log":    (lambda: F.sqrt(A.k) + F.exp(A.w) + F.log(A.k), np.sqrt(k) + np.exp(w) + np.log(k)),
+            "log_base":        (lambda: F.log(A.k, 10), np.log(k) / np.log(10)),
+            "rev":             (lambda: F.rev(A.w), 1 - w),
+            "min_max":         (lambda: F.max([A.tx, B.tx, 1]) - F.min([A.tx, B.tx]), 1.5 - 0.5),
+            "lerp":            (lambda: rig.lerp(A.tx, B.tx, A.w), a[0] + (b[0] - a[0]) * w),
+            "trig":            (lambda: T.sind(A.tx * 20) + T.atan2(A.ty, B.ty), np.sin(np.deg2rad(30)) + np.arctan2(a[1], b[1])),
             # (inside the node a division by zero is inf, so a clamp of it is its bound; what
             # leaves the node is never inf or nan: 0, `TestGuards`)
-            "div_zero": (lambda: A.tx / (B.tx - 0.5), 0.0),
+            "div_zero":         (lambda: A.tx / (B.tx - 0.5), 0.0),
             "div_zero_clamped": (lambda: F.clamp(A.tx / (B.tx - 0.5), 0, 10), 10.0),
-            "dot_length": (lambda: V.dot(A.t, B.t) + V.length(A.t - B.t), a @ b + np.linalg.norm(a - b)),
-            "dist": (lambda: V.dist(A.t, B.t), np.linalg.norm(a - b)),
-            "component": (lambda: (A.t * 2).y, a[1] * 2),
+            "dot_length":       (lambda: V.dot(A.t, B.t) + V.length(A.t - B.t), a @ b + np.linalg.norm(a - b)),
+            "dist":             (lambda: V.dist(A.t, B.t), np.linalg.norm(a - b)),
+            "component":        (lambda: (A.t * 2).y, a[1] * 2),
         }
         return cases
 
@@ -126,15 +126,15 @@ class TestValues(_Case):
         b = np.array([0.5, 4.0, -1.0])
         A, B = self.a, self.b
         cases = {
-            "arith": (lambda: A.t * 2 - B.t / 4, a * 2 - b / 4),
-            "list_vector": (lambda: [A.tx, B.ty, 1] * A.k, np.array([a[0], b[1], 1]) * 2),
-            "condition": (lambda: condition(A.tx > 0, A.t, B.t), a),
-            "normalize": (lambda: V.normalize(A.t - B.t) * F.clamp(A.k, 0, 5), (a - b) / np.linalg.norm(a - b) * 2),
-            "cross": (lambda: V.cross(A.t, B.t), np.cross(a, b)),
+            "arith":            (lambda: A.t * 2 - B.t / 4, a * 2 - b / 4),
+            "list_vector":      (lambda: [A.tx, B.ty, 1] * A.k, np.array([a[0], b[1], 1]) * 2),
+            "condition":        (lambda: condition(A.tx > 0, A.t, B.t), a),
+            "normalize":        (lambda: V.normalize(A.t - B.t) * F.clamp(A.k, 0, 5), (a - b) / np.linalg.norm(a - b) * 2),
+            "cross":            (lambda: V.cross(A.t, B.t), np.cross(a, b)),
             "cross_normalized": (lambda: V.cross(A.t, B.t, normalize=True), np.cross(a, b) / np.linalg.norm(np.cross(a, b))),
-            "lerp": (lambda: rig.lerp(A.t, B.t, 0.25), a + (b - a) * 0.25),
-            "abs_floor": (lambda: F.floor(F.abs(A.t)), np.floor(np.abs(a))),
-            "clamp_vector": (lambda: F.clamp(A.t, -1, [0, 1, 2]), np.clip(a, -1, [0, 1, 2])),
+            "lerp":             (lambda: rig.lerp(A.t, B.t, 0.25), a + (b - a) * 0.25),
+            "abs_floor":        (lambda: F.floor(F.abs(A.t)), np.floor(np.abs(a))),
+            "clamp_vector":     (lambda: F.clamp(A.t, -1, [0, 1, 2]), np.clip(a, -1, [0, 1, 2])),
         }
         return cases
 
@@ -155,7 +155,7 @@ class TestNodes(_Case):
             u = self.a.tx * 2 + self.b.ty
             self.out.tx << u
             self.out.ty << condition(u > 0, self.a.ty, u * 3)
-            self.out.t << [u, u + 1, self.a.tz]       # a list of fused values: one node
+            self.out.t  << [u, u + 1, self.a.tz]       # a list of fused values: one node
         self.assertEqual(self.fused_nodes(), ["demo"])
         self.assertEqual(cmds.getAttr("out.t")[0], (7.0, 8.0, 3.25))
 
@@ -218,7 +218,7 @@ class TestNodes(_Case):
         cmds.setAttr("loc.ty", 1.0)
         with rig.fuse():
             self.out.tx << self.a.tx * 2
-            self.b.r << Node("locShape").worldPosition[0] * 2
+            self.b.r    << Node("locShape").worldPosition[0] * 2
         self.assertEqual(len(self.fused_nodes()), 2)
         np.testing.assert_allclose(cmds.getAttr("b.r")[0], [6.0, 2.0, 0.0])
         self.assertFalse(cmds.cycleCheck(all=True, list=True) or [])
@@ -230,7 +230,7 @@ class TestNodes(_Case):
             self.out.tx << u
             mp = Node.create("plusMinusAverage", name="pma")
             mp.input1D[0] << self.out.tx
-            self.out.ty << u + mp.output1D
+            self.out.ty   << u + mp.output1D
         self.assertEqual(len(self.fused_nodes()), 2)
         self.assertEqual(cmds.getAttr("out.ty"), 6.0)
         self.assertFalse(cmds.cycleCheck(all=True, list=True) or [])
@@ -242,7 +242,7 @@ class TestNodes(_Case):
         # the block's node reads pma: a value connected into pma cannot join it (a DG cycle)
         mp = Node.create("plusMinusAverage", name="pma")
         with rig.fuse():
-            self.out.tx << mp.output1D * 2 + self.a.tx
+            self.out.tx   << mp.output1D * 2 + self.a.tx
             mp.input1D[0] << self.a.ty * 3
         self.assertEqual(len(self.fused_nodes()), 2)
         self.assertEqual(cmds.getAttr("out.tx"), -2.0 * 3 * 2 + 1.5)
@@ -256,7 +256,7 @@ class TestNodes(_Case):
         cmds.addAttr("a", longName="u", attributeType="double", keyable=True)
         with rig.fuse():
             self.out.tx << self.a.tx * 2 + self.b.tx
-            self.a.u << self.a.tx * 3
+            self.a.u    << self.a.tx * 3
             self.out.ty << self.b.ty * 2
         self.assertEqual(len(self.fused_nodes()), 2)
         self.assertNotEqual(self.source("a.u"), self.source("out.tx"))
@@ -271,7 +271,7 @@ class TestNodes(_Case):
             cmds.setAttr(f"a.t{axis}", lock=True)
         with rig.fuse():
             self.out.tx << self.b.tx * 2
-            self.a.u << self.a.tx * 3
+            self.a.u    << self.a.tx * 3
         self.assertEqual(len(self.fused_nodes()), 1)
         self.assertEqual(cmds.getAttr("a.u"), 4.5)
 
@@ -283,7 +283,7 @@ class TestNodes(_Case):
         with rig.fuse():
             rows = List([self.a, self.b]).tx * 2
             self.out.tx << rows[0] + rows[1]
-            self.a.u << rows[0]
+            self.a.u    << rows[0]
         self.assertEqual(len(self.fused_nodes()), 2)
         self.assertNotEqual(self.source("a.u"), self.source("out.tx"))
         self.assertEqual(cmds.getAttr("a.u"), 3.0)
@@ -299,7 +299,7 @@ class TestNodes(_Case):
             x = self.a.tx * 2
             self.out.tx << x
             self.out.ty << d.tx + 1
-            d.tx << x
+            d.tx        << x
         self.assertEqual(sorted(self.fused_nodes()), ["blk", "blk1"])
         self.assertEqual(self.source("d.tx"), "blk1")
         self.assertEqual(cmds.listConnections("blk1.scalarIn", source=True, plugs=True), ["a.translateX"])
@@ -314,7 +314,7 @@ class TestNodes(_Case):
             x = self.a.tx * 2
             self.out.tx << x
             self.out.ty << d.tx + 1
-            d.tx << x * 3
+            d.tx        << x * 3
             self.out.tz << x * 3 + self.b.tz       # leads nowhere back: joins blk
         self.assertEqual(self.source("d.tx"), "blk1")
         self.assertEqual(self.source("out.tz"), "blk")
@@ -331,7 +331,7 @@ class TestNodes(_Case):
         x = self.a.tx * 2
         self.out.tz << x
         self.out.tx << x + d.tx                # joins x's node, which now reads d.tx
-        d.tx << x
+        d.tx        << x
         set_options(fuse=False)
         self.assertEqual(len(self.fused_nodes()), 2)
         self.assertNotEqual(self.source("d.tx"), self.source("out.tx"))
@@ -342,8 +342,8 @@ class TestNodes(_Case):
         d = Node.create("transform", name="d")
         set_options(fuse=True)
         x = self.a.tx * 2
-        self.out.tx << x + d.tx                # one node, computing x inside, reading d.tx
-        d.tx << x * 3                          # a node of its own, computing a.tx * 2 * 3
+        self.out.tx << x + d.tx  # one node, computing x inside, reading d.tx
+        d.tx        << x * 3     # a node of its own, computing a.tx * 2 * 3
         set_options(fuse=False)
         self.assertEqual(len(self.fused_nodes()), 2)
         self.assertNotEqual(self.source("d.tx"), self.source("out.tx"))
@@ -378,11 +378,11 @@ class TestNodes(_Case):
     def test_the_kept_graph_answers_as_a_fresh_one(self):
         # what the block learns of the graph, kept up to date by Maya's messages (a
         # connection, a reparent, a removal), answers every ring test as a walk from scratch
-        tests = []
+        tests    = []
         original = _fuse._loops
 
         def both(record, plugs):
-            kept = original(record, plugs)
+            kept  = original(record, plugs)
             saved = {k: dict(v) for k, v in _fuse._GRAPH.items()}
             _fuse._forget_graph()
             fresh = original(record, plugs)
@@ -398,7 +398,7 @@ class TestNodes(_Case):
                 self.out.tx << self.a.tx * 2
                 mp = Node.create("plusMinusAverage", name="pma")
                 mp.input1D[0] << self.out.tx
-                self.out.ty << self.a.ty + mp.output1D       # a ring: a second node
+                self.out.ty   << self.a.ty + mp.output1D       # a ring: a second node
                 grp = Node.create("transform", name="grp")
                 cmds.parent("b", "grp")
                 grp.tx << self.a.tx * 3                       # the block drives b's parent
@@ -415,8 +415,8 @@ class TestNodes(_Case):
     def test_a_value_using_what_the_last_node_computes_joins_it(self):
         with rig.fuse():
             s = self.a.tx * self.a.k
-            self.out.tx << s + 1        # s is computed inside this node
-            self.out.ty << s * 3        # the last node computes s: this joins it
+            self.out.tx << s + 1  # s is computed inside this node
+            self.out.ty << s * 3  # the last node computes s: this joins it
         self.assertEqual(len(self.fused_nodes()), 1)
         self.assertEqual(cmds.getAttr("out.ty"), 9.0)
 
@@ -431,7 +431,7 @@ class TestNodes(_Case):
         with rig.fuse():
             u = self.a.tx * 2
             self.out.tx << u * u + 1
-            far.t << self.a.t * u
+            far.t       << self.a.t * u
         self.assertEqual(self.fused_nodes(), ["rigExpression1"])
         self.assertEqual(cmds.getAttr("rigExpression1.notes"), "\n".join([   # Markdown
             "# rig.fuse",
@@ -488,7 +488,7 @@ class TestLists(_Case):
                     build()
             else:
                 build()
-            made = sorted({cmds.nodeType(n) for n in set(cmds.ls()) - before})
+            made   = sorted({cmds.nodeType(n) for n in set(cmds.ls()) - before})
             values = [cmds.getAttr(f"{t}.{read}") for t in self.targets]
             out.append((made, np.array([v[0] if isinstance(v, list) and read == "t" else v for v in values])))
         return out
@@ -551,9 +551,9 @@ class TestVerbRows(_Case):
 
     def inputs(self):
         super().inputs()
-        cmds.setAttr("a.r", 30.0, -50.0, 110.0)
-        cmds.setAttr("b.r", -70.0, 15.0, 40.0)
-        cmds.setAttr("b.s", 0.7, 1.4, 1.1)
+        cmds.setAttr("a.r", 30.0,  -50.0, 110.0)
+        cmds.setAttr("b.r", -70.0, 15.0,  40.0)
+        cmds.setAttr("b.s", 0.7,   1.4,   1.1)
         cmds.loadPlugin("matrixNodes", quiet=True)
         self.ps = List(Node.create("transform", name=f"p{i}") for i in range(3))
         self.ps.t << [(1, 0.5, 2), (3, 1, 1), (0.5, 2, 4)]
@@ -577,8 +577,8 @@ class TestVerbRows(_Case):
             before = set(cmds.ls())
             with rig.fuse() if fused else contextlib.nullcontext():
                 result = build()
-                rows = list(result) if isinstance(result, List) else [result]
-                names = [str(row) for row in rows]     # (a fused value made a plug in its block)
+                rows   = list(result) if isinstance(result, List) else [result]
+                names  = [str(row) for row in rows]     # (a fused value made a plug in its block)
             made = sorted({cmds.nodeType(n) for n in set(cmds.ls()) - before})
             out.append([np.ravel(np.asarray(cmds.getAttr(name), dtype=float)) for name in names])
         return out[0], out[1], made
@@ -703,9 +703,9 @@ class _MatrixCase(_Case):
 
     def inputs(self):
         super().inputs()
-        cmds.setAttr("a.r", 30.0, -50.0, 110.0)
-        cmds.setAttr("a.s", 1.2, 0.8, -1.5)           # a negative scale
-        cmds.setAttr("a.shear", 0.2, -0.1, 0.3)
+        cmds.setAttr("a.r",     30.0, -50.0, 110.0)
+        cmds.setAttr("a.s",     1.2,  0.8,   -1.5)           # a negative scale
+        cmds.setAttr("a.shear", 0.2,  -0.1,  0.3)
         cmds.setAttr("a.rotateOrder", 2)
         cmds.setAttr("b.r", -70.0, 15.0, 40.0)
         cmds.setAttr("b.s", 0.7, 1.4, 1.1)
@@ -875,9 +875,9 @@ class TestMatrices(_MatrixCase):
             self.inputs()
             with rig.fuse() if fused else _nothing():
                 d = rig.matrix.decompose(self.a.worldMatrix[0] * self.b.worldInverseMatrix[0])
-                self.out.r << d.outputRotate
+                self.out.r  << d.outputRotate
                 self.out.ry << self.a.tx * 10          # a scalar of degrees into an angle
-                self.out.t << d
+                self.out.t  << d
             values = [cmds.getAttr("out.r")[0], cmds.getAttr("out.t")[0]]
             if not fused:
                 expected = values
@@ -888,9 +888,9 @@ class TestMatrices(_MatrixCase):
     def test_a_decompositions_outputs_share_its_node(self):
         with rig.fuse():
             d = rig.matrix.decompose(self.a.worldMatrix[0])
-            self.out.t << d
-            self.out.r << d.outputRotate
-            self.out.s << d.outputScale
+            self.out.t                << d
+            self.out.r                << d.outputRotate
+            self.out.s                << d.outputScale
             self.b.offsetParentMatrix << rig.matrix.compose(rotate=d.outputQuat, translate=d)
         self.assertEqual(len(self.fused_nodes()), 1)
         np.testing.assert_allclose(cmds.getAttr("out.s")[0], [1.2, 0.8, -1.5], atol=1e-9)
@@ -906,11 +906,11 @@ class TestStandIns(_MatrixCase):
 
         def build():
             cm = rn.composeMatrix()
-            cm.inputTranslate << self.a.t * 2
-            cm.inputRotate << self.a.r
-            cm.inputScale << self.b.s
+            cm.inputTranslate   << self.a.t * 2
+            cm.inputRotate      << self.a.r
+            cm.inputScale       << self.b.s
             cm.inputRotateOrder << 3
-            self.out << cm.outputMatrix * self.b.worldInverseMatrix[0]
+            self.out            << cm.outputMatrix * self.b.worldInverseMatrix[0]
             return self.out.worldMatrix[0]
 
         network, fused, made = self.built(build)
@@ -923,9 +923,9 @@ class TestStandIns(_MatrixCase):
         def build():
             dm = rn.decomposeMatrix(inputRotateOrder=4)
             dm.inputMatrix << self.a.worldMatrix[0] * self.b.worldInverseMatrix[0]
-            self.out.t << dm.outputTranslate
-            self.out.r << dm.outputRotate
-            self.out.sx << dm.outputScaleY
+            self.out.t     << dm.outputTranslate
+            self.out.r     << dm.outputRotate
+            self.out.sx    << dm.outputScaleY
             return self.out.worldMatrix[0]
 
         network, fused, made = self.built(build)
@@ -937,9 +937,9 @@ class TestStandIns(_MatrixCase):
 
         with rig.fuse():
             cm = rn.composeMatrix()
-            cm.inputRotate << [0, 0, 30]
+            cm.inputRotate              << [0, 0, 30]
             self.out.offsetParentMatrix << cm.outputMatrix * self.b.worldMatrix[0]
-            cm.inputTranslate << self.a.t            # after the read: the node itself
+            cm.inputTranslate           << self.a.t            # after the read: the node itself
         self.assertEqual(len(cmds.ls(type="composeMatrix")), 1)
         self.assertEqual(len(self.fused_nodes()), 1)
         for t in ([1.5, -2.0, 3.25], [4.0, 1.0, -1.0]):     # it follows the input, as rig's node
@@ -986,7 +986,7 @@ class TestEveryFunction(_MatrixCase):
         found = {}
         for name in _fuse.MODULES:
             module = importlib.import_module(name)
-            names = getattr(module, "__all__", None) or [n for n in vars(module) if not n.startswith("_")]
+            names  = getattr(module, "__all__", None) or [n for n in vars(module) if not n.startswith("_")]
             for attr in names:
                 obj = getattr(module, attr, None)
                 if not callable(obj) or inspect.isclass(obj):
@@ -1007,7 +1007,7 @@ class TestEveryFunction(_MatrixCase):
 
     def test_every_mapped_function_has_a_call_here(self):
         mapped = {k for k in self.public_functions() if k not in _fuse.NOT_FUSED}
-        own = {"rig.functions.pi"} | {k for k in mapped if k.startswith("rig.random.")}    # (their own tests)
+        own    = {"rig.functions.pi"} | {k for k in mapped if k.startswith("rig.random.")}    # (their own tests)
         self.assertEqual(sorted(mapped - set(self.calls()) - own), [])
 
     def test_pi_is_the_number(self):
@@ -1051,21 +1051,21 @@ class TestEveryFunction(_MatrixCase):
         calls = {
             "rig.functions.frame": [lambda: F.frame() * 2 + s.a.tx],
             "rig.functions.clamp": [lambda: F.clamp(s.a.tz, 0, 2), lambda: F.clamp(s.a.t, -1, [0, 1, 2])],
-            "rig.functions.abs": [lambda: F.abs(s.a.ty * 1.3)],
-            "rig.functions.int": [lambda: F.int(s.a.ty * 1.3)],
+            "rig.functions.abs":   [lambda: F.abs(s.a.ty * 1.3)],
+            "rig.functions.int":   [lambda: F.int(s.a.ty * 1.3)],
             "rig.functions.round": [lambda: F.round(s.a.tz * 1.3)],
             "rig.functions.floor": [lambda: F.floor(s.a.ty * 1.3)],
-            "rig.functions.ceil": [lambda: F.ceil(s.a.ty * 1.3)],
+            "rig.functions.ceil":  [lambda: F.ceil(s.a.ty * 1.3)],
             "rig.functions.trunc": [lambda: F.trunc(s.a.ty * 1.3)],
-            "rig.functions.sum": [lambda: F.sum(three()), lambda: F.sum(appended(*three()))],
-            "rig.functions.avg": [lambda: F.avg(three()), lambda: F.avg(appended(*three()))],
-            "rig.functions.max": [lambda: F.max(three()), lambda: F.max(appended(*three()))],
-            "rig.functions.min": [lambda: F.min(three()), lambda: F.min(appended(*three()))],
-            "rig.functions.exp": [lambda: F.exp(s.a.w)],
-            "rig.functions.sign": [lambda: F.sign(s.a.ty)],
-            "rig.functions.sqrt": [lambda: F.sqrt(s.a.k)],
-            "rig.functions.pow": [lambda: F.pow(s.a.k, s.a.w)],
-            "rig.functions.log": [lambda: F.log(s.a.k), lambda: F.log(s.a.k, 10)],
+            "rig.functions.sum":   [lambda: F.sum(three()), lambda: F.sum(appended(*three()))],
+            "rig.functions.avg":   [lambda: F.avg(three()), lambda: F.avg(appended(*three()))],
+            "rig.functions.max":   [lambda: F.max(three()), lambda: F.max(appended(*three()))],
+            "rig.functions.min":   [lambda: F.min(three()), lambda: F.min(appended(*three()))],
+            "rig.functions.exp":   [lambda: F.exp(s.a.w)],
+            "rig.functions.sign":  [lambda: F.sign(s.a.ty)],
+            "rig.functions.sqrt":  [lambda: F.sqrt(s.a.k)],
+            "rig.functions.pow":   [lambda: F.pow(s.a.k, s.a.w)],
+            "rig.functions.log":   [lambda: F.log(s.a.k), lambda: F.log(s.a.k, 10)],
             "rig.functions.choice": [lambda: F.choice([s.a.tx, s.b.tx, s.a.ty], selector=s.a.k),
                                      lambda: F.choice([[1, 0, 0], [0, 1, 0], [0, 0, 1]], selector=s.a.k)],
             "rig.functions.rev": [lambda: F.rev(s.a.w)],
@@ -1147,7 +1147,7 @@ class TestEveryFunction(_MatrixCase):
             "rig.quaternion.to_matrix": ["quaternion to_matrix"], "rig.quaternion.to_vector": ["quaternion to_vector"],
             "rig.quaternion.slerp": ["quaternion slerp"], "rig.quaternion.pow": ["quaternion pow"],
             "rig.quaternion.from_axis_angle": ["from_axis_angle", "from_axis_angle, an angle plug"],
-            "rig.quaternion.to_axis_angle": ["to_axis_angle"],
+            "rig.quaternion.to_axis_angle":   ["to_axis_angle"],
         }
         for key, names in named.items():
             calls[key] = [cases[n] for n in names]
@@ -1175,7 +1175,7 @@ class TestEveryFunction(_MatrixCase):
     def test_a_list_selector_is_one_choice_per_row(self):
         """rail_spine's per-control up axis: one choice per selector, the tokens shared (rig's
         network makes one node per row, feat/network-fixes)"""
-        tokens = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+        tokens    = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
         selectors = lambda: [self.a.k, self.a.w * 4, self.b.tx - 0.5]        # 2, 1, 0
         network, fused, made = self.both(
             lambda: tuple(F.choice(tokens, selector=x) for x in selectors()),
@@ -1244,13 +1244,13 @@ class TestEveryFunction(_MatrixCase):
         cmds.currentTime(5)
         with rig.fuse("calc"):
             ab = rn.angleBetween()
-            ab.vector1 << self.a.t
-            ab.vector2 << self.b.t
-            self.out.t << ab.axis * 2
+            ab.vector1  << self.a.t
+            ab.vector2  << self.b.t
+            self.out.t  << ab.axis * 2
             self.out.ry << ab.angle + F.frame()
             self.out.rz << rig.quaternion.to_euler(rig.quaternion.from_axis_angle(ab.axis, ab.angle)).z
         before = [self.read("out.t"), self.read("out.r")]
-        made = rig.unfuse("calc")
+        made   = rig.unfuse("calc")
         self.assertEqual(self.fused_nodes(), [])
         types = {cmds.nodeType(str(n)) for n in made}
         self.assertIn("angleBetween", types)
@@ -1301,7 +1301,7 @@ class TestRandom(_Case):
             self.out.tx << R.value(seed=42)
         self.assertEqual(sorted({cmds.nodeType(n) for n in set(cmds.ls()) - before}), ["rigExpression"])
         frames = list(range(1, 41)) + [7, 3, 30]           # played, then scrubbed back
-        got = self.at("out.tx", frames)
+        got    = self.at("out.tx", frames)
         self.assertEqual(got, [_random01(42, f) for f in frames])
         self.assertTrue(all(0 <= v < 1 for v in got))
         self.assertEqual(len(set(got[:40])), 40)
@@ -1325,9 +1325,9 @@ class TestRandom(_Case):
             self.out.tx << R.uniform(-2, 3, seed=1)
             self.out.ty << R.randint(-2, 3, seed=1)
             self.out.tz << R.value(seed=1)
-            o3.t << R.value3D(seed=[1, 2, 3])
-            o3.s << R.uniform3D(-10, 10, seed=[4, 5, 6])
-            self.out.r << R.randint3D(1, 4, seed=[7, 8, 9])
+            o3.t        << R.value3D(seed=[1, 2, 3])
+            o3.s        << R.uniform3D(-10, 10, seed=[4, 5, 6])
+            self.out.r  << R.randint3D(1, 4, seed=[7, 8, 9])
         self.assertEqual(len(self.fused_nodes()), 1)
         for f in (1, 2, 9, 4):
             cmds.currentTime(f)
@@ -1408,10 +1408,10 @@ class TestUnfuse(_MatrixCase):
         with rig.fuse():
             values = build()
             values = values if type(values) is tuple else (values,)
-            sinks = [_sink(holder, f"v{i}", v) for i, v in enumerate(values)]
+            sinks  = [_sink(holder, f"v{i}", v) for i, v in enumerate(values)]
         self.assertTrue(self.fused_nodes())
         fused = [self.read(s) for s in sinks]
-        made = rig.unfuse()
+        made  = rig.unfuse()
         self.assertEqual(self.fused_nodes(), [])
         for s, f in zip(sinks, fused):
             source = cmds.listConnections(s, source=True, destination=False) or []
@@ -1437,7 +1437,7 @@ class TestUnfuse(_MatrixCase):
             with self.subTest(name):
                 cmds.file(new=True, force=True)
                 self.base_inputs()
-                plug = self.value_cases()[name][0]()
+                plug    = self.value_cases()[name][0]()
                 network = self.value(plug), cmds.nodeType(str(plug).split(".")[0])
                 cmds.file(new=True, force=True)
                 self.base_inputs()
@@ -1465,8 +1465,8 @@ class TestUnfuse(_MatrixCase):
     def test_angles_into_rotations(self):
         def build():
             self.out.rx << self.a.tx * 10                       # degrees into an angle
-            self.out.r << rig.matrix.to_euler(self.a.worldMatrix[0] * self.b.worldInverseMatrix[0])
-            self.b.rz << rig.matrix.to_euler(self.a.worldMatrix[0]).y
+            self.out.r  << rig.matrix.to_euler(self.a.worldMatrix[0] * self.b.worldInverseMatrix[0])
+            self.b.rz   << rig.matrix.to_euler(self.a.worldMatrix[0]).y
         cmds.file(new=True, force=True)
         self.inputs()
         with rig.fuse():
@@ -1484,16 +1484,16 @@ class TestUnfuse(_MatrixCase):
             self.out.t << V.normalize(self.a.t - self.b.t) * self.a.k
             self.out.r << rig.matrix.rotation(self.a.worldMatrix[0] * self.b.worldInverseMatrix[0])
         expected = cmds.getAttr("out.t")[0], cmds.getAttr("out.r")[0]
-        path = os.path.join(tempfile.mkdtemp(), "fused.ma")
+        path     = os.path.join(tempfile.mkdtemp(), "fused.ma")
         cmds.file(rename=path)
         cmds.file(save=True, type="mayaAscii", force=True)
         cmds.file(new=True, force=True)
-        cmds.file(path, open=True, force=True)              # nothing of the session that fused it
+        cmds.file(path, open=True, force=True)  # nothing of the session that fused it
         rig.unfuse()
         self.assertEqual(self.fused_nodes(), [])
         np.testing.assert_allclose(cmds.getAttr("out.t")[0], expected[0], atol=1e-6)
         np.testing.assert_allclose(cmds.getAttr("out.r")[0], expected[1], atol=1e-9)
-        cmds.setAttr("a.k", 4.0)                            # and it is live
+        cmds.setAttr("a.k", 4.0)                # and it is live
         np.testing.assert_allclose(cmds.getAttr("out.t")[0], np.array(expected[0]) * 2, atol=1e-6)
 
     def test_a_referenced_node_is_refused(self):
@@ -1545,7 +1545,7 @@ class TestUnfuse(_MatrixCase):
         with container("box"):
             with rig.fuse():
                 self.out.t << V.normalize(self.a.t) * F.clamp(self.a.k, 0, 5) + self.b.t
-        made = rig.unfuse()
+        made    = rig.unfuse()
         members = set(cmds.container("box", query=True, nodeList=True) or [])
         self.assertTrue(made)
         self.assertLessEqual({str(n) for n in made}, members)
@@ -1557,7 +1557,7 @@ class TestUnfuse(_MatrixCase):
         with rig.fuse():
             self.out.t << self.a.t * self.a.k - self.b.t
         expected = cmds.getAttr("out.t")[0]
-        nodes = set(cmds.ls())
+        nodes    = set(cmds.ls())
         rig.unfuse()
         self.assertEqual(self.fused_nodes(), [])
         cmds.undo()
@@ -1574,8 +1574,8 @@ class TestUnfuse(_MatrixCase):
         self.inputs()
         with rig.fuse():
             cm = rn.composeMatrix()
-            cm.inputTranslate << self.a.t * 2
-            cm.inputRotate << self.b.t * 10
+            cm.inputTranslate           << self.a.t * 2
+            cm.inputRotate              << self.b.t * 10
             self.out.offsetParentMatrix << cm.outputMatrix
         expected = cmds.getAttr("out.worldMatrix[0]")
         self.assertEqual(cmds.ls(type="composeMatrix"), [])
@@ -1615,7 +1615,7 @@ class TestUnfuse(_MatrixCase):
                         rig.unfuse()
                         self.assertEqual(self.fused_nodes(), [])
                     joints = sorted(cmds.ls(type=("joint", "transform")))
-                    state = []
+                    state  = []
                     for attr, value in [(None, None)] + edits:
                         if attr:
                             cmds.setAttr(attr, value)
@@ -1648,7 +1648,7 @@ class TestUnfuse(_MatrixCase):
         with rig.fuse("two"):
             self.out.s << V.cross(self.a.t, self.b.t)
         nodes = set(cmds.ls())
-        plan = unfuse._Rebuild.plan
+        plan  = unfuse._Rebuild.plan
 
         def refusing(rebuild, e):
             if e.op == "cross":
@@ -1718,7 +1718,7 @@ class TestRig(_Case):
 
     def test_non_fusable_functions_take_its_plug(self):
         with rig.fuse():
-            x = self.a.tx * 0.1
+            x     = self.a.tx * 0.1
             steps = F.diff([x, x * 2, 5])               # diff builds rig's nodes
             self.assertNotIsInstance(steps[0], rig.Fused)
             self.out.tx << steps[0]
@@ -1867,7 +1867,7 @@ class TestRig(_Case):
 
     def test_str_materializes(self):
         with rig.fuse():
-            v = self.a.tx * 2
+            v    = self.a.tx * 2
             name = str(v)
         self.assertTrue(name.endswith("scalarOut[0]"), name)
         self.assertEqual(cmds.getAttr(name), 3.0)
@@ -1881,15 +1881,15 @@ class TestReuse(_Case):
         super().inputs()
         for name in ("left", "right", "helper", "out1", "out2", "out3", "out4"):
             setattr(self, name, Node.create("transform", name=name))
-        self.left.t << (1, 2, 3)
-        self.right.t << (4, 5, 6)
+        self.left.t   << (1, 2, 3)
+        self.right.t  << (4, 5, 6)
         self.helper.t << (10, 20, 30)
 
     def block(self):
         with rig.fuse("calc"):
             total = self.left.t + self.right.t
-            self.out1.t << total                       # calc.vectorOut[0]
-            self.out2.t << total + self.helper.t       # calc reads helper.t too
+            self.out1.t << total                  # calc.vectorOut[0]
+            self.out2.t << total + self.helper.t  # calc reads helper.t too
         return total
 
     def drivers(self, plug):
@@ -1940,7 +1940,7 @@ class TestReuse(_Case):
 
     def test_a_plug_rig_cannot_follow_is_computed_again(self):
         total = self.block()
-        name = str(total)                              # where the plug goes is not rig's to see
+        name  = str(total)                              # where the plug goes is not rig's to see
         self.assertNotEqual(name, "calc.vectorOut[0]")
         self.assertEqual(cmds.getAttr(name)[0], (5.0, 7.0, 9.0))
 
@@ -2035,7 +2035,7 @@ class TestRigFunctions(_Case):
         for name, build in self.calls().items():
             with self.subTest(name):
                 expected = self.value(build())              # rig's network
-                before = set(cmds.ls())
+                before   = set(cmds.ls())
                 with rig.fuse():
                     value = build()
                     self.assertIsInstance(value, rig.Fused)
@@ -2065,13 +2065,13 @@ class TestRigFunctions(_Case):
     def test_a_live_ends_plug_switches(self):
         with rig.fuse():
             self.out.tx << interpolate.sequence(self.a.u, [0, 1], [0, 10], ends=self.a.k > 1)
-        self.assertEqual(cmds.getAttr("out.tx"), 10.0)      # a.k = 2: held at the end
+        self.assertEqual(cmds.getAttr("out.tx"), 10.0)        # a.k = 2: held at the end
         cmds.setAttr("a.k", 0)
-        self.assertAlmostEqual(cmds.getAttr("out.tx"), 14.0)   # extrapolated
+        self.assertAlmostEqual(cmds.getAttr("out.tx"), 14.0)  # extrapolated
 
     def test_a_list_broadcasts_row_by_row(self):
         from rig import tween
-        build = lambda: tween.in_quad(List([self.a.tx * 0.2, self.b.tx * 0.5]))  # noqa: E731
+        build   = lambda: tween.in_quad(List([self.a.tx * 0.2, self.b.tx * 0.5]))  # noqa: E731
         network = [self.value(p) for p in build()]
         cmds.file(new=True, force=True)
         self.inputs()
@@ -2089,9 +2089,9 @@ class TestRigFunctions(_Case):
             with self.subTest(name):
                 cmds.file(new=True, force=True)     # (a new scene clears memoize: both build)
                 self.inputs()
-                before = set(cmds.ls())
+                before  = set(cmds.ls())
                 network = build()
-                net = sorted(cmds.nodeType(n) for n in set(cmds.ls()) - before)
+                net     = sorted(cmds.nodeType(n) for n in set(cmds.ls()) - before)
                 cmds.file(new=True, force=True)
                 self.inputs()
                 before = set(cmds.ls())
@@ -2161,7 +2161,7 @@ class TestScene(_Case):
         with rig.fuse():
             self.out.t << V.normalize(self.a.t) * self.a.k
         expected = cmds.getAttr("out.t")[0]
-        path = os.path.join(tempfile.mkdtemp(), "fused.ma")
+        path     = os.path.join(tempfile.mkdtemp(), "fused.ma")
         cmds.file(rename=path)
         cmds.file(save=True, type="mayaAscii", force=True)
         cmds.file(new=True, force=True)
@@ -2405,9 +2405,9 @@ class TestHandle(_Case):
         self.assertIn("vectorOut[0]", io.notes.get())
         self.assertEqual(str(io.vectorOut[0]), "calc.vectorOut[0]")
         self.assertEqual(repr(io), "rig.fuse('calc'): calc")
-        io.rename("arm")                              # the node's method
+        io.rename("arm")                   # the node's method
         self.assertEqual(str(io), "arm")
-        self.assertEqual(io.name, "calc")             # the name the block was given
+        self.assertEqual(io.name, "calc")  # the name the block was given
         with rig.fuse() as unnamed:
             self.out.sx << self.a.sx * 2 + 1
         self.assertEqual(str(unnamed), "rigExpression1")

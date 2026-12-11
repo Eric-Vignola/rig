@@ -42,9 +42,9 @@ from rig.nodetypes import BlendShape, Joint, Mesh, NurbsCurve, NurbsSurface, Ski
 from rig.nodetypes import _files
 
 # the text of a refusal, after the method and the record
-_HELD      = r" has the uuid [0-9A-F-]{36}, which '%s' holds, and two nodes cannot hold one; for a second copy give the data fresh uuids first \(%s, or a Scene's renew_uuids\(\)\); uuids=False keeps Maya's own$"
-_FRESH     = r"data\.uuid = cgmath\.hierarchy\.generate_uuid\(\)"
-_RENEW     = r"hierarchy\.renew_uuids\(\)"
+_HELD  = r" has the uuid [0-9A-F-]{36}, which '%s' holds, and two nodes cannot hold one; for a second copy give the data fresh uuids first \(%s, or a Scene's renew_uuids\(\)\); uuids=False keeps Maya's own$"
+_FRESH = r"data\.uuid = cgmath\.hierarchy\.generate_uuid\(\)"
+_RENEW = r"hierarchy\.renew_uuids\(\)"
 _FLAG      = (r": uuids= is True \(a node made from data takes the data's uuid\), False \(Maya's own\) or None \(the "
               r"default: as rig\.uuids\(\) or rig\.set_options\(uuids=\) says, else False\), not %s$")
 _NOT_BOOLS = (1, "yes")   # None is the default: what rig.uuids() says (TestTheBlock)
@@ -138,10 +138,10 @@ class TestHierarchy(_Case):
         self.assertEqual([node.parent_uuid for node in again], [node.parent_uuid for node in data])
 
     def test_a_clip_adopts_too(self):
-        data = _skeleton()
-        clip = ClipData(data, frames=3, start_frame=1)
+        data                 = _skeleton()
+        clip                 = ClipData(data, frames=3, start_frame=1)
         clip["arm"].rotate_z = [0, 10, 20]
-        made = Transform.create_hierarchy(clip, uuids=True)
+        made                 = Transform.create_hierarchy(clip, uuids=True)
         self.assertEqual([_uuid(node) for node in made], [node.uuid for node in clip])
         self.assertEqual(cmds.ls(type="animCurve"), ["arm_rotateZ"])
 
@@ -543,11 +543,11 @@ class TestTheBlock(_Case):
 
     def test_the_option_and_a_run(self):
         lone = TransformData("lone", uuid=generate_uuid())
-        rig.set_options(uuids=True)                      # with no block
+        rig.set_options(uuids=True)                   # with no block
         self.assertEqual(_uuid(Transform.create(lone)), lone.uuid)
         rig.set_options(uuids=False)
         rig.exec("import rig\nrig.set_options(uuids=True)")
-        self.assertFalse(rig.get_options()["uuids"])     # a run gives its options back
+        self.assertFalse(rig.get_options()["uuids"])  # a run gives its options back
         with rig.uuids():
             rig.exec("import rig\nrig.set_options(uuids=False)")
             self.assertTrue(rig.get_options()["uuids"])
@@ -565,15 +565,15 @@ class TestTheBlock(_Case):
         self.assertIn("uuids", rig.__all__)
 
     def test_a_node_goes_under_the_node_of_its_parent_uuid(self):
-        geo  = TransformData("geo", translate=(3, 0, 0), uuid=generate_uuid())
-        tip  = TransformData("tip", uuid=generate_uuid(), parent_uuid=geo.uuid)
-        mesh = _mesh_data()[0]
-        curve = _curve_data()
+        geo              = TransformData("geo", translate=(3, 0, 0), uuid=generate_uuid())
+        tip              = TransformData("tip", uuid=generate_uuid(), parent_uuid=geo.uuid)
+        mesh             = _mesh_data()[0]
+        curve            = _curve_data()
         mesh.parent_uuid = curve.parent_uuid = geo.uuid
         with rig.uuids():
             node  = Transform.create(geo)
-            child = Transform.create(tip)                # under geo, by parent_uuid
-            shape = Mesh.create(mesh)                    # geo's shape: no transform made
+            child = Transform.create(tip)  # under geo, by parent_uuid
+            shape = Mesh.create(mesh)      # geo's shape: no transform made
             crv   = NurbsCurve.create(curve)
         for made in (child, shape, crv):
             self.assertEqual(made.get_parent().get_long_name(), node.get_long_name())
@@ -581,19 +581,19 @@ class TestTheBlock(_Case):
         self.assertEqual(cmds.getAttr("geo.tx"), 3.0)
 
     def test_what_is_given_wins_and_a_missing_node_is_no_error(self):
-        mesh = _mesh_data()[0]
-        geo  = TransformData("geo", uuid=generate_uuid())
+        mesh             = _mesh_data()[0]
+        geo              = TransformData("geo", uuid=generate_uuid())
         mesh.parent_uuid = geo.uuid
         with rig.uuids():
             Transform.create(geo)
-            ctl  = Transform.create(name="ctl")
-            here = Mesh.create(mesh, transform=ctl)                       # transform= wins
+            ctl       = Transform.create(name="ctl")
+            here      = Mesh.create(mesh, transform=ctl)                       # transform= wins
             mesh.uuid = generate_uuid()
-            held = Mesh.create(mesh, name="held", hierarchy=_skeleton())  # hierarchy= says where it sits
+            held      = Mesh.create(mesh, name="held", hierarchy=_skeleton())  # hierarchy= says where it sits
             mesh.uuid, mesh.parent_uuid = generate_uuid(), generate_uuid()
             alone = Mesh.create(mesh, name="alone")                       # no node of its parent_uuid
-        self.assertEqual(here.get_parent().get_short_name(), "ctl")
-        self.assertEqual(held.get_parent().get_short_name(), "held")
+        self.assertEqual(here.get_parent().get_short_name(),  "ctl")
+        self.assertEqual(held.get_parent().get_short_name(),  "held")
         self.assertEqual(alone.get_parent().get_short_name(), "alone")
         # out of the block, a shape never goes under the node of its parent_uuid
         mesh.uuid, mesh.parent_uuid = generate_uuid(), geo.uuid
@@ -609,13 +609,13 @@ class TestTheBlock(_Case):
             blend = BlendShape.create(scene.morphs)
         self.assertEqual([_uuid(n) for n in nodes], [n.uuid for n in scene.hierarchy])
         self.assertEqual((mesh.get_parent().get_short_name(), _uuid(mesh)), ("geo", scene.meshes[0].uuid))
-        self.assertEqual(skin.get_short_name(), "geo_skin")                    # the SkinData's name
+        self.assertEqual(skin.get_short_name(), "geo_skin")  # the SkinData's name
         self.assertEqual([g.get_long_name() for g in skin.get_geometries()], [mesh.get_long_name()])
         self.assertEqual(sorted(j.get_short_name() for j in skin.get_influence_objects()), ["root", "tip"])
         np.testing.assert_allclose(skin.get_weights(), scene.skins[0].weights, atol=1e-6)
         self.assertEqual([g.get_long_name() for g in blend.get_geometries()], [mesh.get_long_name()])
         self.assertEqual(blend.get_target_count(), 1)
-        self.assertEqual(blend.get_short_name(), "face_bs")                    # the morphs' deformer
+        self.assertEqual(blend.get_short_name(), "face_bs")  # the morphs' deformer
 
     def test_a_skin_or_morphs_alone_need_the_block_and_their_mesh(self):
         scene = _scene(take=False)
@@ -630,7 +630,7 @@ class TestTheBlock(_Case):
             with self.assertRaisesRegex(ValueError, r"^BlendShape\.create: no scene node holds the uuid [0-9A-F-]+ of "
                                         r"the morphs' mesh"):
                 BlendShape.create(scene.morphs)
-            two = scene.morphs.copy()
+            two              = scene.morphs.copy()
             two[0].mesh_uuid = generate_uuid()
             with self.assertRaisesRegex(ValueError, r"^BlendShape\.create: inside rig\.uuids\(\) morphs alone deform "
                                         r"the mesh of their mesh_uuid; these name 2 meshes"):
@@ -638,8 +638,8 @@ class TestTheBlock(_Case):
         self.assertEqual(cmds.ls(type=("skinCluster", "blendShape")), [])
 
     def test_key_hierarchy_keys_by_uuid_in_the_block(self):
-        data = _skeleton()
-        clip = ClipData(data, frames=3, start_frame=1)
+        data                      = _skeleton()
+        clip                      = ClipData(data, frames=3, start_frame=1)
         clip["spine"].translate_y = np.array([5.0, 6.0, 7.0])
         with rig.uuids():
             nodes = Transform.create_hierarchy(data)

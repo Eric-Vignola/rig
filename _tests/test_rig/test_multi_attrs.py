@@ -542,16 +542,16 @@ class TestBareMultiRootAttributeType(MayaTestCase):
         return [c for c in query.call_args_list if c.kwargs.get("attributeType")]
 
     def test_multi_root_detection_unchanged_with_lazy_attribute_type(self):
-        a   = Node.create("transform", name="a")
-        b   = Node.create("transform", name="b")
-        mm  = Node.create("multMatrix", name="mm")
+        a   = Node.create("transform",        name="a")
+        b   = Node.create("transform",        name="b")
+        mm  = Node.create("multMatrix",       name="mm")
         pma = Node.create("plusMinusAverage", name="pma")
-        md  = Node.create("multiplyDivide", name="md")
+        md  = Node.create("multiplyDivide",   name="md")
         with mock.patch.object(
             cmds, "attributeQuery", wraps=cmds.attributeQuery
         ) as query:
             md.input1X << 2.0
-            md.input1 << [1, 2, 3]
+            md.input1  << [1, 2, 3]
             self.assertEqual(self._attribute_type_queries(query), [])
 
             for src_plug in (a.wm, b.wm):

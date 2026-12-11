@@ -256,7 +256,7 @@ class TestDefineDoor(_Case):
         error = self.miss(lambda: Node("nosuch_x"))
         self.assertEqual(str(error), "no node named 'nosuch_x'")
         self.assertIsNone(error.door)
-        uuid = "12345678-1234-1234-1234-123456789ABC"
+        uuid  = "12345678-1234-1234-1234-123456789ABC"
         error = self.miss(lambda: Joint(uuid))
         self.assertEqual(str(error), f"no node has the uuid '{uuid}'")
         self.assertIsNone(error.door)

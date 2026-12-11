@@ -122,10 +122,10 @@ class TestAComparisonWithAValue(_Case):
 class TestTwoPlugsKeepTheirIdentity(_Case):
     def test_identity_truth(self):
         a, b, c = self.a, self.b, self.c
-        self.assertIs(bool(a.tx == b.tx), False)
-        self.assertIs(bool(a.tx != b.tx), True)
-        self.assertIs(a.tx == a.translateX, True)   # one plug: folded, no node
-        self.assertIs(a.tx != Node("a").tx, False)
+        self.assertIs(bool(a.tx == b.tx),         False)
+        self.assertIs(bool(a.tx != b.tx),         True)
+        self.assertIs(a.tx == a.translateX,       True)   # one plug: folded, no node
+        self.assertIs(a.tx != Node("a").tx,       False)
         self.assertIs(a.tx in [b.tx, c.tx, a.tx], True)
         self.assertEqual([b.tx, c.tx, a.tx].index(a.tx), 2)
         held = [b.tx, Plug("a.tx")]
@@ -193,8 +193,8 @@ class TestAPlugHasNoTruthValue(_Case):
         # rig's own `or` on a plug (shorthand: the destination's rotate order) is an `is None` test
         a, b = self.a, self.b
         b.rotateOrder << 2
-        b.t << (1, 2, 3)
-        a << b.worldMatrix
+        b.t           << (1, 2, 3)
+        a             << b.worldMatrix
         self.assertEqual(cmds.getAttr("a.ty"), 2.0)
 
 
@@ -316,7 +316,7 @@ def _plug_truth_tests(path):
     out  = []
 
     def gives(call):
-        f = call.func
+        f    = call.func
         name = f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", "")
         if name == "_connected_attrs":
             return any(k.arg == "first_only" for k in call.keywords)

@@ -172,7 +172,7 @@ def lint_source(rel, source):
             continue
         if isinstance(node, (ast.Import, ast.ImportFrom)):
             for alias in node.names:
-                full = alias.name if isinstance(node, ast.Import) else f"{node.module}.{alias.name}"
+                full  = alias.name if isinstance(node, ast.Import) else f"{node.module}.{alias.name}"
                 bound = alias.asname or alias.name
                 if full == "maya.cmds" and isinstance(node, ast.ImportFrom) and bound not in CMDS_NAMES:
                     out.append((node.lineno, f"maya.cmds bound to {bound!r}: use one of {sorted(CMDS_NAMES)}"))
@@ -266,7 +266,7 @@ class TestBarrierLint(unittest.TestCase):
     def test_the_classes_are_disjoint(self):
         self.assertEqual(QUERY & DUAL, frozenset())
         self.assertEqual(QUERY & EDIT, frozenset())
-        self.assertEqual(DUAL & EDIT, frozenset())
+        self.assertEqual(DUAL & EDIT,  frozenset())
         self.assertLessEqual(NON_BARRIER, EDIT)
 
     def lint(self, source, rel="_internal/materials.py"):
@@ -332,8 +332,8 @@ class TestBarrierLint(unittest.TestCase):
                                    "    cmds.container('c', edit=True, addNode=['n'])\n",
                                    rel="_internal/container.py"), [])
         self.assertEqual(self.lint("def f():\n    getattr(cmds, 'x')\n", rel="bridges/commands.py"), [])
-        self.assertEqual(self.lint("def _apply(m):\n    m.doIt()\n", rel="_internal/api_edits.py"), [])
-        self.assertEqual(self.lint("def _relink(m):\n    m.doIt()\n", rel="nodetypes/mesh.py"), [])
+        self.assertEqual(self.lint("def _apply(m):\n    m.doIt()\n", rel="_internal/api_edits.py"),  [])
+        self.assertEqual(self.lint("def _relink(m):\n    m.doIt()\n", rel="nodetypes/mesh.py"),      [])
         self.assertEqual(len(self.lint("class _ContainerStack:\n    def _add(self):\n"
                                        "        cmds.container('c', edit=True, addNode=['n'])\n",
                                        rel="_internal/container.py")), 1)
@@ -539,7 +539,7 @@ class TestJournal(_JournalCase):
         self.assertIsNone(error.__cause__)
         self.assertFalse(error.__suppress_context__)
         self.assertEqual(self.values(), (5.0, 0.0))  # what it applied is kept ...
-        self.undo_steps(1)                          # ... as one step
+        self.undo_steps(1)                           # ... as one step
         self.assertEqual(self.values(), (0.0, 0.0))
         self.assertTrue(self.queue_empty())
 
@@ -675,14 +675,14 @@ class TestJournal(_JournalCase):
 
         self.assertTrue(journal.rig_code(rig.functions.clamp))
         self.assertTrue(journal.rig_code(Transform))
-        self.assertTrue(journal.rig_code(Transform.create))       # a bound classmethod
+        self.assertTrue(journal.rig_code(Transform.create))      # a bound classmethod
         self.assertTrue(journal.rig_code(DGNode.post_create))
         self.assertTrue(journal.rig_code(Node("a").get_parent))  # a bound method
         self.assertFalse(journal.rig_code(users))                # rig._tests: a user's
         self.assertFalse(journal.rig_code(examples))
         self.assertFalse(journal.rig_code(Mine))
-        self.assertTrue(journal.rig_code(Mine.create))            # inherited: rig's
-        self.assertFalse(journal.rig_code(len))                   # not weakly referenceable
+        self.assertTrue(journal.rig_code(Mine.create))           # inherited: rig's
+        self.assertFalse(journal.rig_code(len))                  # not weakly referenceable
         self.assertFalse(journal.rig_code(lambda: None))
 
     def test_rig_code_keeps_no_function_alive(self):
@@ -700,8 +700,8 @@ class TestJournal(_JournalCase):
 
     def test_a_journal_walks_every_op_when_one_raises(self):
         # fix (b): never half undone or redone silently
-        log = []
-        ops = [_Spy("A", log), _Spy("B", log, fail=True), _Spy("C", log), _Spy("D", log, fail=True)]
+        log   = []
+        ops   = [_Spy("A", log), _Spy("B", log, fail=True), _Spy("C", log), _Spy("D", log, fail=True)]
         entry = journal._Journal(ops)
         with self.assertRaisesRegex(ValueError, "^D undo$"):
             entry.undoIt()
@@ -721,7 +721,7 @@ class TestJournal(_JournalCase):
         delattr(cmds, plugins.UNDOABLE_API_COMMAND)
         self.addCleanup(setattr, cmds, plugins.UNDOABLE_API_COMMAND, wrapper)
         failure = RuntimeError("a plug-in named 'undoable_api_command' is loaded, but maya.cmds has no ...")
-        patch = mock.patch.object(plugins, "_ensure_loaded", side_effect=failure)
+        patch   = mock.patch.object(plugins, "_ensure_loaded", side_effect=failure)
         patch.start()
         self.addCleanup(patch.stop)
 
@@ -1202,7 +1202,7 @@ class TestStatementEntries(MayaTestCase):
 
     def test_a_plug_operator_runs_as_a_statement(self):
         cmds.file(new=True, force=True)
-        a = Node(cmds.createNode("transform", name="a"))
+        a    = Node(cmds.createNode("transform", name="a"))
         seen = []
         real = journal.run_statement
 
@@ -1228,7 +1228,7 @@ class TestUserCodeOrder(_JournalCase):
                 return target
 
         done = self.journaled_float_sets()
-        a = Node("a")
+        a    = Node("a")
         if plain_call:
             # the negative control: the call-out taken away
             with mock.patch.object(plug_module, "user_call", lambda fn, *x, **k: fn(*x, **k)):
@@ -1330,7 +1330,7 @@ class TestUserCodeOrder(_JournalCase):
 
     def test_undo_off_around_a_statement(self):
         done = self.journaled_float_sets()
-        a = Node("a")
+        a    = Node("a")
         cmds.undoInfo(state=False)
         try:
             with _Tracked() as kept:

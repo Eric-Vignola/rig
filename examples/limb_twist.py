@@ -170,9 +170,9 @@ def create_limb_twist(
         # turns each toggle into -1 or 1. ``matrix.multiply(..., local=True)``
         # turns each vector through its end's matrix without the translation,
         # and ``normalize`` drops any scale.
-        ends                 = [start_matrix, end_matrix]
-        axis_vectors         = rf.choice(AXES, selector=[root.startAxis, root.endAxis])
-        flips                = rf.condition([root.startInvert, root.endInvert], -1, 1)
+        ends         = [start_matrix, end_matrix]
+        axis_vectors = rf.choice(AXES, selector=[root.startAxis, root.endAxis])
+        flips        = rf.condition([root.startInvert, root.endInvert], -1, 1)
         start_pole, end_pole = normalize(matrix.multiply(axis_vectors * flips, ends, local=True))
 
         # ---- 3. The two end frames, built once. ----
@@ -180,7 +180,7 @@ def create_limb_twist(
         # toward its own pole. They differ only by a roll about the limb:
         # the twist the nodes share. As quaternions, they slerp.
         start_point, end_point = matrix.translation(ends)
-        limb                   = end_point - start_point
+        limb = end_point - start_point
         start_frame, end_frame = to_quaternion(
             matrix.aim(limb, [start_pole, end_pole], aim_axis=AXES[aim_axis], up_axis=AXES[up_axis])
         )

@@ -78,7 +78,7 @@ def _count_lookups(run):
     finally:
         for patch in patches:
             patch.stop()
-    counts = {name: m.call_count for name, m in zip(_COUNTED_CMDS, mocks)}
+    counts            = {name: m.call_count for name, m in zip(_COUNTED_CMDS, mocks)}
     counts["_lookup"] = lookup.call_count
     return result, counts
 
@@ -303,7 +303,7 @@ class TestTagIdiomsStay(MayaTestCase):
         # ``components >> Tag('x')``: the native ids of the left-hand side that
         # are in the tag (the ids form 4b keeps; yes/no moves to ``in``)
         self.cube.vtx[2:6] << Tag("pts")
-        self.cube.f[:3] << Tag("cap")
+        self.cube.f[:3]    << Tag("cap")
         for label, lhs, tag, expected in (
             ("vtx[4:8]", self.cube.vtx[4:8], "pts", [4, 5]),
             ("vtx",      self.cube.vtx,      "pts", [2, 3, 4, 5]),

@@ -902,9 +902,9 @@ class Geometry(DAGNode):
 
         component = data_fn.resolveComponentTagExpression(expr)
         if component.isNull():
-            types             = _EMPTY_COMPONENT_TYPES[data_fn.object().apiType()]
+            types = _EMPTY_COMPONENT_TYPES[data_fn.object().apiType()]
             fn_cls, comp_type = types.get(self.get_tag_category(expr), types["v"])
-            comp_fn           = fn_cls()
+            comp_fn = fn_cls()
             comp_fn.create(comp_type)
             return comp_fn
 

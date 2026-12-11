@@ -515,7 +515,7 @@ class TestComponentTagLocations(MayaTestCase):
         # an edge loop: a whole row of the plane, no rung between its vertices
         src, dst = self._planes()
         ends = self._edge_ends(src)
-        row = sorted(e for e, (a, b) in ends.items() if (a, b) in {(5 + c, 6 + c) for c in range(4)})
+        row  = sorted(e for e, (a, b) in ends.items() if (a, b) in {(5 + c, 6 + c) for c in range(4)})
         self.assertEqual(len(row), 4)
         self.assertEqual(self._transfer(src, dst, "row", row, "e"), row)
 
@@ -539,7 +539,7 @@ class TestComponentTagLocations(MayaTestCase):
         from maya.api import OpenMaya
 
         src, dst = self._planes(4, 8)
-        fn = OpenMaya.MFnMesh(dst.get_mdagpath())
+        fn  = OpenMaya.MFnMesh(dst.get_mdagpath())
         pts = fn.getPoints(OpenMaya.MSpace.kWorld)
 
         def centre(f):
@@ -553,7 +553,7 @@ class TestComponentTagLocations(MayaTestCase):
                 self.assertEqual(len(got), 4 * len(tagged), got)
                 # each landed face's centre is inside one tagged source face
                 for f in got:
-                    p = OpenMaya.MPoint(centre(f)[0], 0, centre(f)[1])
+                    p       = OpenMaya.MPoint(centre(f)[0], 0, centre(f)[1])
                     closest = OpenMaya.MFnMesh(src.get_mdagpath()).getClosestPoint(p, OpenMaya.MSpace.kWorld)[1]
                     self.assertIn(closest, tagged, f)
 
@@ -602,7 +602,7 @@ class TestComponentTagLocations(MayaTestCase):
             shape = Node(cmds.polySphere(ch=False, name=name, sx=30, sy=30)[0]).get_shape()
             fn    = OpenMaya.MFnMesh(shape.get_mdagpath())
             pts   = np.array([[p.x, p.y, p.z] for p in fn.getPoints()])
-            pts  += np.random.default_rng(3).normal(scale=0.03, size=pts.shape)
+            pts += np.random.default_rng(3).normal(scale=0.03, size=pts.shape)
             fn.setPoints([OpenMaya.MPoint(*p) for p in pts])
             shapes.append(shape)
         src, dst = shapes
@@ -616,8 +616,8 @@ class TestComponentTagLocations(MayaTestCase):
         and out by the ring of faces it covers."""
         from maya.api import OpenMaya
 
-        src = Node(cmds.polyPlane(ch=False, name="ring_src", sx=3, sy=3, w=3, h=3)[0]).get_shape()
-        dst = Node(cmds.polyPlane(ch=False, name="ring_dst", sx=1, sy=1, w=3, h=3)[0]).get_shape()
+        src  = Node(cmds.polyPlane(ch=False, name="ring_src", sx=3, sy=3, w=3, h=3)[0]).get_shape()
+        dst  = Node(cmds.polyPlane(ch=False, name="ring_dst", sx=1, sy=1, w=3, h=3)[0]).get_shape()
         hole = [OpenMaya.MPoint(x, 0, z) for x, z in ((-0.5, -0.5), (0.5, -0.5), (0.5, 0.5), (-0.5, 0.5))]
         OpenMaya.MFnMesh(dst.get_mdagpath()).addHoles(0, hole, [4])
         self.assertEqual(len(OpenMaya.MFnMesh(dst.get_mdagpath()).getHoles()), 1)
@@ -629,10 +629,10 @@ class TestComponentTagLocations(MayaTestCase):
         plane also tags the rungs between them (the user's accepted case), and
         nothing else."""
         src, dst = self._planes()
-        ends = self._edge_ends(src)
-        rows = {(r * 5 + c, r * 5 + c + 1) for r in (1, 2) for c in range(4)}
-        tagged = sorted(e for e, pair in ends.items() if pair in rows)
-        verts = {v for e in tagged for v in ends[e]}
+        ends     = self._edge_ends(src)
+        rows     = {(r * 5 + c, r * 5 + c + 1) for r in (1, 2) for c in range(4)}
+        tagged   = sorted(e for e, pair in ends.items() if pair in rows)
+        verts    = {v for e in tagged for v in ends[e]}
         expected = sorted(e for e, (a, b) in self._edge_ends(dst).items() if a in verts and b in verts)
         self.assertEqual(len(tagged), 8)
         self.assertEqual(len(expected), 8 + 5)  # the two rows and their five rungs

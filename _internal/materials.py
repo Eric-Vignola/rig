@@ -264,7 +264,7 @@ def _groups(path: str) -> _Groups:
     fn       = OpenMaya.MFnDagNode(dag)
     index    = dag.instanceNumber()
     instance = fn.findPlug("instObjGroups", False).elementByLogicalIndex(index)
-    owner    = next(
+    owner = next(
         (name for name in map(_engine_at, instance.destinations()) if name is not None),
         None,
     )
@@ -735,7 +735,7 @@ class _MaterialMember(_MemberSpec):
     _ACCEPTS     = frozenset({"whole", "f"})
     _WANT_SHAPES = True
 
-    _SHOWN_NAME = "material token"
+    _SHOWN_NAME  = "material token"
 
     def __init__(self, node: Any = None, remove: bool = False, kind: type = Material) -> None:
         # the shader or engine node (None: the kind token of ``kind``); its
@@ -896,7 +896,7 @@ class _MaterialMember(_MemberSpec):
         """``Cls.of(x)``: the materials of this token's kind holding ``x``
         (an attribute plug is a ``TypeError``: the node is the member; what a
         material never holds, a vertex or a curve, wears none: ``[]``)."""
-        kind       = self._kind.__name__
+        kind = self._kind.__name__
         selections = _normalise(
             x,
             want_shapes  = True,

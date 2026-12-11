@@ -29,7 +29,7 @@ class TestAstypeInPlace(MayaTestCase):
     def setUp(self):
         super().setUp()
         self.undo_on()
-        self.red = Lambert.define("RED", color=[1, 0, 0])
+        self.red  = Lambert.define("RED", color=[1, 0, 0])
         self.warn = mock.patch.object(cmds, "warning")
         self.warn.start()
         self.addCleanup(self.warn.stop)
@@ -45,8 +45,8 @@ class TestAstypeInPlace(MayaTestCase):
         self.assertAlmostEqual(cmds.getAttr("RED.eccentricity"), 0.5)
         self.assertIs(red.astype(Lambert), red)
         self.assertIs(type(red), Lambert)
-        self.assertEqual(cmds.nodeType("RED"), "lambert")
-        self.assertEqual(Node("RED"), red)
+        self.assertEqual(cmds.nodeType("RED"),  "lambert")
+        self.assertEqual(Node("RED"),           red)
         self.assertEqual(cmds.ls("*__rigold*"), [])
 
     def test_undo_redo_switch_class_back(self):
@@ -155,7 +155,7 @@ class TestAstypeInPlace(MayaTestCase):
         self.assertIs(type(red), Lambert)
 
     def test_dry_run_and_same_type(self):
-        red = self.red
+        red    = self.red
         report = red.astype(Blinn, dry_run=True)
         self.assertIsInstance(report, shade_convert.Conversion)
         self.assertIs(type(red), Lambert)

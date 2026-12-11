@@ -82,7 +82,7 @@ _RESHAPED  = (set, frozenset, dict, collections.abc.Iterator)
 
 # The rotate-order names, as Maya's ``rotateOrder`` enum numbers them, and the
 # config parameters that take a rotate order (see the module docstring).
-_ROTATE_ORDERS = {"xyz": 0, "yzx": 1, "zxy": 2, "xzy": 3, "yxz": 4, "zyx": 5}
+_ROTATE_ORDERS       = {"xyz": 0, "yzx": 1, "zxy": 2, "xzy": 3, "yxz": 4, "zyx": 5}
 _ROTATE_ORDER_PARAMS = frozenset({"rotate_order", "rotate_order0", "rotate_order1"})
 
 
@@ -439,10 +439,10 @@ def _refuse_list_alias(label: str, args: tuple, kwargs: dict) -> None:
 
 
 def operands(
-    func:      Optional[Callable[..., Any]]                 = None,
+    func:      Optional[Callable[..., Any]]            = None,
     *,
-    config:    Iterable[str]                                = (),
-    skip_when: Optional[Callable[[tuple, dict], bool]]      = None,
+    config:    Iterable[str]                           = (),
+    skip_when: Optional[Callable[[tuple, dict], bool]] = None,
 ) -> Any:
     """Declare a public DSL function's parameters as operands: a plain str
     argument raises TypeError before the function runs, so before it builds
@@ -480,7 +480,7 @@ def operands(
 
     config     = frozenset(config)
     parameters = list(inspect.signature(func).parameters.values())
-    names      = [
+    names = [
         p.name
         for p in parameters
         if p.kind in (p.POSITIONAL_ONLY, p.POSITIONAL_OR_KEYWORD)
@@ -488,12 +488,12 @@ def operands(
     unknown = config.difference(p.name for p in parameters)
     if unknown and not any(p.kind == p.VAR_KEYWORD for p in parameters):
         raise TypeError(f"operands: {func.__name__}() has no parameter {sorted(unknown)}")
-    var_args   = next((p.name for p in parameters if p.kind == p.VAR_POSITIONAL), None)
-    skipped    = frozenset(i for i, name in enumerate(names) if name in config)
-    count      = len(names)
-    label      = _public_name(func)
+    var_args = next((p.name for p in parameters if p.kind == p.VAR_POSITIONAL), None)
+    skipped  = frozenset(i for i, name in enumerate(names) if name in config)
+    count    = len(names)
+    label    = _public_name(func)
     # the rotate-order parameters, whose names are mapped to their ints
-    rotate_keywords  = tuple(sorted(config & _ROTATE_ORDER_PARAMS))
+    rotate_keywords = tuple(sorted(config & _ROTATE_ORDER_PARAMS))
     rotate_positions = tuple(
         (i, name) for i, name in enumerate(names) if name in rotate_keywords
     )
@@ -597,12 +597,12 @@ def operands(
     statement(wrapper)   # (refuses a generator or a coroutine function)
     fuse_key = f"{func.__module__}.{func.__qualname__}"
     _fuse.register(fuse_key, func)   # a rig function whose body fuses inside (`fuse.TRACE`)
-    traced = fuse_key in _fuse.RAW and skip_when is None
+    traced  = fuse_key in _fuse.RAW and skip_when is None
     fusable = traced or fuse_key in _fuse.FORMS
     # a @vectorize("...") under it: under rig.fuse(), the rows its layout reads (a plain
     # list of vectors, of weights) are a List from the entry on, so rig.fuse() broadcasts
     # them as rig does
-    layout = layout_of(func)
+    layout    = layout_of(func)
     unlayered = layout_inner(func) if layout is not None and skip_when is not None else None
 
     # the statement entry (`journal.statement`), where rig.fuse() hooks in: user code

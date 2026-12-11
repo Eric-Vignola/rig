@@ -130,8 +130,8 @@ class TestThePythonProtocolAnswers(_Case):
         self.assertEqual(len(ctls), 3)
         self.assertIs(ctls[1], list.__getitem__(ctls, 1))
         self.assertIs(ctls[np.int64(2)], self.c2)
-        self.assertEqual([x for x in ctls], list(ctls))
-        self.assertEqual(len(tuple(ctls)), 3)
+        self.assertEqual([x for x in ctls],         list(ctls))
+        self.assertEqual(len(tuple(ctls)),          3)
         self.assertEqual(len(list(reversed(ctls))), 3)
         a, b, c = ctls
         self.assertIs(b, list.__getitem__(ctls, 1))
@@ -207,13 +207,13 @@ class TestNestedAndKinds(_Case):
             List([nested[1]])
 
     def test_elements_count_through_their_node(self):
-        cube = Node(cmds.polyCube(name="cube", ch=False)[0])
-        red = Blinn.define("red")
+        cube  = Node(cmds.polyCube(name="cube", ch=False)[0])
+        red   = Blinn.define("red")
         layer = Layer.define("lay")
         kinds = {
-            "plug": (List([cube.tx]), 'Plug\\("cube.translateX", deleted\\) belongs to a node that was deleted'),
-            "faces": (List([cube.f[0]]), 'Components\\("cubeShape.f\\[0\\]", deleted\\) belongs to a node that was deleted'),
-            "bound method": (List([cube]).get_name, "<bound method .* belongs to a node that was deleted"),
+            "plug":           (List([cube.tx]), 'Plug\\("cube.translateX", deleted\\) belongs to a node that was deleted'),
+            "faces":          (List([cube.f[0]]), 'Components\\("cubeShape.f\\[0\\]", deleted\\) belongs to a node that was deleted'),
+            "bound method":   (List([cube]).get_name, "<bound method .* belongs to a node that was deleted"),
             "bare predicate": (List([cube]).is_locked, "<predicate .* belongs to a node that was deleted"),
         }
         tokens = List([-red, -layer])
@@ -267,11 +267,11 @@ class TestKeywordArguments(_Case):
         cmds.select(clear=True)
         j1 = cmds.joint(name="j1")
         cmds.select(clear=True)
-        j2 = cmds.joint(name="j2")
-        skin = Node(cmds.skinCluster(j1, j2, base, toSelectedBones=True)[0])
+        j2     = cmds.joint(name="j2")
+        skin   = Node(cmds.skinCluster(j1, j2, base, toSelectedBones=True)[0])
         joints = List([Node(j1), Node(j2)])
         cmds.select(clear=True)
-        j3 = cmds.joint(name="j3")
+        j3   = cmds.joint(name="j3")
         held = List([Node(j3), Node(j2)])
         cmds.delete("j3")
         with self.assertRaisesRegex(RuntimeError, _used(r"\[0\]", "Joint", "j3")):
@@ -284,15 +284,15 @@ class TestKeywordArguments(_Case):
 
 class TestThePrivateNameReader(_Case):
     def test_str_is_marked_for_everyone(self):
-        cube = Node(cmds.polyCube(name="cube", ch=False)[0])
+        cube  = Node(cmds.polyCube(name="cube", ch=False)[0])
         faces = cube.f[:2]
-        red = Blinn.define("red")
+        red   = Blinn.define("red")
         token = -red
-        plug = self.c1.tx
+        plug  = self.c1.tx
         cmds.delete("c1", "cube", "red")
         marked = {
-            "node": (self.c1, "c1 (deleted)"),
-            "plug": (plug, "c1.translateX (deleted)"),
+            "node":  (self.c1, "c1 (deleted)"),
+            "plug":  (plug, "c1.translateX (deleted)"),
             "faces": (faces, 'Components("cubeShape.f[0:1]", deleted)'),
             "token": (token, "red (deleted)"),
         }
@@ -347,8 +347,8 @@ class TestThePrivateNameReader(_Case):
 
 class TestTheSceneEpoch(_Case):
     def test_kept_on_sys(self):
-        self.assertIs(journal.EPOCH, sys.__dict__["_rig_scene_epoch"])
-        self.assertIs(journal.DOOMED, sys.__dict__["_rig_scene_doomed"])
+        self.assertIs(journal.EPOCH,      sys.__dict__["_rig_scene_epoch"])
+        self.assertIs(journal.DOOMED,     sys.__dict__["_rig_scene_doomed"])
         self.assertIs(list_module._EPOCH, journal.EPOCH)
 
     def test_the_epoch_moves_first(self):
@@ -366,12 +366,12 @@ class TestTheSceneEpoch(_Case):
 
     def test_an_unrecorded_handle_trusts_no_list(self):
         ctls = self.ctls
-        journal._node_removed(object())  # MObjectHandle(object()) raises: _UNTRUSTED
+        journal._node_removed(object())                     # MObjectHandle(object()) raises: _UNTRUSTED
         self.assertIs(journal.DOOMED[-1], journal._UNTRUSTED)
         self.assertFalse(list_module._settled())
         bool(ctls)
         self.assertNotEqual(ctls._epoch, journal.EPOCH[0])  # checked, not kept
-        journal._undone_or_redone()  # the next undo / redo / scene event
+        journal._undone_or_redone()                         # the next undo / redo / scene event
         self.assertTrue(list_module._settled())
         bool(ctls)
         self.assertEqual(ctls._epoch, journal.EPOCH[0])
@@ -383,7 +383,7 @@ class TestTheSceneEpoch(_Case):
 
         ctls = self.ctls
         seen = []
-        cid = om.MDGMessage.addNodeRemovedCallback(lambda *_: seen.append(bool(ctls)), "dependNode")
+        cid  = om.MDGMessage.addNodeRemovedCallback(lambda *_: seen.append(bool(ctls)), "dependNode")
         try:
             cmds.delete("c1")
         finally:

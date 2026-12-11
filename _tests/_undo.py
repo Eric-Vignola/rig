@@ -81,7 +81,7 @@ def mesh_state(name):
     fn = OpenMaya.MFnMesh(path)
     counts, ids = fn.getVertices()
     uv_sets = list(fn.getUVSetNames())
-    uvs = {}
+    uvs     = {}
     for uv_set in uv_sets:
         u, v = fn.getUVs(uv_set)
         uv_counts, uv_ids = fn.getAssignedUVs(uv_set)
@@ -92,11 +92,11 @@ def mesh_state(name):
             tuple(uv_ids),
         )
     color_sets = list(fn.getColorSetNames())
-    unset = OpenMaya.MColor((-1.0, -1.0, -1.0, -1.0))
-    colors = {}
+    unset      = OpenMaya.MColor((-1.0, -1.0, -1.0, -1.0))
+    colors     = {}
     for color_set in color_sets:
         values = fn.getFaceVertexColors(colorSet=color_set, defaultUnsetColor=unset)
-        rep = int(fn.getColorRepresentation(color_set))
+        rep    = int(fn.getColorRepresentation(color_set))
         if rep == OpenMaya.MFnMesh.kAlpha:
             channels = tuple((_r(c.a),) for c in values)
         elif rep == OpenMaya.MFnMesh.kRGB:
@@ -134,14 +134,14 @@ def skin_state(name):
         return None
     if not obj.hasFn(OpenMaya.MFn.kSkinClusterFilter):
         return None
-    fn = OpenMayaAnim.MFnSkinCluster(obj)
+    fn         = OpenMayaAnim.MFnSkinCluster(obj)
     influences = [p.fullPathName() for p in fn.influenceObjects()]
-    geometry = cmds.skinCluster(str(name), query=True, geometry=True) or []
-    rows = None
-    path = _dag_path(geometry[0]) if geometry else None
+    geometry   = cmds.skinCluster(str(name), query=True, geometry=True) or []
+    rows       = None
+    path       = _dag_path(geometry[0]) if geometry else None
     if path is not None and path.hasFn(OpenMaya.MFn.kMesh):
         comp_fn = OpenMaya.MFnSingleIndexedComponent()
-        comp = comp_fn.create(OpenMaya.MFn.kMeshVertComponent)
+        comp    = comp_fn.create(OpenMaya.MFn.kMeshVertComponent)
         comp_fn.setCompleteData(OpenMaya.MFnMesh(path).numVertices)
         weights, count = fn.getWeights(path, comp)
         flat = [_r(x) for x in weights]
@@ -234,10 +234,10 @@ class UndoWalk:
         (:func:`mesh_state`) and ``skins`` (:func:`skin_state`); a missing mesh or skin
         cluster is None. Pass names, not node objects (a freed object has no name)."""
         return {
-            "nodes": scene_nodes(),
+            "nodes":       scene_nodes(),
             "connections": scene_connections(),
-            "meshes": {str(m): mesh_state(m) for m in meshes},
-            "skins": {str(s): skin_state(s) for s in skins},
+            "meshes":      {str(m): mesh_state(m) for m in meshes},
+            "skins":       {str(s): skin_state(s) for s in skins},
         }
 
     def assert_state_equal(self, actual: dict, expected: dict, msg: str = "") -> None:

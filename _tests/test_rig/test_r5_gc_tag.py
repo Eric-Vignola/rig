@@ -81,11 +81,11 @@ class _Output(logging.Handler):
             lambda message, kind, *args: self.maya.append((int(kind), message))
         )
         self._logger = logging.getLogger("rig")
-        self._level = self._logger.level
+        self._level  = self._logger.level
         self._logger.addHandler(self)
         self._logger.setLevel(logging.DEBUG)
         self._warnings = warnings.catch_warnings(record=True)
-        self.warned = self._warnings.__enter__()
+        self.warned    = self._warnings.__enter__()
         warnings.simplefilter("always")
         self._out, self._err = io.StringIO(), io.StringIO()
         self._streams = (contextlib.redirect_stdout(self._out), contextlib.redirect_stderr(self._err))
@@ -104,11 +104,11 @@ class _Output(logging.Handler):
 
     def state(self):
         return {
-            "maya": self.maya,
-            "logs": self.records,
+            "maya":     self.maya,
+            "logs":     self.records,
             "warnings": [(w.category.__name__, str(w.message)) for w in self.warned],
-            "stdout": self._out.getvalue(),
-            "stderr": self._err.getvalue(),
+            "stdout":   self._out.getvalue(),
+            "stderr":   self._err.getvalue(),
         }
 
 
@@ -174,11 +174,11 @@ def _scene_state():
     for name in cmds.ls(type="multiplyDivide"):
         nodes[name] += (cmds.getAttr(f"{name}.input1X"), cmds.getAttr(f"{name}.input1X", lock=True))
     return {
-        "nodes": nodes,
+        "nodes":      nodes,
         "containers": {c: sorted(cmds.container(c, query=True, nodeList=True) or []) for c in cmds.ls(type="container")},
-        "current": cmds.container(query=True, current=True),
-        "selection": cmds.ls(selection=True),
-        "edits": {r: cmds.referenceQuery(r, editStrings=True) for r in cmds.ls(type="reference") if r != "sharedReferenceNode"},
+        "current":    cmds.container(query=True, current=True),
+        "selection":  cmds.ls(selection=True),
+        "edits":      {r: cmds.referenceQuery(r, editStrings=True) for r in cmds.ls(type="reference") if r != "sharedReferenceNode"},
     }
 
 
@@ -242,10 +242,10 @@ def _outcome(setup, api, undo=True):
         cmds.undoInfo(state=True)
     state = _scene_state()
     return {
-        "result": result,
-        "output": output.state(),
-        "messages": messages.seen,
-        "scene": state,
+        "result":     result,
+        "output":     output.state(),
+        "messages":   messages.seen,
+        "scene":      state,
         "cmds_calls": calls,
         "undo_steps": _undo_all() - setup_steps if undo else 0,
     }
@@ -499,8 +499,8 @@ class TestTheTagAsTheCmdsRoute(UndoWalk, MayaTestCase):
             [kind for kind, _, plug in api["messages"]], ["changed", "added", "changed", "changed"]
         )
         value, locked, flags = api["scene"]["nodes"]["md"][5]
-        self.assertIs(value, True)
-        self.assertIs(locked, True)
+        self.assertIs(value,    True)
+        self.assertIs(locked,   True)
         self.assertIs(flags[0], True)  # hidden
 
     def test_the_warning_of_a_clash_is_cmds(self):
@@ -509,8 +509,8 @@ class TestTheTagAsTheCmdsRoute(UndoWalk, MayaTestCase):
         self.assertIn("clashes with an existing attribute", str(api["output"]["maya"]))
 
     def test_an_extension_attribute_of_that_name(self):
-        attr_fn = OpenMaya.MFnNumericAttribute()
-        ext = attr_fn.create(TAG, TAG, OpenMaya.MFnNumericData.kBoolean, False)
+        attr_fn    = OpenMaya.MFnNumericAttribute()
+        ext        = attr_fn.create(TAG, TAG, OpenMaya.MFnNumericData.kBoolean, False)
         node_class = OpenMaya.MNodeClass("multiplyDivide")
         cmds.file(new=True, force=True)
         node_class.addExtensionAttribute(ext)
@@ -735,8 +735,8 @@ class TestTheTagInUse(UndoWalk, MayaTestCase):
 
     def test_math_nodes_read_true(self):
         def script():
-            a = Node.create("transform", name="a")
-            out = a.tx * 2
+            a    = Node.create("transform", name="a")
+            out  = a.tx * 2
             name = str(out).split(".")[0]
             return name, cmds.getAttr(name + "." + TAG), cmds.getAttr(name + "." + TAG, lock=True)
 
@@ -806,10 +806,10 @@ class TestTheTagInUse(UndoWalk, MayaTestCase):
     def test_cleanup_finds_every_tagged_node(self):
         def script():
             self._orphans()
-            dry = cleanup(dry_run=True)
+            dry    = cleanup(dry_run=True)
             scoped = cleanup(container="rig1", dry_run=True)
             tagged = sorted(cmds.ls("*." + TAG, objectsOnly=True, recursive=True))
-            done = cleanup()
+            done   = cleanup()
             return dry, scoped, tagged, done, sorted(cmds.ls())
 
         api, ref = self._both(script)
@@ -822,7 +822,7 @@ class TestTheTagInUse(UndoWalk, MayaTestCase):
             def script():
                 self._orphans()
                 before = cleanup(dry_run=True)
-                path = os.path.join(folder, "reopen.ma").replace("\\", "/")
+                path   = os.path.join(folder, "reopen.ma").replace("\\", "/")
                 cmds.file(rename=path)
                 cmds.file(save=True, force=True, type="mayaAscii")
                 cmds.file(new=True, force=True)

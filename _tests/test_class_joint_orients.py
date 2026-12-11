@@ -28,8 +28,8 @@ def _joint(name, parent=None, t=(0, 0, 0), r=(0, 0, 0), jo=(0, 0, 0)):
     j = cmds.joint(name=name)
     if parent:
         cmds.parent(j, parent)
-    cmds.setAttr(f"{j}.t", *t)
-    cmds.setAttr(f"{j}.r", *r)
+    cmds.setAttr(f"{j}.t",  *t)
+    cmds.setAttr(f"{j}.r",  *r)
     cmds.setAttr(f"{j}.jo", *jo)
     return j
 
@@ -56,9 +56,9 @@ class TestJointOrients(MayaTestCase):
         self.assertTrue(np.allclose(_world(self.j1), before, atol=1e-5))
 
     def test_hierarchy_conversions_keep_every_world_matrix(self):
-        j2 = _joint("j2", self.j1, t=(3, 0, 0), r=(0, 25, 0), jo=(10, 0, 5))
-        j3 = _joint("j3", j2, t=(2, 1, 0), jo=(0, 0, -40))
-        chain = (self.j1, j2, j3)
+        j2     = _joint("j2", self.j1, t=(3, 0, 0), r=(0, 25, 0), jo=(10, 0, 5))
+        j3     = _joint("j3", j2, t=(2, 1, 0), jo=(0, 0, -40))
+        chain  = (self.j1, j2, j3)
         before = [_world(j) for j in chain]
         Joint(self.j1).orients_to_rotations(hierarchy=True)
         for j, m in zip(chain, before):
@@ -77,11 +77,11 @@ class TestJointOrients(MayaTestCase):
         cases = (("x", "y"), ("y", "z"), ("z", "x"), ("-z", "y"), ("-x", "-y"))
         for i, (aim_axis, up_axis) in enumerate(cases):
             with self.subTest(aim_axis=aim_axis, up_axis=up_axis):
-                a = _joint(f"a{i}", t=(0, 0, 0))
-                b = _joint(f"b{i}", a, t=(2, 1, 0.5))
+                a         = _joint(f"a{i}", t=(0, 0, 0))
+                b         = _joint(f"b{i}", a, t=(2, 1, 0.5))
                 child_pos = _world(b)[3, :3].copy()
                 Joint(a).orient(aim_axis=aim_axis, up_axis=up_axis)
-                m = _world(a)
+                m   = _world(a)
                 row = "xyz".index(aim_axis[-1])
                 aim = m[row, :3] / np.linalg.norm(m[row, :3])
                 if aim_axis.startswith("-"):

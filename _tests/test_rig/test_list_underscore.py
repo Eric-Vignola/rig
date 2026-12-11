@@ -141,7 +141,7 @@ class TestWrite(_Case):
                     self.undo_queue_on()
                     with mock.patch.object(journal, "API_EDITS", api):
                         a, b = _tagged("a", "b")
-                        nodes = List([a, b])
+                        nodes  = List([a, b])
                         before = dict(vars(nodes))
                         cmds.flushUndo()
                         setattr(nodes, attr, 5)
@@ -158,7 +158,7 @@ class TestWrite(_Case):
 
     def test_pairs_a_sequence_and_connects_a_plug(self):
         a, b, src = _tagged("a", "b", "src")
-        nodes = List([a, b])
+        nodes         = List([a, b])
         nodes.__tag__ = [7, 8]
         self.assertEqual((cmds.getAttr("a.__tag__"), cmds.getAttr("b.__tag__")), (7, 8))
         nodes.__tag__ = src.tag
@@ -185,7 +185,7 @@ class TestWrite(_Case):
 
     def test_the_lists_own_state_stays_python_state(self):
         a, b = _tagged("a", "b")
-        nodes = List([a, b])
+        nodes               = List([a, b])
         nodes._parent_multi = 3
         self.assertEqual(vars(nodes)["_parent_multi"], 3)
         # a name already stored on the list, though every element has that attr
@@ -239,7 +239,7 @@ class TestNotEveryElement(_Case):
         # no List state, no class member and no element's Maya attr raises, as on
         # a node (the typo the pending question was about), and stores nothing
         a, = _tagged("a")
-        d = Node.create("transform", name="d")
+        d     = Node.create("transform", name="d")
         nodes = List([d, a])
         with self.assertRaisesRegex(AttributeError, r"no element has '__tga__'"):
             nodes.__tga__ = 5
@@ -265,9 +265,9 @@ class TestNotEveryElement(_Case):
         cmds.addAttr("a", ln="_extra", at="double")
         cmds.addAttr("b", ln="_extra", at="double")
         nodes = Sub([a, b], 7)
-        self.assertEqual(vars(nodes)["_extra"], 7)
+        self.assertEqual(vars(nodes)["_extra"],    7)
         self.assertEqual(cmds.getAttr("a._extra"), 0)
-        self.assertEqual(copy.copy(nodes)._extra, 7)
+        self.assertEqual(copy.copy(nodes)._extra,  7)
 
     def test_only_the_first_has_it(self):
         a, b = _tagged("a", "b")

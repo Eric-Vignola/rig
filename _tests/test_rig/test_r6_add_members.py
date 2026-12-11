@@ -91,7 +91,7 @@ class TestAddMembersCrash(MayaTestCase):
     def test_list_moving_the_last_member_of_another_container(self):
         out = self._run(["raw_add", "rig_add", "raw_adopt", "rig_adopt"])
         expected = {
-            "add": {"B": ["f", "o"], "A": []},
+            "add":   {"B": ["f", "o"], "A": []},
             "adopt": {"asset": ["bare", "bareSG", "materialInfo1"], "X": []},
         }
         maya_2025 = cmds.about(apiVersion=True) // 10000 == 2025
@@ -166,9 +166,9 @@ class TestAddMembers(MayaTestCase):
         with self.assertLogs(container_module.LOGGER, logging.DEBUG) as logs:
             _add_members("B", ["a", "gone", "b"])
         # the list raises (Maya drops it whole), then one call per node
-        self.assertEqual(self.calls, [["a", "gone", "b"], ["a"], ["gone"], ["b"]])
+        self.assertEqual(self.calls,         [["a", "gone", "b"], ["a"], ["gone"], ["b"]])
         self.assertEqual(self._members("B"), ["a", "b"])
-        self.assertEqual(len(logs.records), 1)
+        self.assertEqual(len(logs.records),  1)
         self.assertIn("Failed to add ['gone'] to container B", logs.output[0])
 
     def test_single_node_failure_is_a_debug_line(self):

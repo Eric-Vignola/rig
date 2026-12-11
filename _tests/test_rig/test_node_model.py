@@ -85,12 +85,12 @@ def _maya_attr_loads_via_self():
     through to ``DGNode.__getattr__`` and would get a Maya attribute."""
     import rig.nodetypes as nodetypes
 
-    root  = os.path.dirname(nodetypes.__file__)
-    files = [os.path.join(root, f) for f in sorted(os.listdir(root)) if f.endswith(".py")]
+    root    = os.path.dirname(nodetypes.__file__)
+    files   = [os.path.join(root, f) for f in sorted(os.listdir(root)) if f.endswith(".py")]
     classes = {cls.__name__: cls for cls in _all_subclasses(DGNode)}
     trees   = {path: ast.parse(open(path, encoding="utf-8").read()) for path in files}
 
-    stored = {}
+    stored  = {}
     for tree in trees.values():
         for cnode in (n for n in ast.walk(tree) if isinstance(n, ast.ClassDef)):
             names = stored.setdefault(cnode.name, set())
@@ -310,13 +310,13 @@ class TestPackageTypedDottedSites(MayaTestCase):
         # what `_matrix_to_point` hands `_decompose_matrix` today (the typed
         # Attribute) and from M3 on (a Plug of the same plug) is one memo entry
         self._curve_and_locator()
-        wm      = Node("loc").worldMatrix[0]
-        typed   = Node("crv").find_attr("ro")
-        plug    = Node("crv").ro
+        wm    = Node("loc").worldMatrix[0]
+        typed = Node("crv").find_attr("ro")
+        plug  = Node("crv").ro
         self.assertEqual(type(typed).__name__, "Attribute")
         self.assertEqual(type(plug).__name__, "Plug")
-        first   = _decompose_matrix(wm, rotate_order=typed)
-        second  = _decompose_matrix(wm, rotate_order=plug)
+        first  = _decompose_matrix(wm, rotate_order=typed)
+        second = _decompose_matrix(wm, rotate_order=plug)
         self.assertIs(second, first)
         self.assertEqual(str(first), "decomposeMatrix1.outputTranslate")
         self.assertEqual(cmds.ls(type="decomposeMatrix"), ["decomposeMatrix1"])
@@ -416,11 +416,11 @@ class TestTypedLayerPrep(MayaTestCase):
         # Cls._wrap(x); Cls(x) is the reference, which returns the node of
         # the most derived class (built by the cast)
         cases = {
-            "dg": (DGNode._wrap(md), _DG_KEYS),
-            "dg_copy": (DGNode._wrap(DGNode._wrap(md)), _DG_KEYS),
+            "dg":         (DGNode._wrap(md), _DG_KEYS),
+            "dg_copy":    (DGNode._wrap(DGNode._wrap(md)), _DG_KEYS),
             "dg_mobject": (DGNode._wrap(_mobject(md)), _DG_KEYS),
-            "dag": (DAGNode._wrap(xform), _DAG_KEYS),
-            "dag_path": (DAGNode._wrap(from_path.getDagPath(0)), _DAG_KEYS),
+            "dag":        (DAGNode._wrap(xform), _DAG_KEYS),
+            "dag_path":   (DAGNode._wrap(from_path.getDagPath(0)), _DAG_KEYS),
             "dag_mobject": (
                 DAGNode._wrap(_mobject(xform)),
                 [_DAG_KEYS[1], _DAG_KEYS[0]] + _DAG_KEYS[2:],
@@ -429,8 +429,8 @@ class TestTypedLayerPrep(MayaTestCase):
                 DAGNode._wrap(DAGNode._wrap(xform)),
                 [_DAG_KEYS[1], _DAG_KEYS[0]] + _DAG_KEYS[2:],
             ),
-            "geometry": (Mesh._wrap(shape), _DAG_KEYS + _GEO_KEYS),
-            "checked_dg": (Node(_mobject(md)), _DG_KEYS),
+            "geometry":    (Mesh._wrap(shape), _DAG_KEYS + _GEO_KEYS),
+            "checked_dg":  (Node(_mobject(md)), _DG_KEYS),
             "checked_dag": (Node(_mobject(xform)), _DAG_KEYS),
         }
         for label, (node, keys) in cases.items():
@@ -531,7 +531,7 @@ class TestPrivateProbeOnAFreedNode(MayaTestCase):
 # The node handle (`_objhandle`, API 2.0). Re-pinned in round 5 (NW6): it
 # replaced the API 1.0 `_objhandle1` / `_fn_set1`, which no site reads now, nor
 # the API 1.0 plug slots `_handle1` / `_attr1` (now `_handle` / `_attrh`)
-_HANDLE_NAMES  = frozenset({"_objhandle"})
+_HANDLE_NAMES = frozenset({"_objhandle"})
 _RETIRED_NAMES = frozenset(
     {"_objhandle1", "_fn_set1", "_handle1", "_attr1", "_cache_api1_objects"}
 )
@@ -672,8 +672,8 @@ class TestApi1HandleReaders(MayaTestCase):
         half    = object.__new__(Transform)
         cmds.delete("deleted")
         cases = {
-            "live": (live, True),
-            "deleted": (deleted, False),
+            "live":       (live, True),
+            "deleted":    (deleted, False),
             "half_built": (half, False),
         }
         for label, (node, valid) in cases.items():
@@ -761,7 +761,7 @@ class TestTypedNodesSpeakTheDsl(MayaTestCase):
         dg     = Node("a")
         before = list(vars(dg))
 
-        dg.tx = 5
+        dg.tx  = 5
         self.assertEqual(cmds.getAttr("a.tx"), 5.0)
         dg.__parked__ = 4.0
         self.assertEqual(cmds.getAttr("a.__parked__"), 4.0)
@@ -1025,17 +1025,17 @@ class TestMergeReviewFixes(MayaTestCase):
 
     def test_typed_map_api_takes_the_plug_of_a_map(self):
         attribute_cls = _base_module().Attribute
-        cube = Node(cmds.polyCube(name="cube", ch=False)[0])
-        mesh = cube.get_children(type="mesh")[0]
+        cube          = Node(cmds.polyCube(name="cube", ch=False)[0])
+        mesh          = cube.get_children(type="mesh")[0]
         mesh.add_map("skinMask", values=[0, 0.5, 1, 0, 0, 0.25, 0, 0])
         plug = mesh.skinMask
         self.assertIsInstance(plug, Plug)
         attr = mesh.find_attr(plug)
         self.assertIs(type(attr), attribute_cls)
         self.assertIs(attr.get_node(), mesh)
-        self.assertEqual(mesh.get_map_values(plug)[:3], [0.0, 0.5, 1.0])
+        self.assertEqual(mesh.get_map_values(plug)[:3],         [0.0, 0.5, 1.0])
         self.assertEqual(list(mesh.get_map_data(plug).indices), [1, 2, 5])
-        self.assertEqual(plug.filter_array_values(0.0), ([1, 2, 5], [0.5, 1.0, 0.25]))
+        self.assertEqual(plug.filter_array_values(0.0),         ([1, 2, 5], [0.5, 1.0, 0.25]))
         copy_attr = mesh.duplicate_map(plug, "w2")
         self.assertIs(type(copy_attr), attribute_cls)
         self.assertEqual(mesh.get_map_values("w2"), mesh.get_map_values("skinMask"))
@@ -1358,7 +1358,7 @@ class TestTypedDslEdges(MayaTestCase):
         self.assertIs(element.get_node(), shell)
         self.assertTrue(element.equals(Plug(f"{shell}.cv[1][2]")))
         lattice = cmds.lattice(cmds.polySphere(name="lsph", ch=False)[0], divisions=(2, 3, 2))[1]
-        pt = Node(cmds.listRelatives(lattice, shapes=True)[0]).pt
+        pt      = Node(cmds.listRelatives(lattice, shapes=True)[0]).pt
         self.assertIsInstance(pt, ComponentPlug)
         self.assertEqual(str(pt[1, 2, 0]), f"{pt.get_node()}.pt[1][2][0]")
         # a 1-D curve cv is a plain Plug
@@ -1403,10 +1403,10 @@ class TestTypedDslEdges(MayaTestCase):
         cmds.createNode("transform", name="a")
         dg   = Node("a")
         node = Node("a")
-        self.assertIs(dg.tx.get_node(), dg)
-        self.assertIs(dg.t[0].get_node(), dg)
-        self.assertIs(dg.t.ty.get_node(), dg)
-        self.assertIs(node.tx.get_node(), node)
+        self.assertIs(dg.tx.get_node(),     dg)
+        self.assertIs(dg.t[0].get_node(),   dg)
+        self.assertIs(dg.t.ty.get_node(),   dg)
+        self.assertIs(node.tx.get_node(),   node)
         self.assertIs(node.t[0].get_node(), node)
         self.assertIs(node.t.ty.get_node(), node)
         # re-pinned (round 4a M4, C8): Node("a") is the typed node, no wrapper
@@ -1444,7 +1444,7 @@ class TestOneNodeHierarchy(MayaTestCase):
         node  = Node(cube)
         sel   = OpenMaya.MSelectionList()
         sel.add(cube)
-        uuid  = cmds.ls(cube, uuid=True)[0]
+        uuid = cmds.ls(cube, uuid=True)[0]
         self.assertTrue(issubclass(DGNode, Node))
         self.assertIsInstance(node, Node)
         self.assertIs(Node(node), node)
@@ -1519,10 +1519,10 @@ class TestOneNodeHierarchy(MayaTestCase):
         # state keys a Plug built from its MPlug holds, in the same order
         cmds.createNode("transform", name="a")
         mplug = Node("a").find_attr("tx").get_mplug()
-        self.assertEqual(list(vars(Node("a").tx)), list(vars(Plug(mplug))))
-        self.assertEqual(str(Node("a").tx), str(Plug(mplug)))
+        self.assertEqual(list(vars(Node("a").tx)),   list(vars(Plug(mplug))))
+        self.assertEqual(str(Node("a").tx),          str(Plug(mplug)))
         self.assertEqual(list(vars(Node("a").t[0])), list(vars(Plug(mplug))))
-        self.assertEqual(str(Node("a").t[0]), str(Plug(mplug)))
+        self.assertEqual(str(Node("a").t[0]),        str(Plug(mplug)))
 
     def test_plug_hash_is_rename_stable(self):
         # round 3's one-key hash (a node serial and the attr with its indices),
@@ -1535,8 +1535,8 @@ class TestOneNodeHierarchy(MayaTestCase):
         # re-pinned (round 5 NW6): the node handle is `_objhandle` (the same hashCode)
         self.assertNotEqual(before, hash((plug.get_node()._objhandle.hashCode(), "translateX")))
         cmds.rename("a", "b")
-        self.assertEqual(str(plug), "b.translateX")
-        self.assertEqual(hash(plug), before)
+        self.assertEqual(str(plug),          "b.translateX")
+        self.assertEqual(hash(plug),         before)
         self.assertEqual(hash(Node("b").tx), before)
         self.assertEqual(hash(Plug("b.tx")), before)
 
@@ -1631,7 +1631,7 @@ class TestOneNodeHierarchy(MayaTestCase):
         self.assertTrue(cmds.attributeQuery("create", node=str(curve), exists=True))
         self.assertIsInstance(curve.create, Plug)
         self.assertEqual(str(curve.create), f"{curve}.create")
-        maker = Node(cmds.createNode("makeNurbCircle", name="mk"))
+        maker        = Node(cmds.createNode("makeNurbCircle", name="mk"))
         curve.create = maker.outputCurve
         self.assertEqual(
             cmds.listConnections(f"{curve}.create", source=True, plugs=True), ["mk.outputCurve"]
@@ -1646,10 +1646,10 @@ class TestOneNodeHierarchy(MayaTestCase):
         self.assertIs(lift(node), node)
         attr = node.find_attr("tx")
         plug = lift(attr)
-        self.assertIs(type(plug), Plug)
-        self.assertIs(plug.get_node(), node)
-        self.assertIs(lift(plug), plug)
-        self.assertIs(type(lift("a")), Transform)
+        self.assertIs(type(plug),         Plug)
+        self.assertIs(plug.get_node(),    node)
+        self.assertIs(lift(plug),         plug)
+        self.assertIs(type(lift("a")),    Transform)
         self.assertIs(type(lift("a.tx")), Plug)
         with self.assertRaises(TypeError):
             lift(42)
@@ -1672,9 +1672,9 @@ class TestOneNodeHierarchy(MayaTestCase):
         # typed nodes are clone targets of plug >> node and bare nodes for <<
         from rig.spec import Float
 
-        src = Node(cmds.createNode("transform", name="src"))
-        dst = Node(cmds.createNode("transform", name="dst"))
-        knob = src << Float("knob", dv=0.25)
+        src   = Node(cmds.createNode("transform", name="src"))
+        dst   = Node(cmds.createNode("transform", name="dst"))
+        knob  = src << Float("knob", dv=0.25)
         clone = knob >> dst
         self.assertIs(type(clone), Plug)
         self.assertEqual(str(clone), "dst.knob")
@@ -1705,7 +1705,7 @@ class TestOneNodeHierarchy(MayaTestCase):
         def dep():
             return set(cmds.ls(dep=True))
 
-        t = Node(cmds.createNode("transform", name="t"))
+        t      = Node(cmds.createNode("transform", name="t"))
         before = dep()
         self.assertEqual({t.tx: 1}[t.tx], 1)
         self.assertIn(t.tx, {t.tx, t.ty})
@@ -1721,11 +1721,11 @@ class TestOneNodeHierarchy(MayaTestCase):
         before = dep()
         self.assertIsNone({wm0: "hit"}.get(wm1))
         v1, v2 = n1.v, n2.v
-        self.assertEqual(str(v1), "T1|S.visibility")
-        self.assertEqual(str(v2), "T2|S.visibility")
-        self.assertEqual(hash(v1), hash(v2))
+        self.assertEqual(str(v1),             "T1|S.visibility")
+        self.assertEqual(str(v2),             "T2|S.visibility")
+        self.assertEqual(hash(v1),            hash(v2))
         self.assertEqual({v1: "hit"}.get(v2), "hit")
-        self.assertEqual(dep() - before, set())
+        self.assertEqual(dep() - before,      set())
 
     def test_held_typed_node_across_a_new_scene(self):
         # E2: the factory and >> None hand a freed node back as is, and read
@@ -1735,8 +1735,8 @@ class TestOneNodeHierarchy(MayaTestCase):
         cmds.file(new=True, force=True)
         for _ in range(50):
             cmds.createNode("multiplyDivide")  # reuse the freed memory
-        self.assertIs(Node(node), node)
-        self.assertIs(Node(plug), node)
+        self.assertIs(Node(node),   node)
+        self.assertIs(Node(plug),   node)
         self.assertIs(node >> None, node)
         self.assertFalse(node.is_valid())
         self.assertFalse(hasattr(node, "__array__"))
@@ -1994,16 +1994,16 @@ class TestOwnerPropagatingConstruction(MayaTestCase):
         from rig._internal.plug import ComponentPlug
 
         Attribute = _base_module().Attribute
-        self.assertIs(Attribute._CHILD_CLASS, Attribute)
-        self.assertIs(Plug._CHILD_CLASS, Plug)
+        self.assertIs(Attribute._CHILD_CLASS,     Attribute)
+        self.assertIs(Plug._CHILD_CLASS,          Plug)
         self.assertIs(ComponentPlug._CHILD_CLASS, Plug)
         self._scene()
         # a component handle's element by index is the flat storage, a Plug;
         # its element by coordinates stays the ComponentPlug element
         handle = Node("surf").cv
         flat   = handle.get_element(3)
-        self.assertIs(type(handle), ComponentPlug)
-        self.assertIs(type(flat), Plug)
+        self.assertIs(type(handle),    ComponentPlug)
+        self.assertIs(type(flat),      Plug)
         self.assertIs(flat.get_node(), handle.get_node())
         self.assertEqual(str(flat), "surfShape.controlPoints[3]")
         self.assertIs(type(handle[1, 2]), ComponentPlug)
@@ -2016,11 +2016,11 @@ class TestOwnerPropagatingConstruction(MayaTestCase):
         # D30: every lookup builds a new Plug; the child caches hold Attributes
         self._scene()
         Attribute = _base_module().Attribute
-        multi = Node("pma").input1D
-        comp  = Node("t").t
-        self.assertIsNot(multi[1], multi[1])
-        self.assertIsNot(comp[1], comp[1])
-        self.assertIsNot(comp.child(1), comp.child(1))
+        multi     = Node("pma").input1D
+        comp      = Node("t").t
+        self.assertIsNot(multi[1],        multi[1])
+        self.assertIsNot(comp[1],         comp[1])
+        self.assertIsNot(comp.child(1),   comp.child(1))
         self.assertIsNot(comp.translateY, comp.translateY)
         for cache in ("_Attribute__child_id_dict", "_Attribute__child_name_dict"):
             with self.subTest(cache=cache):
@@ -2099,8 +2099,8 @@ class TestOwnerPropagatingConstruction(MayaTestCase):
             with self.subTest(value=label):
                 self.assertEqual(frames(lambda: Node(value)), ["_cast"])
         node = Node("a")
-        self.assertEqual(frames(lambda: Node(node)), [])
-        self.assertEqual(frames(lambda: Node(node.tx)), [])
+        self.assertEqual(frames(lambda: Node(node)),       [])
+        self.assertEqual(frames(lambda: Node(node.tx)),    [])
         self.assertEqual(frames(lambda: base._cast(node)), ["_cast"])
 
     def test_one_cast_core_gives_one_result(self):
@@ -2163,7 +2163,7 @@ class TestOwnerPropagatingConstruction(MayaTestCase):
             self.assertIs(Node(node), node)
             self.assertIs(Node(node.tx), node)
             self.assertEqual(counting.call_count, 1)
-            self.assertEqual(str(Plug("a.tx")), "a.translateX")
+            self.assertEqual(str(Plug("a.tx")),   "a.translateX")
             self.assertEqual(counting.call_count, 2)
 
 
@@ -2230,7 +2230,7 @@ class TestPlugQuickWins(MayaTestCase):
         net = cmds.createNode("network", name="net")
         cmds.addAttr(net, ln="center", at="double")
         cmds.addAttr(net, ln="other", at="double")
-        plug = Plug("net.other")
+        plug        = Plug("net.other")
         plug.center = 5
         self.assertEqual(cmds.getAttr("net.center"), 5.0)
         self.assertNotIn("center", vars(plug))
@@ -2376,8 +2376,8 @@ class TestOwnerRule(MayaTestCase):
 
     def test_owner_soundness_sweep(self):
         md         = cmds.createNode("multiplyDivide", name="md")
-        xform      = cmds.createNode("transform", name="xf")
-        jnt        = cmds.createNode("joint", name="jnt")
+        xform      = cmds.createNode("transform",      name="xf")
+        jnt        = cmds.createNode("joint",          name="jnt")
         cube       = cmds.polyCube(name="cube")[0]
         mesh       = cmds.listRelatives(cube, shapes=True)[0]
         surf       = cmds.sphere(name="ball", constructionHistory=False)[0]
@@ -2546,8 +2546,8 @@ class TestReviewFixes(MayaTestCase):
             self.assertIsInstance(hash(plug), int)
             self.assertFalse(hasattr(plug, "__array__"))
             self.assertFalse(hasattr(node, "__deepcopy__"))
-            self.assertIs(plug.get_node(), node)
-            self.assertIs(Node(node), node)
+            self.assertIs(plug.get_node(),    node)
+            self.assertIs(Node(node),         node)
             self.assertIs(type(node >> None), Transform)
 
     def test_held_nodes_and_plugs_across_a_new_scene_raise(self):
@@ -2596,8 +2596,8 @@ class TestReviewFixes(MayaTestCase):
 
     def test_deleted_node_in_the_undo_queue_keeps_its_name(self):
         cmds.undoInfo(state=True, infinity=True)
-        node = Node(cmds.createNode("transform", name="gone"))
-        plug = node.tx
+        node  = Node(cmds.createNode("transform", name="gone"))
+        plug  = node.tx
         typed = node >> None
         cmds.delete("gone")
         for op in (
@@ -2735,9 +2735,9 @@ class TestInstancedPlugIdentity(MayaTestCase):
                 # each is still named through the path it was read from
                 self.assertTrue(str(a).startswith("T1|S."))
                 self.assertTrue(str(b).startswith("T2|S."))
-                self.assertEqual(hash(a), hash(b))
+                self.assertEqual(hash(a),           hash(b))
                 self.assertEqual(len({a: 1, b: 2}), 1)
-                self.assertEqual(len({a, b}), 1)
+                self.assertEqual(len({a, b}),       1)
                 self.assertIn(b, [a])
                 self.assertTrue(a.equals(b))
                 self.assertTrue(bool(a == b))
@@ -2768,7 +2768,7 @@ class TestInstancedPlugIdentity(MayaTestCase):
             ),
             # instObjGroups is per instance too, and its children name the index
             "iog[1] via T1 and T2": (first.instObjGroups[1], second.instObjGroups[1], True),
-            "iog[0] and iog[1]": (second.instObjGroups[0], second.instObjGroups[1], False),
+            "iog[0] and iog[1]":    (second.instObjGroups[0], second.instObjGroups[1], False),
             "iog[1].og via T1 and T2": (
                 first.instObjGroups[1].objectGroups,
                 second.instObjGroups[1].objectGroups,
@@ -2804,8 +2804,8 @@ class TestInstancedPlugIdentity(MayaTestCase):
         self.assertEqual(_attribute_key(whole), _attribute_key(element))
 
     def test_component_element_and_its_storage_are_one_key(self):
-        plane = cmds.nurbsPlane(name="np", degree=3, patchesU=1, patchesV=1, ch=False)[0]
-        shape = cmds.listRelatives(plane, shapes=True)[0]
+        plane   = cmds.nurbsPlane(name="np", degree=3, patchesU=1, patchesV=1, ch=False)[0]
+        shape   = cmds.listRelatives(plane, shapes=True)[0]
         element = Node(shape).cv[1, 2]
         storage = Plug(f"{shape}.controlPoints[6]")
         self.assertEqual(str(element), f"{shape}.cv[1][2]")
@@ -2885,11 +2885,11 @@ class TestInstancedPlugIdentity(MayaTestCase):
 
     def test_list_membership_follows_the_maya_plug(self):
         _instanced_locator()
-        plane  = cmds.nurbsPlane(name="np", degree=3, patchesU=1, patchesV=1, ch=False)[0]
-        shape  = cmds.listRelatives(plane, shapes=True)[0]
+        plane = cmds.nurbsPlane(name="np", degree=3, patchesU=1, patchesV=1, ch=False)[0]
+        shape = cmds.listRelatives(plane, shapes=True)[0]
         first, second = Node("|T1|S"), Node("|T2|S")
         before = sorted(cmds.ls())
-        pl = List([second.v, second.lodVisibility])
+        pl     = List([second.v, second.lodVisibility])
         self.assertIn(first.v, pl)
         self.assertEqual(pl.index(first.v), 0)
         self.assertEqual(List([second.v, first.v, first.lodv]).count(first.v), 2)
@@ -2906,7 +2906,7 @@ class TestInstancedPlugIdentity(MayaTestCase):
         # either instance path, by its short name too (identity, not the name)
         self.assertIn("T2|S.visibility", List([second.v]))
         self.assertIn("T1|S.visibility", List([second.v]))
-        self.assertIn("T2|S.v", List([second.v]))
+        self.assertIn("T2|S.v",          List([second.v]))
         # none of it built a node
         self.assertEqual(sorted(cmds.ls()), before)
 
@@ -2931,8 +2931,8 @@ class TestInstancedPlugIdentity(MayaTestCase):
         knob     = Node("b").knob
         knob_key = hash(knob)
         cmds.aliasAttr("dial", "b.knob")
-        self.assertEqual(str(knob), "b.dial")
-        self.assertEqual(hash(knob), knob_key)
+        self.assertEqual(str(knob),            "b.dial")
+        self.assertEqual(hash(knob),           knob_key)
         self.assertEqual(hash(Node("b").dial), knob_key)
         # deleted to the undo queue: the held key is still found, and hashing
         # does not raise, while naming it does
@@ -2967,8 +2967,8 @@ class TestInstancedPlugIdentity(MayaTestCase):
         self.assertEqual(list(table.values()), [2])
 
     def test_a_plain_str_is_a_name_not_a_plug_key(self):
-        node  = Node(cmds.createNode("transform", name="a"))
-        typed = Node("a").find_attr("tx")
+        node   = Node(cmds.createNode("transform", name="a"))
+        typed  = Node("a").find_attr("tx")
         before = sorted(cmds.ls())
         for key in (node.tx, typed):
             with self.subTest(key=type(key).__name__):
@@ -2992,8 +2992,8 @@ class TestInstancedPlugIdentity(MayaTestCase):
         s1, s2 = Node("|T1|S"), Node("|T2|S")
         pairs = {
             "decompose(matrix)": (decompose(x1.matrix), decompose(x2.matrix)),
-            "abs(lpx)": (functions.abs(s1.lpx), functions.abs(s2.lpx)),
-            "lpx + 1": (s1.lpx + 1, s2.lpx + 1),
+            "abs(lpx)":          (functions.abs(s1.lpx), functions.abs(s2.lpx)),
+            "lpx + 1":           (s1.lpx + 1, s2.lpx + 1),
             "random.value(seed)": (
                 rrandom.value(s1.lpx, seed=3), rrandom.value(s2.lpx, seed=3),
             ),
@@ -3021,7 +3021,7 @@ class TestInstancedPlugIdentity(MayaTestCase):
         cmds.setAttr("G2.tx", 10)
         cmds.createNode("transform", name="X", parent="G1")
         cmds.parent("|G1|X", "G2", add=True)
-        world = np.eye(4)
+        world       = np.eye(4)
         world[3, 0] = 15.0
         for label, get, tx in (
             ("G2 wm", lambda x: x.worldMatrix, 5.0),
@@ -3080,14 +3080,14 @@ class TestNoWrapperLeft(MayaTestCase):
 
     def test_the_shim_is_gone(self):
         cmds.undoInfo(state=True, infinity=True)
-        cube  = cmds.polyCube(name="cube", ch=False)[0]
+        cube = cmds.polyCube(name="cube", ch=False)[0]
         nodes = {
-            "dg": Node(cmds.createNode("multiplyDivide", name="md")),
+            "dg":        Node(cmds.createNode("multiplyDivide", name="md")),
             "transform": Node(cube),
-            "mesh": Node("cubeShape"),
+            "mesh":      Node("cubeShape"),
             "container": Node(cmds.container(name="box")),
-            "layer": Node(cmds.createDisplayLayer(name="lay", empty=True)),
-            "set": Node(cmds.sets(name="set1", empty=True)),
+            "layer":     Node(cmds.createDisplayLayer(name="lay", empty=True)),
+            "set":       Node(cmds.sets(name="set1", empty=True)),
         }
         for label, node in nodes.items():
             with self.subTest(node=label):
@@ -3151,8 +3151,8 @@ class TestNoWrapperLeft(MayaTestCase):
         from rig import List
         from rig._internal import introspect
 
-        a     = Node(cmds.createNode("transform", name="a"))
-        cube  = cmds.polyCube(name="cube", ch=False)[0]
+        a    = Node(cmds.createNode("transform", name="a"))
+        cube = cmds.polyCube(name="cube", ch=False)[0]
         nodes = [
             a,
             Node(cmds.createNode("multiplyDivide", name="md")),

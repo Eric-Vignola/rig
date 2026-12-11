@@ -409,7 +409,7 @@ class TestDestroyContainerInteraction(MayaTestCase):
         with container("test_destroy_pub3"):
             # a created knob on the attributes node
             container.publish_input(0.5, "weight", min=0, max=1)
-        ctn       = Node("test_destroy_pub3")
+        ctn             = Node("test_destroy_pub3")
         attributes_node = str(_resolve_published(str(ctn), "weight")).split(".")[0]
         set_options(create_containers=False)
         ctn << destroy("weight")

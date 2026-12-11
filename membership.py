@@ -866,13 +866,13 @@ class Tag(_MemberSpec):
                 # The holder's own count: with at= naming a node upstream
                 # of a topology change, ``vtx[*]`` tagged every point of THAT
                 # node, not of the shape the selection was read from.
-                count  = Components(home.node, selection.kind).get_count()
+                count = Components(home.node, selection.kind).get_count()
                 total += count
-                ok     = len(ids) == count if present else len(ids) == 0
+                ok = len(ids) == count if present else len(ids) == 0
             else:
                 inside = _rows_in(selection.indices, ids)
                 total += len(selection.indices)
-                ok     = len(inside) == (len(selection.indices) if present else 0)
+                ok = len(inside) == (len(selection.indices) if present else 0)
             if not ok:
                 raise RuntimeError(
                     f"{home.describe()} did not read back what was written "
@@ -910,7 +910,7 @@ class Tag(_MemberSpec):
                 "Drop at= from the '>>' spec"
             )
         group, geo = self._single(selections, "'>>' queries")
-        name       = self._name
+        name = self._name
         if not geo.has_tag(name):
             return _no_ids(group)   # a tag the node does not have holds nothing
         ids = geo.get_tag_component_indices(name)
@@ -946,7 +946,7 @@ class Tag(_MemberSpec):
     @classmethod
     def _of(cls, selections: list[_Selection]) -> list["Tag"]:
         group, geo = cls._single(selections, "Tag.of takes")
-        names      = type(geo).get_tag_names(geo)
+        names = type(geo).get_tag_names(geo)
         if group.whole:
             return [cls._unchecked(name) for name in names]
         category = _CATEGORY_OF_KIND[group.comps[0].kind]
@@ -1268,7 +1268,7 @@ class _LayerMember(_MemberSpec):
     _EXCLUSIVE   = True
     _HAS_IDS     = False
 
-    _SHOWN_NAME = "layer token"
+    _SHOWN_NAME  = "layer token"
 
     def __init__(self, layer: DisplayLayer | None = None, remove: bool = False) -> None:
         # the layer node (None: the kind token); its name is read at each use,

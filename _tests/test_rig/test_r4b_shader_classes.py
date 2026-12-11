@@ -55,13 +55,13 @@ from rig._tests._base import MayaTestCase, default_shader
 
 
 _EXACT = {
-    "lambert": Lambert,
-    "blinn": Blinn,
-    "phong": Phong,
-    "phongE": PhongE,
-    "surfaceShader": SurfaceShader,
+    "lambert":         Lambert,
+    "blinn":           Blinn,
+    "phong":           Phong,
+    "phongE":          PhongE,
+    "surfaceShader":   SurfaceShader,
     "standardSurface": StandardSurface,
-    "openPBRSurface": OpenPBRSurface,
+    "openPBRSurface":  OpenPBRSurface,
 }
 
 _CLASSES = (Material, *_EXACT.values())
@@ -113,8 +113,8 @@ class TestShaderNodeClasses(_Case):
             with self.subTest(node_type=node_type):
                 self.assertIs(type(Node(cmds.createNode(node_type, skipSelect=True))), DGNode)
         # Maya's defaults
-        self.assertIs(type(Node("lambert1")), Lambert)
-        self.assertIs(type(Node("standardSurface1")), StandardSurface)
+        self.assertIs(type(Node("lambert1")),            Lambert)
+        self.assertIs(type(Node("standardSurface1")),    StandardSurface)
         self.assertIs(type(Node("initialShadingGroup")), ShadingEngine)
 
     def test_the_classes_are_flat_and_exact(self):
@@ -168,9 +168,9 @@ class TestShaderNodeClasses(_Case):
     def test_find_all_exists_and_is_type_agree(self):
         for node_type in ("lambert", "blinn", "phong", "anisotropic", "rampShader", "surfaceShader"):
             _shader(node_type, f"x_{node_type}")
-        cmds.createNode("ramp", name="tex")
+        cmds.createNode("ramp",           name="tex")
         cmds.createNode("multiplyDivide", name="md")
-        cmds.createNode("transform", name="grp")
+        cmds.createNode("transform",      name="grp")
         names = sorted(cmds.ls())
         for cls in _CLASSES:
             listed = {str(node) for node in cls.find_all()}
@@ -210,7 +210,7 @@ class TestShaderNodeClasses(_Case):
                     self.assertIs(type(Node(f"ani{i}")), Material)
                     self.assertIs(type(Node(f"rs{i}")), Material)
             self.assertEqual(classify.call_count, 2)
-            Node.create("anisotropic", name="made")
+            Node.create("anisotropic",    name="made")
             Node.create("multiplyDivide", name="md1")
             Node.create("multiplyDivide", name="md2")
             classify.reset_mock()
@@ -245,8 +245,8 @@ class TestShaderNodeClasses(_Case):
         self.assertEqual(get_custom_type("tagged"), "r4bTaggedBlinn")
         self.assertEqual(cmds.nodeType("tagged"), "blinn")
         self.assertTrue(cmds.objExists("taggedSG"))
-        self.assertIs(type(Node("tagged")), _TaggedBlinn)
-        self.assertIs(type(Blinn("tagged")), _TaggedBlinn)
+        self.assertIs(type(Node("tagged")),     _TaggedBlinn)
+        self.assertIs(type(Blinn("tagged")),    _TaggedBlinn)
         self.assertIs(type(Material("tagged")), _TaggedBlinn)
         self.assertTrue(_TaggedBlinn.exists("tagged"))
         self.assertFalse(_TaggedBlinn.exists("plain"))
@@ -270,7 +270,7 @@ class TestShaderCreate(_Case):
         grp = cmds.createNode("transform", name="grp")
         cmds.select(grp)
         before = _scene()
-        red = Blinn.create(name="red", color=(1, 0, 0))
+        red    = Blinn.create(name="red", color=(1, 0, 0))
         self.assertIs(type(red), Blinn)
         self.assertEqual(str(red), "red")
         info = cmds.listConnections("redSG.message", type="materialInfo")
@@ -415,7 +415,7 @@ class TestShaderCreate(_Case):
         self.assertEqual(Material.define("ani", type="anisotropic"), ani)
         self.assertEqual(_scene(), before)
         # a found bare shader is returned as it is: no engine is built for it
-        bare = _shader("blinn", "bare")
+        bare   = _shader("blinn", "bare")
         before = _scene()
         self.assertEqual(str(Blinn.define(bare)), "bare")
         self.assertEqual(_scene(), before)

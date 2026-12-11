@@ -169,8 +169,8 @@ def _expression(driven):
 def _multi_scene(driven):
     """cases_eval3.py: an `<<` into a bare multi root writes elements 0..n-1;
     the expression drives element 5, which the op never touches."""
-    cmds.createNode("multiplyDivide", name="drv")
-    cmds.createNode("multiplyDivide", name="md")
+    cmds.createNode("multiplyDivide",   name="drv")
+    cmds.createNode("multiplyDivide",   name="md")
     cmds.createNode("plusMinusAverage", name="pma")
     cmds.addAttr("md", longName="dmulti", attributeType="double", multi=True)
     cmds.setAttr("md.dmulti[0]", 0.0)
@@ -219,8 +219,8 @@ def _eval3_d(rec):
 def _wrong_size_scene(dst):
     """cases_eval2.py: an `<<` that raises after the dst's data type query (a
     sequence of the wrong size); the expression drives the dst."""
-    cmds.createNode("multiplyDivide", name="drv")
-    cmds.createNode("multiplyDivide", name="md")
+    cmds.createNode("multiplyDivide",   name="drv")
+    cmds.createNode("multiplyDivide",   name="md")
     cmds.createNode("plusMinusAverage", name="pma")
     cmds.setAttr("pma.input3D[0].input3Dx", 1.0)
     cmds.addAttr("md", longName="dyn", attributeType="double")
@@ -252,8 +252,8 @@ def _static_prime_a(rec):
     type cache, so a later `data_type` of another plug of that (type, attr)
     queries Maya, and evaluates the plug's dirty driver."""
     cmds.createNode("multiplyDivide", name="drv")
-    cmds.createNode("clamp", name="c1")
-    cmds.createNode("clamp", name="c2")
+    cmds.createNode("clamp",          name="c1")
+    cmds.createNode("clamp",          name="c2")
     _expression("c2.minR")
     rec.op("c1.minR << 0.5", lambda: str(Node("c1").minR << 0.5))
     cmds.setAttr("drv.input1X", 3.0)  # the driver of c2.minR is dirty
@@ -264,8 +264,8 @@ def _static_prime_a(rec):
 
 def _static_prime_b(rec):
     cmds.createNode("multiplyDivide", name="drv")
-    cmds.createNode("clamp", name="k1")
-    cmds.createNode("clamp", name="k2")
+    cmds.createNode("clamp",          name="k1")
+    cmds.createNode("clamp",          name="k2")
     _expression("k2.maxG")
     rec.op("k1.maxG << 2.0", lambda: str(Node("k1").maxG << 2.0))
     cmds.setAttr("drv.input1X", 4.0)
@@ -345,7 +345,7 @@ def _observations():
             cmds.flushUndo()
             _base._STATIC_DATA_TYPE.clear()
             defaults = set(cmds.ls())
-            rec = _Record()
+            rec      = _Record()
             case(rec)
             nodes, connections = _scene(defaults)
             table[name] = {

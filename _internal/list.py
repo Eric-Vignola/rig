@@ -1191,8 +1191,8 @@ def _set_locks(items: "List", state: bool) -> "List":
     from rig._internal.journal import cmds_edit
     from rig.nodetypes._base import _injection_error, _node_lock_refusal, _plug_lock_refusal
 
-    nodes: list = []
-    plugs: list = []
+    nodes:      list = []
+    plugs:      list = []
     seen_nodes: set = set()
     seen_plugs: dict = {}
     for i, x in enumerate(items):

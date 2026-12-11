@@ -103,21 +103,21 @@ class TestRotateOrderNames(_SceneCase):
         """label -> (the rotate-order parameter, call(rotate_order)), one per
         function that takes a rotate order (the two of euler.reorder each)."""
         t, u = self.t, self.u
-        wm = t.worldMatrix[0]
+        wm   = t.worldMatrix[0]
         quat = E.to_quaternion(u.r)
         return {
-            "rig.matrix.decompose": ("rotate_order", lambda ro: M.decompose(wm, rotate_order=ro)),
-            "rig.matrix.to_euler": ("rotate_order", lambda ro: M.to_euler(wm, rotate_order=ro)),
-            "rig.matrix.compose": ("rotate_order", lambda ro: M.compose(rotate=t.r, rotate_order=ro)),
-            "rig.euler.to_matrix": ("rotate_order", lambda ro: E.to_matrix(t.r, rotate_order=ro)),
+            "rig.matrix.decompose":    ("rotate_order", lambda ro: M.decompose(wm, rotate_order=ro)),
+            "rig.matrix.to_euler":     ("rotate_order", lambda ro: M.to_euler(wm, rotate_order=ro)),
+            "rig.matrix.compose":      ("rotate_order", lambda ro: M.compose(rotate=t.r, rotate_order=ro)),
+            "rig.euler.to_matrix":     ("rotate_order", lambda ro: E.to_matrix(t.r, rotate_order=ro)),
             "rig.euler.to_quaternion": ("rotate_order", lambda ro: E.to_quaternion(t.r, rotate_order=ro)),
-            "rig.euler.reorder": ("rotate_order0", lambda ro: E.reorder(t.r, ro, 0)),
-            "rig.euler.reorder ": ("rotate_order1", lambda ro: E.reorder(t.r, 0, ro)),
+            "rig.euler.reorder":       ("rotate_order0", lambda ro: E.reorder(t.r, ro, 0)),
+            "rig.euler.reorder ":      ("rotate_order1", lambda ro: E.reorder(t.r, 0, ro)),
             "rig.quaternion.to_euler": ("rotate_order", lambda ro: Q.to_euler(quat, rotate_order=ro)),
-            "rig.vector.rotate": ("rotate_order", lambda ro: V.rotate(t.t, t.r, rotate_order=ro)),
-            "rig.to_euler": ("rotate_order", lambda ro: D.to_euler(quat, rotate_order=ro)),
-            "rig.to_quaternion": ("rotate_order", lambda ro: D.to_quaternion(t.r, rotate_order=ro)),
-            "rig.to_matrix": ("rotate_order", lambda ro: D.to_matrix(t.r, rotate_order=ro)),
+            "rig.vector.rotate":       ("rotate_order", lambda ro: V.rotate(t.t, t.r, rotate_order=ro)),
+            "rig.to_euler":            ("rotate_order", lambda ro: D.to_euler(quat, rotate_order=ro)),
+            "rig.to_quaternion":       ("rotate_order", lambda ro: D.to_quaternion(t.r, rotate_order=ro)),
+            "rig.to_matrix":           ("rotate_order", lambda ro: D.to_matrix(t.r, rotate_order=ro)),
         }
 
     def test_every_name_through_every_function(self):
@@ -132,10 +132,10 @@ class TestRotateOrderNames(_SceneCase):
     def test_a_name_sets_its_rotate_order(self):
         t = self.t
         cases = {
-            "decompose": (lambda ro: M.decompose(t.worldMatrix[0], rotate_order=ro), "inputRotateOrder"),
-            "compose": (lambda ro: M.compose(rotate=t.r, rotate_order=ro), "inputRotateOrder"),
+            "decompose":     (lambda ro: M.decompose(t.worldMatrix[0], rotate_order=ro), "inputRotateOrder"),
+            "compose":       (lambda ro: M.compose(rotate=t.r, rotate_order=ro), "inputRotateOrder"),
             "to_quaternion": (lambda ro: E.to_quaternion(t.r, rotate_order=ro), "inputRotateOrder"),
-            "rotate": (lambda ro: V.rotate(t.t, t.r, rotate_order=ro), "rotateOrder"),
+            "rotate":        (lambda ro: V.rotate(t.t, t.r, rotate_order=ro), "rotateOrder"),
         }
         for label, (call, attr) in cases.items():
             for order, name in enumerate(_NAMES):
@@ -156,8 +156,8 @@ class TestRotateOrderNames(_SceneCase):
                       E.reorder(self.t.r, rotate_order0=1, rotate_order1=5))
 
     def test_one_memo_entry_for_a_name_and_its_int(self):
-        wm = self.t.worldMatrix[0]
-        size = len(M.decompose._cache)
+        wm    = self.t.worldMatrix[0]
+        size  = len(M.decompose._cache)
         first = M.decompose(wm, rotate_order="zxy")
         self.assertIs(M.decompose(wm, rotate_order=2), first)
         self.assertEqual(len(M.decompose._cache), size + 1)
@@ -190,8 +190,8 @@ class TestRotateOrderNames(_SceneCase):
     def test_any_other_str_raises_before_any_node(self):
         bad = ("", "xy", "xyzz", "0", "abc", "x y")
         scopes = {
-            "top": lambda: _Nothing(),
-            "container": lambda: container("box"),
+            "top":         lambda: _Nothing(),
+            "container":   lambda: container("box"),
             "force_nodes": force_nodes,
         }
         calls = self._calls()
@@ -235,7 +235,7 @@ class TestRotateOrderNames(_SceneCase):
 
     def test_a_freed_plug_raises_first(self):
         cmds.createNode("transform", name="gone")
-        held = Node("gone").worldMatrix[0]
+        held       = Node("gone").worldMatrix[0]
         held_order = Node("gone").ro
         cmds.file(new=True, force=True)
         cmds.createNode("transform", name="t")
@@ -275,8 +275,8 @@ class TestSearchsortedSide(_SceneCase):
 
     def test_a_bad_side_raises_before_the_container(self):
         scopes = {
-            "top": lambda: _Nothing(),
-            "container": lambda: container("box"),
+            "top":         lambda: _Nothing(),
+            "container":   lambda: container("box"),
             "force_nodes": force_nodes,
         }
         for flatten in (True, False):
@@ -287,7 +287,7 @@ class TestSearchsortedSide(_SceneCase):
                         for index in (True, False):
                             with self.subTest(flatten=flatten, scope=scope_name, side=side, index=index):
                                 before = cmds.ls()
-                                size = len(F.searchsorted._cache)
+                                size   = len(F.searchsorted._cache)
                                 with self.assertRaises(ValueError) as ctx:
                                     F.searchsorted([0, 1, 2], self.t.tx, return_index=index, side=side)
                                 self.assertEqual(
@@ -308,13 +308,13 @@ class TestOperandShapes(_SceneCase):
         cases = {
             # label: (the iterator form, the list form)
             "sum generator": (lambda: F.sum(x.tx for x in (t, u)), lambda: F.sum([t.tx, u.tx])),
-            "sum map": (lambda: F.sum(map(lambda n: n.tx, (t, u))), lambda: F.sum([t.tx, u.tx])),
-            "sum iter": (lambda: F.sum(iter([t.tx, u.tx])), lambda: F.sum([t.tx, u.tx])),
+            "sum map":       (lambda: F.sum(map(lambda n: n.tx, (t, u))), lambda: F.sum([t.tx, u.tx])),
+            "sum iter":      (lambda: F.sum(iter([t.tx, u.tx])), lambda: F.sum([t.tx, u.tx])),
             "sum zip": (
                 lambda: F.sum(zip([t.tx, u.tx], [t.ty, u.ty])),
                 lambda: F.sum([(t.tx, t.ty), (u.tx, u.ty)]),
             ),
-            "sum chain": (lambda: F.sum(itertools.chain([t.tx], [u.tx])), lambda: F.sum([t.tx, u.tx])),
+            "sum chain":   (lambda: F.sum(itertools.chain([t.tx], [u.tx])), lambda: F.sum([t.tx, u.tx])),
             "sum keyword": (lambda: F.sum(tokens=(x.ty for x in (t, u))), lambda: F.sum(tokens=[t.ty, u.ty])),
             "lerp generator": (
                 lambda: V.lerp((float(i) for i in (1, 2, 3)), u.t, 0.5),
@@ -325,20 +325,20 @@ class TestOperandShapes(_SceneCase):
                 lambda: V.lerp(input1=[4.0, 5.0, 6.0], input2=u.t),
             ),
             "plug operator generator": (lambda: t.t + (i for i in (1, 2, 3)), lambda: t.t + [1, 2, 3]),
-            "plug operator map": (lambda: t.t * map(float, (1, 2, 3)), lambda: t.t * [1.0, 2.0, 3.0]),
-            "plug operator zip": (lambda: t.t - zip([1, 2, 3]), lambda: t.t - [(1,), (2,), (3,)]),
+            "plug operator map":       (lambda: t.t * map(float, (1, 2, 3)), lambda: t.t * [1.0, 2.0, 3.0]),
+            "plug operator zip":       (lambda: t.t - zip([1, 2, 3]), lambda: t.t - [(1,), (2,), (3,)]),
             "reflected plug operator": (lambda: iter([1, 2, 3]) + t.t, lambda: [1, 2, 3] + t.t),
         }
         for label, (iterated, listed) in cases.items():
             with self.subTest(label):
                 by_list = listed()
-                before = _scene()
+                before  = _scene()
                 self.assertIs(iterated(), by_list)
                 self.assertEqual(_scene(), before)
-        pairs = List([t.tx, u.tx])
-        by_list = pairs + [1, 2]
+        pairs             = List([t.tx, u.tx])
+        by_list           = pairs + [1, 2]
         reflected_by_list = [3, 4] - pairs
-        before = _scene()
+        before            = _scene()
         for label, operand in (
             ("generator", (i for i in (1, 2))),
             ("map", map(int, "12")),
@@ -356,7 +356,7 @@ class TestOperandShapes(_SceneCase):
 
     def test_one_memo_entry_for_an_iterator_and_its_list(self):
         t, u = self.t, self.u
-        size = len(F.sum._cache)
+        size  = len(F.sum._cache)
         first = F.sum(x.tx for x in (t, u))
         self.assertIs(F.sum(x.tx for x in (t, u)), first)
         self.assertIs(F.sum([t.tx, u.tx]), first)
@@ -397,8 +397,8 @@ class TestOperandShapes(_SceneCase):
     def test_sets_frozensets_and_dicts_are_refused_before_any_node(self):
         test = self.t.tx > 0  # a condition's test, built before the scopes
         scopes = {
-            "top": lambda: _Nothing(),
-            "container": lambda: container("box"),
+            "top":         lambda: _Nothing(),
+            "container":   lambda: container("box"),
             "force_nodes": force_nodes,
         }
         for scope_name, scope in scopes.items():
@@ -460,7 +460,7 @@ class TestOperandShapes(_SceneCase):
         held = Node("gone").tx
         cmds.file(new=True, force=True)
         cmds.createNode("transform", name="t")
-        t = Node("t")
+        t      = Node("t")
         before = _scene()
         for label, call in (
             ("function", lambda: F.sum(x for x in (held, t.tx))),
@@ -519,7 +519,7 @@ class _TypedAttrMemo:
 
     def __init__(self, case, name):
         self.calls = 0
-        count = len(memoize_module._ALL_MEMOIZED)
+        count      = len(memoize_module._ALL_MEMOIZED)
 
         @memoize
         def typed_tx(i):
@@ -527,7 +527,7 @@ class _TypedAttrMemo:
             return Node(name).find_attr("tx")
 
         self.function = typed_tx
-        added = memoize_module._ALL_MEMOIZED[count:]
+        added         = memoize_module._ALL_MEMOIZED[count:]
         case.addCleanup(
             lambda: [memoize_module._ALL_MEMOIZED.remove(w) for w in added
                      if w in memoize_module._ALL_MEMOIZED]
@@ -574,7 +574,7 @@ class TestMemoHandleOfTypedAttr(MayaTestCase):
 
     def test_a_delete_recomputes(self):
         cmds.createNode("transform", name="a")
-        memo = _TypedAttrMemo(self, "a")
+        memo  = _TypedAttrMemo(self, "a")
         first = memo()
         self.assertIs(memo(), first)
         self.assertEqual(memo.calls, 1)
@@ -595,7 +595,7 @@ class TestMemoHandleOfTypedAttr(MayaTestCase):
 
     def test_a_rename_keeps_the_entry(self):
         cmds.createNode("transform", name="a")
-        memo = _TypedAttrMemo(self, "a")
+        memo  = _TypedAttrMemo(self, "a")
         first = memo()
         cmds.rename("a", "renamed")
         self.assertIs(memo(), first)
@@ -606,7 +606,7 @@ class TestMemoHandleOfTypedAttr(MayaTestCase):
         cmds.undoInfo(state=True, infinity=True)
         try:
             cmds.createNode("transform", name="a")
-            memo = _TypedAttrMemo(self, "a")
+            memo  = _TypedAttrMemo(self, "a")
             first = memo()
             cmds.delete("a")
             cmds.undo()
@@ -630,12 +630,12 @@ class TestMemoHandleOfTypedAttr(MayaTestCase):
 
     def test_a_new_scene_and_a_file_open(self):
         folder = tempfile.mkdtemp(prefix="rig_r4a_memo_")
-        path = os.path.join(folder, "typed_attr.ma").replace("\\", "/")
+        path   = os.path.join(folder, "typed_attr.ma").replace("\\", "/")
         try:
             cmds.createNode("transform", name="a")
             cmds.file(rename=path)
             cmds.file(save=True, type="mayaAscii", force=True)
-            memo = _TypedAttrMemo(self, "a")
+            memo  = _TypedAttrMemo(self, "a")
             first = memo()
             cmds.file(new=True, force=True)
             self.assertFalse(memo.holds(first))
@@ -652,7 +652,7 @@ class TestMemoHandleOfTypedAttr(MayaTestCase):
 
     def test_a_reference_unload_prunes_the_entry(self):
         folder = tempfile.mkdtemp(prefix="rig_r4a_unload_")
-        path = os.path.join(folder, "typed_ref.ma").replace("\\", "/")
+        path   = os.path.join(folder, "typed_ref.ma").replace("\\", "/")
         try:
             cmds.file(new=True, force=True)
             cmds.createNode("transform", name="refT")
@@ -660,7 +660,7 @@ class TestMemoHandleOfTypedAttr(MayaTestCase):
             cmds.file(save=True, type="mayaAscii", force=True)
             cmds.file(new=True, force=True)
             cmds.file(path, reference=True, namespace="ref")
-            memo = _TypedAttrMemo(self, "ref:refT")
+            memo  = _TypedAttrMemo(self, "ref:refT")
             first = memo()
             self.assertTrue(memo.holds(first))
             cmds.file(unloadReference="refRN")
@@ -802,9 +802,9 @@ class TestSamePlugFold(_SceneCase):
         surface = Node("planeShape")
         element = surface.cv[1, 2]
         index   = element.__dict__["_mplug"].logicalIndex()
-        self._assert_folds(element, surface.controlPoints[index])
+        self._assert_folds(element,          surface.controlPoints[index])
         self._assert_folds(surface.cv[1, 2], surface.cv[1, 2])
-        self._assert_folds(surface.cv, surface.cv)
+        self._assert_folds(surface.cv,       surface.cv)
         lattice = cmds.lattice(cmds.polyCube(name="box")[0], divisions=(2, 3, 2))[1]
         shape   = Node(cmds.listRelatives(lattice, shapes=True)[0])
         element = shape.pt[1, 2, 0]
@@ -821,15 +821,15 @@ class TestSamePlugFold(_SceneCase):
             n = Node.create("transform", name="holder")
             n << Float("weight", dv=0.5)
             published = container.publish_input(n.weight, "weight")
-            m = Node.create("multiplyDivide", name="mul")
+            m         = Node.create("multiplyDivide", name="mul")
             m.input1X << n.weight
             result = container.publish_output(m.outputX, "result")
         for label, pair in {
-            "the input and the container's": (published, box.weight),
-            "the container's through two nodes": (box.weight, Node("outer").weight),
+            "the input and the container's":        (published, box.weight),
+            "the container's through two nodes":    (box.weight, Node("outer").weight),
             "a name-built plug of the container's": (Plug("outer.weight"), n.weight),
-            "the output and its source": (result, Node("mul").outputX),
-            "the output and the container's": (Node("outer").result, box.result),
+            "the output and its source":            (result, Node("mul").outputX),
+            "the output and the container's":       (Node("outer").result, box.result),
         }.items():
             with self.subTest(label):
                 self._assert_folds(*pair)
@@ -842,13 +842,13 @@ class TestSamePlugFold(_SceneCase):
     def test_different_plugs_build_the_node(self):
         t, u = self.t, self.u
         for label, (p, q) in {
-            "two nodes": (t.tx, u.tx),
-            "two attrs": (t.tx, t.ty),
+            "two nodes":    (t.tx, u.tx),
+            "two attrs":    (t.tx, t.ty),
             "a typed attr": (t.tz, Node("u").find_attr("tz")),
         }.items():
             with self.subTest(label):
                 before = _scene()
-                eq = p == q
+                eq     = p == q
                 self.assertIsInstance(eq, Plug)
                 self.assertIs(bool(eq), False)
                 ne = p != q
@@ -864,7 +864,7 @@ class TestSamePlugFold(_SceneCase):
 
     def test_force_nodes_and_constant_folding_off_build_the_node(self):
         for label, scope in {
-            "force_nodes": force_nodes,
+            "force_nodes":            force_nodes,
             "constant_folding=False": _FoldingOff,
         }.items():
             with self.subTest(label):
@@ -874,8 +874,8 @@ class TestSamePlugFold(_SceneCase):
                 self.assertIs(t.tx == t.tx, True)  # folded: nothing memoized
                 before = _scene()
                 with scope():
-                    eq = t.tx == t.tx
-                    ne = t.tx != t.tx
+                    eq    = t.tx == t.tx
+                    ne    = t.tx != t.tx
                     typed = Node("t").find_attr("tx") == t.tx  # reflected: Plug.__eq__
                 self.assertIsInstance(eq, Plug)
                 self.assertIs(bool(eq), True)
@@ -896,7 +896,7 @@ class TestSamePlugFold(_SceneCase):
 
     def test_dict_set_and_list_lookups_build_nothing(self):
         # round-3 F10: a lookup through a second Plug object of one plug
-        t = self.t
+        t      = self.t
         before = _scene()
         self.assertEqual({t.tx: 1}[t.tx], 1)
         self.assertIs(t.tx in {t.tx, t.ty}, True)
@@ -1073,7 +1073,7 @@ class TestListName(_SceneCase):
         name, string, docstring or comment (the .md docs are the docs step's)."""
         import rig
 
-        root = os.path.dirname(os.path.abspath(rig.__file__))
+        root  = os.path.dirname(os.path.abspath(rig.__file__))
         found = []
         for folder, subfolders, files in os.walk(root):
             subfolders[:] = [d for d in subfolders if d not in ("_tests", "__pycache__")]
@@ -1160,8 +1160,8 @@ class TestListStrProbe(_SceneCase):
         """`probe` finds `element` in a List of `others` + [element], by
         every method, and builds nothing."""
         before = _scene()
-        items = List(list(others) + [element])
-        at = len(items) - 1
+        items  = List(list(others) + [element])
+        at     = len(items) - 1
         self.assertIs(probe in items, True)
         self.assertIs(probe not in items, False)
         self.assertEqual(items.index(probe), at)
@@ -1272,7 +1272,7 @@ class TestListStrProbe(_SceneCase):
         for parent in ("P1", "P2"):
             cmds.createNode("transform", name=parent)
             cmds.createNode("transform", name="X", parent=parent)
-        a = Node("a")
+        a     = Node("a")
         items = List([a.tx, self.t.tx, Node("|P1|X").tx])
         cmds.select("a")
         for label, probe in (
@@ -1294,7 +1294,7 @@ class TestListStrProbe(_SceneCase):
 
     def test_node_elements_match_what_names_them_and_others_keep_their_rule(self):
         cmds.createNode("transform", name="a")
-        nodes = List([Node("a"), self.t])
+        nodes  = List([Node("a"), self.t])
         before = _scene()
         self.assertIn("a", nodes)
         self.assertEqual(nodes.index("t"), 1)
@@ -1359,10 +1359,10 @@ class TestListStrProbe(_SceneCase):
         try:
             cmds.createNode("transform", name="gone")
             items = List([Node("gone").tx])
-            live = List([self.t.tx])
+            live  = List([self.t.tx])
             cmds.delete("gone")
             before = _scene()
-            used = r"^List element \[0\] Plug\(\"gone.translateX\", deleted\) belongs to a node that was deleted: this List can no longer be used; build a new List$"
+            used   = r"^List element \[0\] Plug\(\"gone.translateX\", deleted\) belongs to a node that was deleted: this List can no longer be used; build a new List$"
             for label, call in (
                 ("in", lambda: "gone.tx" in items),
                 ("index", lambda: items.index("t.tx")),
@@ -1400,7 +1400,7 @@ class TestListStrProbe(_SceneCase):
     def test_a_freed_element(self):
         # E2: a new scene or a file open frees the node of the held element
         folder = tempfile.mkdtemp(prefix="rig_r4a_list_")
-        path = os.path.join(folder, "held.ma").replace("\\", "/")
+        path   = os.path.join(folder, "held.ma").replace("\\", "/")
         try:
             cmds.file(rename=path)
             cmds.file(save=True, type="mayaAscii", force=True)
@@ -1455,8 +1455,8 @@ class TestOwnerBoundSpecApply(MayaTestCase):
     def _assert_owned(self, plug, node, name):
         """`plug` is a Plug of `node`'s attr `name`, owned by the node object, in
         the state the node's own attribute access (``node.<name>``) builds."""
-        self.assertIs(type(plug), Plug)
-        self.assertIs(plug.get_node(), node)
+        self.assertIs(type(plug),          Plug)
+        self.assertIs(plug.get_node(),     node)
         self.assertIs(vars(plug)["_node"], node)
         # re-pinned (round 5 NW6, F17): an owned plug holds its owner's handle
         # (it took none of its own)
@@ -1567,7 +1567,7 @@ class TestOwnerBoundSpecApply(MayaTestCase):
         self.assertEqual(str.__str__(added), "held.pk2")
         # an attr of the shape read through its transform: the shape's
         shape_attr = node.localPositionX
-        on_shape = shape_attr << Float("lk")
+        on_shape   = shape_attr << Float("lk")
         self.assertIs(on_shape.get_node(), shape_attr.get_node())
         self.assertEqual(str(on_shape), "heldShape.lk")
         # a typed Attribute target (spec.apply): its owner too
@@ -1633,11 +1633,11 @@ class TestOwnerBoundSpecApply(MayaTestCase):
         cmds.createNode("transform", name="X", parent="A")
         cmds.createNode("transform", name="B")
         cmds.createNode("transform", name="X", parent="B")
-        ax = Node("|A|X")
+        ax   = Node("|A|X")
         plug = ax << Float("k")
         self.assertIs(plug.get_node(), ax)
-        self.assertEqual(str.__str__(plug), "A|X.k")
-        self.assertEqual(str(plug), "A|X.k")
+        self.assertEqual(str.__str__(plug),  "A|X.k")
+        self.assertEqual(str(plug),          "A|X.k")
         self.assertEqual(cmds.getAttr(plug), 0.0)
         plug << 3.0
         self.assertEqual(cmds.getAttr("|A|X.k"), 3.0)
@@ -1748,7 +1748,7 @@ class TestOwnerBoundSpecApply(MayaTestCase):
     def test_a_freed_node(self):
         # E2: a new scene, a file open that reuses the names, a reference unload
         folder = tempfile.mkdtemp(prefix="rig_r4a_spec_")
-        path = os.path.join(folder, "held.ma").replace("\\", "/")
+        path   = os.path.join(folder, "held.ma").replace("\\", "/")
         try:
             _owned_spec_scene()
             cmds.file(rename=path)
@@ -1805,7 +1805,7 @@ class TestOwnerBoundSpecApply(MayaTestCase):
             lambda: [memoize_module._ALL_MEMOIZED.remove(w) for w in added
                      if w in memoize_module._ALL_MEMOIZED]
         )
-        first = spec_plug(0)
+        first   = spec_plug(0)
         handles = []
         memoize_module._collect_handles(first, handles)
         self.assertEqual(len(handles), 1)
@@ -1927,7 +1927,7 @@ class TestNodeOnly(_SceneCase):
         name, string, docstring or comment (the .md docs are the docs step's)."""
         import rig
 
-        root = os.path.dirname(os.path.abspath(rig.__file__))
+        root  = os.path.dirname(os.path.abspath(rig.__file__))
         found = []
         for folder, subfolders, files in os.walk(root):
             subfolders[:] = [d for d in subfolders if d not in ("_tests", "__pycache__")]
@@ -1953,12 +1953,12 @@ class TestNodeOnly(_SceneCase):
         cmds.createNode("locator", name="S", parent="T1")
         cmds.parent("|T1|S", "|T2", shape=True, addObject=True)
         cmds.namespace(add="ns")
-        cmds.createNode("transform", name="ns:n")
-        cmds.createNode("joint", name="jnt")
+        cmds.createNode("transform",      name="ns:n")
+        cmds.createNode("joint",          name="jnt")
         cmds.createNode("multiplyDivide", name="md")
-        node  = self.t
-        uuid  = cmds.ls("t", uuid=True)[0]
-        sel   = OpenMaya.MSelectionList()
+        node = self.t
+        uuid = cmds.ls("t", uuid=True)[0]
+        sel  = OpenMaya.MSelectionList()
         sel.add("t")
         sel.add("|T2|S")
         mobj  = sel.getDependNode(0)
@@ -2109,12 +2109,12 @@ class TestNodeOnly(_SceneCase):
     def test_node_create_joins_a_scope_with_the_d13_opt_outs(self):
         with container("box") as box:
             with container("inner"):
-                t = Node.create("transform", name="t")
-                j = Node.create("joint", name="j")
-                m = Node.create("multiplyDivide", name="m")
-                s = Node.create("objectSet", name="S")
-                layer = Node.create("displayLayer", name="L")
-                kept = Node.create("objectSet", name="K", container=True)
+                t     = Node.create("transform",      name="t")
+                j     = Node.create("joint",          name="j")
+                m     = Node.create("multiplyDivide", name="m")
+                s     = Node.create("objectSet",      name="S")
+                layer = Node.create("displayLayer",   name="L")
+                kept  = Node.create("objectSet", name="K", container=True)
                 loose = Node.create("transform", name="loose", container=False)
         self.assertEqual([str(x) for x in (t, j, m, s, layer, kept, loose)],
                          ["inner_t", "inner_j", "inner_m", "S", "L", "K", "inner_loose"])

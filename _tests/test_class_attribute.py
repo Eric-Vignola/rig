@@ -126,7 +126,7 @@ class TestAttributeClass(MayaTestCase):
         self.assertEqual(attr.get_node(), self.node)
 
         self.assertEqual(attr.get_alias(), attr.get_name())
-        alias      = f"{typ}_alias"
+        alias = f"{typ}_alias"
         attr.set_alias(f"{typ}_alias")
         self.assertEqual(attr.get_alias(), f"{typ}_alias")
         self.assertEqual(self.node.find_alias(alias), attr)

@@ -261,8 +261,8 @@ class TestTheClashesTheBanFixes(MayaTestCase):
         self.assertEqual(str(info.is_locked), "t.is_locked")
         self.assertFalse(info.is_locked())  # the method, with brackets
         # ``=`` reaches the child: before the ban, info.alias = ... ran the alias setter
-        info.alias = 4.0
-        info.node = 5.0
+        info.alias     = 4.0
+        info.node      = 5.0
         info.is_locked = 6.0
         self.assertEqual(
             [cmds.getAttr(f"t.{c}") for c in ("alias", "node", "is_locked")], [4.0, 5.0, 6.0]
@@ -314,7 +314,7 @@ class TestTheResidues(MayaTestCase):
 
     def test_node_of_a_cast_that_gives_an_attribute(self):
         # Node()'s defensive path: an input the cast resolves to an attribute
-        t = Node(cmds.createNode("transform", name="t"))
+        t       = Node(cmds.createNode("transform", name="t"))
         mobject = t.get_mobject()
         with mock.patch.object(_base, "_cast", return_value=t.tx):
             self.assertIs(Node(mobject), t)

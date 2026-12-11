@@ -347,9 +347,9 @@ class BlendShape(Deformer):
         if not type(self)._raw_get_fn_set(self).findAlias(target_name).isNull():
             raise RuntimeError(f"Target {_name_of(self)}.{target_name} already exists.")
 
-        weight_attr            = self.find_attr("weight")
-        index                  = weight_attr.get_next_available_index()
-        weight_attr            = weight_attr[index]
+        weight_attr = self.find_attr("weight")
+        index       = weight_attr.get_next_available_index()
+        weight_attr = weight_attr[index]
         type(weight_attr).set_alias(weight_attr, target_name)
         type(weight_attr).set_keyable(weight_attr, True)
         weight_attr.set(0)
@@ -456,7 +456,7 @@ class BlendShape(Deformer):
             if not original_mesh_data:
                 original_mesh_data = self.get_original_geometries()
                 if original_mesh_data:
-                    original = original_mesh_data[0]
+                    original           = original_mesh_data[0]
                     original_mesh_data = type(original).serialize(original, **kwargs)
 
             if original_mesh_data:

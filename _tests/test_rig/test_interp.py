@@ -46,7 +46,7 @@ class TestInterpIsNumpys(_Case):
         )
         for args, kwargs in cases:
             with self.subTest(args=args, kwargs=kwargs):
-                got = interp(*args, **kwargs)
+                got  = interp(*args, **kwargs)
                 want = np.interp(*args, **kwargs)
                 np.testing.assert_array_equal(np.asarray(got), want)
                 self.assertIsInstance(got, list if isinstance(args[0], list) else float)
@@ -68,7 +68,7 @@ class TestInterpIsNumpys(_Case):
         self.sweep(drv, out, lambda x: np.interp(x, self.XP, self.FP, left=-5.0, right=8.0))
 
     def test_xp_and_fp_plugs(self):
-        drv = self.driver()
+        drv    = self.driver()
         points = []
         for k, (x, f) in enumerate(zip(self.XP, self.FP)):
             p = Node.create("transform", name=f"p{k}")
@@ -88,7 +88,7 @@ class TestInterpIsNumpys(_Case):
 
     def test_a_list_of_x_gives_one_value_each(self):
         drivers = [self.driver(f"d{k}") for k in range(4)]
-        out = interp(List([d.tx for d in drivers]), self.XP, self.FP)
+        out     = interp(List([d.tx for d in drivers]), self.XP, self.FP)
         self.assertIsInstance(out, List)
         xs = [0.0, 1.5, 2.5, 3.5]
         for d, x in zip(drivers, xs):

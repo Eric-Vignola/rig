@@ -172,8 +172,8 @@ def _record(call):
         "multis":      _multis(),
         "selection":   cmds.ls(selection=True, long=True),
     }
-    steps  = 0
-    quiet  = cmds.scriptEditorInfo(query=True, suppressInfo=True)
+    steps = 0
+    quiet = cmds.scriptEditorInfo(query=True, suppressInfo=True)
     cmds.scriptEditorInfo(suppressInfo=True)  # no "Undo: " line per step
     try:
         while not cmds.undoInfo(query=True, undoQueueEmpty=True) and steps < 1000:
@@ -194,7 +194,7 @@ def _sources():
     md2 = Node(cmds.createNode("multiplyDivide", name="srcmd2"))
     t   = Node(cmds.spaceLocator(name="srcloc")[0])
     t2  = Node(cmds.spaceLocator(name="srcloc2")[0])
-    md.input1X << 2.0
+    md.input1X  << 2.0
     md2.input1Y << 3.0
     return md, md2, t, t2
 
@@ -257,7 +257,7 @@ def _tokens(kind):
         second = Node(f"|srcinst|{shape.split('|')[-1]}")
         return [second.worldMatrix[1], second.worldMatrix, md.outputX], anchors
     if kind == "component":
-        cube = cmds.polyCube(name="srccube", constructionHistory=False)[0]
+        cube  = cmds.polyCube(name="srccube", constructionHistory=False)[0]
         shape = Node(cmds.listRelatives(cube, shapes=True)[0])
         return [shape.vtx[3], md.outputX], anchors
     if kind == "namespaced":
@@ -343,9 +343,9 @@ class TestFillsOneElement(UndoWalk, MayaTestCase):
     TEST_START_NEW_SCENE = True
 
     def test_numbers_and_attributes_that_are_no_multi(self):
-        md  = Node(cmds.createNode("multiplyDivide"))
-        pma = Node(cmds.createNode("plusMinusAverage"))
-        t   = Node(cmds.createNode("transform"))
+        md   = Node(cmds.createNode("multiplyDivide"))
+        pma  = Node(cmds.createNode("plusMinusAverage"))
+        t    = Node(cmds.createNode("transform"))
         cube = Node(cmds.listRelatives(cmds.polyCube(constructionHistory=False)[0], shapes=True)[0])
         yes = [1, 2.5, 0.0, True, np.float64(2.0), np.int32(3), md.outputX, md.output,
                md.find_attr("input1X"), t.worldMatrix[0], pma.input1D[0], pma.input3D[2],
@@ -541,7 +541,7 @@ class TestAHookOfItsOwn(UndoWalk, MayaTestCase):
         self.assertTrue(_keeps_query(Choice))
         new, new_calls, new_nexts = self._run(old=False)
         old, old_calls, old_nexts = self._run(old=True)
-        self.assertEqual(new, old)
+        self.assertEqual(new,       old)
         self.assertEqual(new_calls, old_calls)
         self.assertEqual(new_nexts, ["choice1.input"] * 2)
         self.assertEqual(new_nexts, old_nexts)
