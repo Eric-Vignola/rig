@@ -65,7 +65,7 @@ def _build_scene():
     cmds.createNode("transform", name="solo")
     cmds.namespace(add="char")
     cmds.createNode("transform", name="char:x")
-    cmds.createNode("joint", name="char:root")
+    cmds.createNode("joint",     name="char:root")
     cmds.createNode("transform", name="char:only")
     cmds.polyCube(name="box", ch=False)
     cmds.instance("box", name="box_inst")
@@ -160,7 +160,7 @@ class TestErrorFamily(MayaTestCase):
 
     def test_a_long_candidate_list_is_cut(self):
         paths = [f"|g{i}|a" for i in range(12)]
-        text = str(AmbiguousNodeError("a", paths))
+        text  = str(AmbiguousNodeError("a", paths))
         self.assertIn("it names 12 nodes: |g0|a, ", text)
         self.assertIn("|g9|a, ...; use a path", text)
         self.assertNotIn("|g10|a", text)
@@ -311,8 +311,8 @@ class TestErrorFamily(MayaTestCase):
         discards never reads a hint."""
         _build_scene()
         with mock.patch.object(NodeNotFoundError, "_hints") as hints:
-            self.assertEqual(Node.wrap("some text"), "some text")
-            self.assertEqual(Node.wrap("spnie_01"), "spnie_01")
+            self.assertEqual(Node.wrap("some text"),        "some text")
+            self.assertEqual(Node.wrap("spnie_01"),         "spnie_01")
             self.assertEqual(Node.wrap(["x", "nosuch"])[1], "nosuch")
         hints.assert_not_called()
 
@@ -685,8 +685,8 @@ class TestFindNodeSharesTheRule(MayaTestCase):
     def test_find_node(self):
         """Historical id (round 4b NC1): pinned members._find_node; it now pins
         the lookup rule ``_lookup`` it wrapped (a miss raises)."""
-        self.assertEqual(_lookup("cube"), "|cube")
-        self.assertEqual(_lookup("x"), "x")
+        self.assertEqual(_lookup("cube"),   "|cube")
+        self.assertEqual(_lookup("x"),      "x")
         self.assertEqual(_lookup("char:x"), "char:x")
         for name in ("nosuch", "only"):
             with self.assertRaises(NodeNotFoundError):

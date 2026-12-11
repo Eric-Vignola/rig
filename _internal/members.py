@@ -108,7 +108,7 @@ _KIND_SYNONYMS = {"map": "uv", "pnts": "vtx"}
 
 # The point kind of each geometry type (what a bare ``controlPoints`` handle
 # means) and the token prefix a kind renders with (``uv`` selects ``map[i]``).
-_POINT_KIND   = {
+_POINT_KIND = {
     "mesh":         "vtx",
     "nurbsCurve":   "cv",
     "nurbsSurface": "cv",
@@ -471,7 +471,7 @@ class Components:
                 )
             return self._select(np.array([index]))
         if isinstance(key, slice):
-            count             = self.get_count()
+            count = self.get_count()
             start, stop, step = key.indices(count)
             if self._indices is None and (start, stop, step) == (0, count, 1):
                 return self
@@ -943,7 +943,7 @@ def _NeverHolds(message: str) -> TypeError:
     query answers by contents instead: ``in`` is False, ``.of`` / ``>>
     Kind()`` list nothing (the user's rule for tags, for every kind). A plain
     TypeError to the user: the mark is an attribute, not a class."""
-    error = TypeError(message)
+    error                 = TypeError(message)
     error._rig_never_held = True
     return error
 
@@ -1074,7 +1074,7 @@ class _MemberSpec(_Declared, metaclass=_SpecMeta):
     _WANT_SHAPES: bool = False
     _EXCLUSIVE:   bool = False
     # whether ``lhs >> Spec('x')`` answers ids (a layer holds whole objects)
-    _HAS_IDS:     bool = True
+    _HAS_IDS: bool = True
 
     def __init__(self, name: Any = None, **kw: Any) -> None:
         if name is not None:

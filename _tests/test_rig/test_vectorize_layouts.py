@@ -119,9 +119,9 @@ class TestRowsOfWeights(unittest.TestCase):
                 self.assertEqual([float(v) for v in f(2, given)], [0.5, 1.0, 1.5])
                 self.assertEqual([float(v) for v in f(2, w=given)], [0.5, 1.0, 1.5])
         self.assertEqual([float(v) for v in f(2, range(3))], [0.0, 2.0, 4.0])
-        self.assertEqual(f(2, 0.5), 1.0)                         # a number: one call, as before
+        self.assertEqual(f(2, 0.5), 1.0)            # a number: one call, as before
         self.assertEqual(f(2, np.float64(0.5)), 1.0)
-        self.assertEqual(f(2, np.array(0.5)), 1.0)               # a 0-d array is one value
+        self.assertEqual(f(2, np.array(0.5)), 1.0)  # a 0-d array is one value
 
     def test_a_setting_is_never_rows(self):
         seen = []
@@ -142,11 +142,11 @@ class _Poles(MayaTestCase):
         super().setUp()
         self.a = Node.create("transform", name="a")
         self.b = Node.create("transform", name="b")
-        cmds.setAttr("a.t", 2, 0, 0)
-        cmds.setAttr("a.r", 0, 30, 0)
-        cmds.setAttr("b.t", 10, 4, 0)
-        cmds.setAttr("b.r", 0, 120, 0)
-        cmds.setAttr("b.s", 2, 2, 2)
+        cmds.setAttr("a.t", 2,  0,   0)
+        cmds.setAttr("a.r", 0,  30,  0)
+        cmds.setAttr("b.t", 10, 4,   0)
+        cmds.setAttr("b.r", 0,  120, 0)
+        cmds.setAttr("b.s", 2,  2,   2)
         self.p = Node.create("transform", name="p")
         self.q = Node.create("transform", name="q")
         self.p.t << [10, 0, 0]
@@ -165,10 +165,10 @@ class TestClassify(_Poles):
 
     def setUp(self):
         super().setUp()
-        self.vector = _bound("(3),(3),()->(3)", lambda input1, input2, weight=0.5: None)
-        self.lerp = _bound("(n?),(n?),()->(n?)", lambda input1, input2, weight=0.5: None)
+        self.vector = _bound("(3),(3),()->(3)",       lambda input1, input2, weight=0.5: None)
+        self.lerp   = _bound("(n?),(n?),()->(n?)",    lambda input1, input2, weight=0.5: None)
         self.matrix = _bound("(4,4),(4,4),()->(4,4)", lambda input1, input2, weight=0.5: None)
-        self.clamp = _bound("(),(),()->()", lambda token, low=0, high=1: None)
+        self.clamp  = _bound("(),(),()->()",          lambda token,  low=0,  high=1: None)
 
     def rows(self, bound, *args, **kwargs):
         plan = bound.classify(args, kwargs)
@@ -177,17 +177,17 @@ class TestClassify(_Poles):
     def test_one_value_or_rows_by_what_a_list_holds(self):
         a, b, p, q = self.a, self.b, self.p, self.q
         v = self.vector
-        self.assertIsNone(self.rows(v, a.t, b.t, 0.5))                         # nothing to read
-        self.assertIsNone(self.rows(v, [1, 0, 0], b.t, 0.5))                   # three numbers: a vector
+        self.assertIsNone(self.rows(v, a.t, b.t, 0.5))                                 # nothing to read
+        self.assertIsNone(self.rows(v, [1, 0, 0], b.t, 0.5))                           # three numbers: a vector
         self.assertIsNone(self.rows(v, np.array([1.0, 0, 0]), (0, 1, 0), 0.5))
-        self.assertIsNone(self.rows(v, [a.tx, a.ty, a.tz], b.t, 0.5))          # three scalar plugs
-        self.assertEqual(self.rows(v, [a.t, b.t], p.t, 0.5), (2, ["0"]))      # a list of vectors: rows
+        self.assertIsNone(self.rows(v, [a.tx, a.ty, a.tz], b.t, 0.5))                  # three scalar plugs
+        self.assertEqual(self.rows(v, [a.t, b.t], p.t, 0.5), (2, ["0"]))               # a list of vectors: rows
         self.assertEqual(self.rows(v, [[1, 0, 0], [0, 1, 0]], p.t, 0.5), (2, ["0"]))
         self.assertEqual(self.rows(v, np.array([[1, 0, 0], [0, 1, 0], [0, 0, 1]]), p.t, 0.5), (3, ["0"]))
         self.assertEqual(self.rows(v, [a.t], [p.t, q.t], [0.25, 0.75]), (2, ["0", "1", "2"]))
-        self.assertEqual(self.rows(v, a.t, b.t, W), (3, ["2"]))               # the weight's core is ()
+        self.assertEqual(self.rows(v, a.t, b.t, W), (3, ["2"]))                        # the weight's core is ()
         self.assertEqual(self.rows(v, a.t, b.t, weight=W), (3, ["weight"]))
-        self.assertEqual(self.rows(v, List([a.t, b.t]), [0, 0, 10], 0.5), (2, ["0"]))   # one target, 2 rows
+        self.assertEqual(self.rows(v, List([a.t, b.t]), [0, 0, 10], 0.5), (2, ["0"]))  # one target, 2 rows
 
     def test_rows_must_broadcast(self):
         a, b, p, q = self.a, self.b, self.p, self.q
@@ -218,17 +218,17 @@ class TestClassify(_Poles):
             self.rows(self.vector, a.tx, b.t, 0.5)
         with self.assertRaisesRegex(TypeError, r"input1 takes a matrix \(4,4\).*got a 3-channel plug"):
             self.rows(self.matrix, a.t, b.wm, 0.5)
-        self.assertIsNone(self.rows(self.vector, a.t, b.t, a.tx))         # a () takes any one value
-        self.assertIsNone(self.rows(self.lerp, a.tx, b.t, 0.5))           # a scalar meets n
+        self.assertIsNone(self.rows(self.vector, a.t, b.t, a.tx))  # a () takes any one value
+        self.assertIsNone(self.rows(self.lerp, a.tx, b.t, 0.5))    # a scalar meets n
 
     def test_a_flat_list_lines_up_with_rows_of_scalars(self):
         # in a (n?), a flat list of scalars is one vector, unless as many rows of scalars sit next to it:
         # then row by row (rail_spine's condition(test, weights.get(), weights))
         a, b, p, q = self.a, self.b, self.p, self.q
         self.assertEqual(self.rows(self.lerp, List([a.tx, b.tx, p.tx]), [0, 0, 10], 0.5), (3, ["0", "1"]))
-        self.assertEqual(self.rows(self.lerp, List([a.t, b.t]), [0, 0, 10], 0.5), (2, ["0"]))     # a vector
-        self.assertEqual(self.rows(self.lerp, List([a.tx, b.tx]), [0, 0, 10], 0.5), (2, ["0"]))   # 2 rows, 3 values
-        self.assertIsNone(self.rows(self.lerp, [a.tx, a.ty, a.tz], b.t, 0.5))                    # no rows: a vector
+        self.assertEqual(self.rows(self.lerp, List([a.t, b.t]), [0, 0, 10], 0.5),         (2, ["0"]))  # a vector
+        self.assertEqual(self.rows(self.lerp, List([a.tx, b.tx]), [0, 0, 10], 0.5),       (2, ["0"]))  # 2 rows, 3 values
+        self.assertIsNone(self.rows(self.lerp, [a.tx, a.ty, a.tz], b.t, 0.5))                          # no rows: a vector
         condition = _bound("(),(n?),(n?)->(n?)", lambda test, if_true, if_false: None)
         self.assertEqual(self.rows(condition, a.tx, [0.0, 0.5, 1.0], List([a.tx, b.tx, p.tx])), (3, ["1", "2"]))
 
@@ -251,25 +251,25 @@ class TestClassify(_Poles):
 
     def test_matrices(self):
         a, b = self.a, self.b
-        m = self.matrix
+        m    = self.matrix
         flat = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
         for one in (np.eye(4), np.eye(4).tolist(), flat, np.eye(3).tolist(), np.eye(4).ravel()):
             with self.subTest(one=type(one).__name__):
                 self.assertIsNone(self.rows(m, a.wm, one, 0.5))
-        self.assertEqual(self.rows(m, [a.wm, b.wm], np.eye(4), 0.5), (2, ["0"]))
+        self.assertEqual(self.rows(m, [a.wm, b.wm], np.eye(4), 0.5),   (2, ["0"]))
         self.assertEqual(self.rows(m, np.zeros((3, 4, 4)), b.wm, 0.5), (3, ["0"]))
-        self.assertEqual(self.rows(m, [flat, flat], b.wm, 0.5), (2, ["0"]))
+        self.assertEqual(self.rows(m, [flat, flat], b.wm, 0.5),        (2, ["0"]))
         with self.assertRaisesRegex(TypeError, r"input2 takes a matrix \(4,4\).*got a 3-channel plug"):
             self.rows(m, [a.wm, b.wm], a.t, 0.5)
 
     def test_channels_in_a_per_channel_function(self):
         a, b, p, q = self.a, self.b, self.p, self.q
         c = self.clamp
-        self.assertIsNone(self.rows(c, a.t, [0, 0, 0], [1, 1, 3]))              # lines up with a.t's channels
+        self.assertIsNone(self.rows(c, a.t, [0, 0, 0], [1, 1, 3]))            # lines up with a.t's channels
         self.assertEqual(self.rows(c, [a.tx, b.tx, p.tx, q.tx, a.ty], 0, 1), (5, ["0"]))
-        self.assertEqual(self.rows(c, [a.tx, a.ty, a.tz], 0, 1), (3, ["0"]))   # rows: nothing to line up with
-        self.assertEqual(self.rows(c, [a.t, b.t], 0, 1), (2, ["0"]))           # 2 rows of vectors
-        self.assertEqual(self.rows(c, [a.t, b.t], [0, 0, 0], 1), (2, ["0"]))   # low: per channel, every row
+        self.assertEqual(self.rows(c, [a.tx, a.ty, a.tz], 0, 1), (3, ["0"]))  # rows: nothing to line up with
+        self.assertEqual(self.rows(c, [a.t, b.t], 0, 1), (2, ["0"]))          # 2 rows of vectors
+        self.assertEqual(self.rows(c, [a.t, b.t], [0, 0, 0], 1), (2, ["0"]))  # low: per channel, every row
         self.assertEqual(self.rows(c, List([a.t, b.t, p.t]), [0, 0, 0], 1), (3, ["0"]))
         with self.assertRaisesRegex(ValueError, r"token has 2 rows and low has 3 rows"):
             self.rows(c, [a.tx, b.tx], [0, 0, 0], 1)
@@ -278,10 +278,10 @@ class TestClassify(_Poles):
         a, b, p, q = self.a, self.b, self.p, self.q
         total = _bound("[k](n?)->(n?)", lambda tokens: None)
         self.assertIsNone(self.rows(total, [a.tx, b.tx]))
-        self.assertIsNone(self.rows(total, List([a.t, b.t])))                 # a List of vectors fills [k]
-        self.assertIsNone(self.rows(total, [[a.tx, b.tx], [p.tx, q.tx]]))     # a list of two 2-vectors
-        self.assertEqual(self.rows(total, List([[a.tx, b.tx], [p.tx, q.tx]])), (2, ["0"]))   # a List: rows
-        self.assertIsNone(self.rows(total, [a.t, 1]))                          # a scalar meets a vector
+        self.assertIsNone(self.rows(total, List([a.t, b.t])))                               # a List of vectors fills [k]
+        self.assertIsNone(self.rows(total, [[a.tx, b.tx], [p.tx, q.tx]]))                   # a list of two 2-vectors
+        self.assertEqual(self.rows(total, List([[a.tx, b.tx], [p.tx, q.tx]])), (2, ["0"]))  # a List: rows
+        self.assertIsNone(self.rows(total, [a.t, 1]))                                       # a scalar meets a vector
         with self.assertRaisesRegex(TypeError, r"tokens takes a list of .*\[k\]\(n\?\)"):
             self.rows(total, [a.t, [0, 1]])                                     # 3 channels and 2
         interp = _bound("(),[k],[k]->()", lambda x, xp, fp: None)
@@ -308,7 +308,7 @@ class TestTheTable(_Poles):
         names = {"slerp": rig.vector.slerp, "p": self.p.t, "q": self.q.t, "a": self.a.t, "b": self.b.t,
                  "px": self.p.tx, "py": self.p.ty, "pz": self.p.tz}
         before = len(cmds.ls(type="angleBetween"))
-        out = eval(code, names)
+        out    = eval(code, names)
         return out, len(cmds.ls(type="angleBetween")) - before
 
     def test_one_row(self):
@@ -335,7 +335,7 @@ class TestTheTable(_Poles):
 
     def test_what_does_not_broadcast_builds_nothing(self):
         p, q, a, b = self.p.t, self.q.t, self.a.t, self.b.t
-        slerp = rig.vector.slerp
+        slerp  = rig.vector.slerp
         before = set(cmds.ls())
         for call in (lambda: slerp([p, q, a], [b, p], 0.25), lambda: slerp([p, q], a, [0.25, 0.5, 0.75]),
                      lambda: slerp([p, q], [a], [0.25, 0.5, 0.75])):
@@ -373,7 +373,7 @@ class TestTypedModules(_Poles):
     def test_channels_are_one_vector(self):
         p, q = self.p, self.q
         before = len(cmds.ls(type="angleBetween"))
-        out = rig.vector.slerp([p.tx, p.ty, p.tz], q.t, 0.5)           # before: InjectionError (a multi)
+        out    = rig.vector.slerp([p.tx, p.ty, p.tz], q.t, 0.5)           # before: InjectionError (a multi)
         self.assertEqual(len(cmds.ls(type="angleBetween")) - before, 1)
         np.testing.assert_allclose(_value(out), [7.0711, 7.0711, 0.0], atol=1e-4)
         np.testing.assert_allclose(_value(rig.vector.cross([p.tx, 0, 0], q.t)), [0, 0, 100], atol=1e-4)
@@ -414,7 +414,7 @@ class TestTypedModules(_Poles):
 
     def test_a_rotate_order_is_one_per_row(self):
         # a rotate order (a name, an int, a plug) is a () value: a list of them is rows
-        a = self.a
+        a   = self.a
         out = rig.euler.to_matrix(a.r, rotate_order=["xyz", "zyx"])
         self.assertEqual(len(out), 2)
         for row, order in zip(out, ("xyz", "zyx")):
@@ -436,7 +436,7 @@ class TestTypedModules(_Poles):
     def test_in_a_fuse_block(self):
         p, q, a = self.p, self.q, self.a
         with rig.fuse():
-            out = rig.slerp([p.t, q.t], a.t, 0.5)
+            out  = rig.slerp([p.t, q.t], a.t, 0.5)
             axes = rig.matrix.axis([a.wm, self.b.wm])
         self.assertEqual((len(out), len(axes)), (2, 2))
         np.testing.assert_allclose(_value(out[0]), _value(rig.vector.slerp(p.t, a.t, 0.5)), atol=1e-4)
@@ -464,8 +464,8 @@ class TestPerChannel(_Poles):
         self.assertEqual(missing, [])
 
     def test_clamp_reads_your_examples(self):
-        F = rig.functions
-        tx = self.scalars()
+        F   = rig.functions
+        tx  = self.scalars()
         out = F.clamp(tx, 0, 1)                      # five scalars: rows (before: no 5-channel attribute)
         self.assertIsInstance(out, List)
         np.testing.assert_allclose(_value(out), [0, 0.25, 0.5, 1, 1], atol=1e-6)
@@ -486,7 +486,7 @@ class TestPerChannel(_Poles):
             F.clamp(tx[:2], [0, 0, 0], 1)
 
     def test_comparisons_trigonometry_tween_random(self):
-        F = rig.functions
+        F  = rig.functions
         tx = self.scalars()
         np.testing.assert_allclose(_value(F.greater_than(tx[:3], 0.4)), [0, 0, 1], atol=1e-6)
         degrees = self.scalars((0, 30, 90))
@@ -501,7 +501,7 @@ class TestPerChannel(_Poles):
     def test_a_shape_is_read_from_the_attribute(self):
         # the same answer whether an element exists or not, and nothing made by reading it
         from rig._internal.layout import _plug_shape
-        a = self.a
+        a       = self.a
         indices = cmds.getAttr("a.wm", multiIndices=True)
         self.assertEqual(_plug_shape(a.wm[5]), (4, 4))
         self.assertEqual(cmds.getAttr("a.wm", multiIndices=True), indices)
@@ -510,14 +510,14 @@ class TestPerChannel(_Poles):
         self.assertEqual(_plug_shape(choice.output), (3,))               # "any" data: as math_type reads it
 
     def test_condition_reads_rows_and_still_picks_in_python(self):
-        F = rig.functions
+        F  = rig.functions
         tx = self.scalars((1, 0))
         np.testing.assert_allclose(_value(F.condition(tx, -1, 1)), [-1, 1], atol=1e-6)   # before: ValueError
         np.testing.assert_allclose(_value(F.condition(List(tx), -1, 1)), [-1, 1], atol=1e-6)
         np.testing.assert_allclose(_value(F.condition(tx[0], [0, 0, 1], [1, 0, 0])), [0, 0, 1], atol=1e-6)
         # a number picks in Python, before any layout: its branches may be anything
-        self.assertEqual(F.condition(1, ["a", "b"], ["c"]), ["a", "b"])
-        self.assertEqual(F.condition(0, [1, 2], [3]), [3])
+        self.assertEqual(F.condition(1, ["a", "b"], ["c"]),      ["a", "b"])
+        self.assertEqual(F.condition(0, [1, 2], [3]),            [3])
         self.assertEqual(F.condition(List([1, 0]), "yes", "no"), ["yes", "no"])
 
     def test_choice_rows_share_their_constants(self):
@@ -527,19 +527,19 @@ class TestPerChannel(_Poles):
         for selector in (List([self.a.ro, self.b.ro, self.p.ro, self.q.ro]), [self.a.ro, self.b.ro]):
             with self.subTest(selector=type(selector).__name__):
                 before = set(cmds.ls(type="network"))
-                out = F.choice([[1, 0, 0], [0, 1, 0], [0, 0, 1]], selector=selector)
+                out    = F.choice([[1, 0, 0], [0, 1, 0], [0, 0, 1]], selector=selector)
                 self.assertEqual(len(out), len(selector))
                 self.assertEqual(len(set(cmds.ls(type="network")) - before), 3)    # one call: 3, all rows
 
     def test_choice_takes_any_tokens(self):
-        F = rig.functions
+        F   = rig.functions
         out = F.choice([self.a.wm, self.b.wm], 1)                        # a space switch: matrices
         np.testing.assert_allclose(_value(out), _value(self.b.wm), atol=1e-4)
         self.assertEqual(len(F.choice([self.a.wm, self.b.wm], [0, 1])), 2)
         self.assertEqual(cmds.nodeType(F.sum({"x": self.a.tx, "y": 1}.values()).get_node()), "sum")
 
     def test_lists_taken_whole(self):
-        F = rig.functions
+        F  = rig.functions
         tx = self.scalars()                                                  # -1, 0.25, 0.5, 2, 3
         self.assertAlmostEqual(F.sum([tx[0], tx[3]]) >> None, 1.0)          # one sum of two
         np.testing.assert_allclose(_value(F.sum(List([self.p.t, self.q.t]))), [10, 10, 0], atol=1e-6)
@@ -567,7 +567,7 @@ class TestAListInAListOut(_Poles):
         p, q, n = self.p, self.q, self.a
         out = rig.vector.slerp(p.t, q.t, [0.25])                         # before: a Plug
         self.assertIsInstance(out, List)
-        self.assertEqual([len(out), len([x for x in out])], [1, 1])     # it iterates
+        self.assertEqual([len(out), len([x for x in out])], [1, 1])       # it iterates
         self.assertNotIsInstance(rig.vector.slerp(p.t, q.t, 0.25), List)  # no rows: its Plug, as before
         n.t << out                                                       # a List of one connects
         self.assertEqual(cmds.listConnections("a.t", source=True, destination=False, plugs=True),
@@ -587,7 +587,7 @@ class TestAListInAListOut(_Poles):
         # a multi root keeps the List's rule: its element [0]
         pma = Node.create("plusMinusAverage", name="pma")
         pma.input1D[0] << b.ty
-        pma.input1D << List([a.tz])
+        pma.input1D    << List([a.tz])
         self.assertEqual(cmds.listConnections("pma.input1D[0]", source=True, plugs=True), ["a.translateZ"])
         self.assertEqual(cmds.getAttr("pma.input1D", multiIndices=True), [0])
 
@@ -665,7 +665,7 @@ class TestOneRuleForLists(_Poles):
 
     def test_lshift_a_matrix_for_every_element(self):
         nodes = self._nodes(4)
-        flat = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 5, 6, 7, 1]
+        flat  = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 5, 6, 7, 1]
         nodes.opm << flat
         self.assertEqual([cmds.getAttr(f"{n}.opm")[12:15] for n in nodes], [[5.0, 6.0, 7.0]] * 4)
         nested = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [1, 2, 3, 1]]
@@ -679,8 +679,8 @@ class TestOneRuleForLists(_Poles):
         np.testing.assert_allclose(_value(xs + 1), [3, 11, 11])
         np.testing.assert_allclose(_value(xs + [1]), [3, 11, 11])
         np.testing.assert_allclose(_value([1, 2, 3] + xs), [3, 12, 13])
-        np.testing.assert_allclose(_value(List([a.tx]) + [1, 2, 3]), [3, 4, 5])   # a List of one meets every value
-        np.testing.assert_allclose(_value(List([a.t, b.t]) + [1, 2, 3]), [[3, 2, 3], [11, 6, 3]])   # channels
+        np.testing.assert_allclose(_value(List([a.tx]) + [1, 2, 3]), [3, 4, 5])                    # a List of one meets every value
+        np.testing.assert_allclose(_value(List([a.t, b.t]) + [1, 2, 3]), [[3, 2, 3], [11, 6, 3]])  # channels
         np.testing.assert_allclose(_value(List([a.t, b.t, p.t]) + [1, 2, 3]),
                                    [[3, 2, 3], [11, 6, 3], [11, 2, 3]])            # three of three: channels
         np.testing.assert_allclose(_value(List([a.t, b.t, p.t]) + List([1, 2, 3])),
@@ -722,7 +722,7 @@ class TestOneRuleForLists(_Poles):
         return [list(cmds.pointPosition(f"{shape}.cv[{i}]", local=True)) for i in range(count)]
 
     def test_component_slices(self):
-        rng = np.random.default_rng(5)
+        rng   = np.random.default_rng(5)
         curve = self._curve(4)
         start = self._cvs(curve, 4)
         for values in (range(100), range(3), [[1, 1, 1]] * 3, rng.random((5, 3)), rng.random((3, 3))):
@@ -876,7 +876,7 @@ class TestInAFuseBlock(_Poles):
 
     def test_a_plain_list_of_vectors_and_a_literal(self):
         with rig.fuse():
-            out = rig.vector.lerp([self.p.t, self.q.t], [0, 0, 10], 0.5)
+            out     = rig.vector.lerp([self.p.t, self.q.t], [0, 0, 10], 0.5)
             refused = None
             try:
                 rig.vector.slerp([self.p.t, self.q.t, self.a.t], [self.b.t, self.p.t], 0.5)

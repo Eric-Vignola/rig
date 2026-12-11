@@ -122,7 +122,7 @@ class TestRegistryCleanup(UndoWalk, MayaTestCase):
         a = Node.create("transform", name="a")
         with container("tmp", cleanup_on_exit=True):
             orphan = (a.tx * 7).get_node()
-            name = str(orphan)
+            name   = str(orphan)
             self.assertTrue(_is_rig_owned(name))
         self.assertFalse(cmds.objExists(name))
 
@@ -161,7 +161,7 @@ class TestRegistryCleanup(UndoWalk, MayaTestCase):
         self.assertEqual(cleanup(dry_run=True)["by_owner"], {"(scene root)": [name]})
 
     def test_a_renamed_node_counts_by_its_new_name(self):
-        a = Node.create("transform", name="a")
+        a    = Node.create("transform", name="a")
         name = str((a.tx * 3).get_node())
         cmds.rename(name, "renamed_orphan")
         self.assertTrue(_is_rig_owned("renamed_orphan"))
@@ -201,10 +201,10 @@ class TestRegistryCleanup(UndoWalk, MayaTestCase):
         cmds.createNode("transform", name="a")
         for name in ("used", "orphan", "untagged"):
             cmds.createNode("multiplyDivide", name=name)
-        cmds.connectAttr("a.tx", "used.input1X")
+        cmds.connectAttr("a.tx",         "used.input1X")
         cmds.connectAttr("used.outputX", "a.ty")
-        cmds.connectAttr("a.tx", "orphan.input1X")
-        cmds.connectAttr("a.tx", "untagged.input1X")
+        cmds.connectAttr("a.tx",         "orphan.input1X")
+        cmds.connectAttr("a.tx",         "untagged.input1X")
         for name in ("used", "orphan"):
             cmds.addAttr(name, longName=_RIG_TAG, attributeType="bool", hidden=True)
             cmds.setAttr(f"{name}.{_RIG_TAG}", True, lock=True)

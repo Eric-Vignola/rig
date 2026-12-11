@@ -32,7 +32,7 @@ FIELDS = (
     "parent_uuid", "user_defined_attributes",
 )
 CHANNELS = ("scale", "rotate", "translate", "rotate_axis", "joint_orient")
-MEMBERS = ("grp", "transform1", "root", "spine", "chest", "head")
+MEMBERS  = ("grp", "transform1", "root", "spine", "chest", "head")
 
 
 def build(chest_ssc=1):
@@ -43,10 +43,10 @@ def build(chest_ssc=1):
     cmds.setAttr("grp.s", 2, 2, 2)
     cmds.setAttr("grp.ry", 15)
     cmds.select(clear=True)
-    cmds.joint(name="root", p=(0, 0, 0))
-    cmds.joint(name="spine", p=(0, 5, 0))
-    cmds.joint(name="chest", p=(0, 10, 0))
-    cmds.joint(name="head", p=(0, 14, 0))
+    cmds.joint(name="root",     p=(0, 0, 0))
+    cmds.joint(name="spine",    p=(0, 5, 0))
+    cmds.joint(name="chest",    p=(0, 10, 0))
+    cmds.joint(name="head",     p=(0, 14, 0))
     cmds.joint(name="head_end", p=(0, 16, 0))
     cmds.parent("root", "grp")
     cmds.joint("root", edit=True, oj="xyz", sao="yup", ch=True, zso=True)
@@ -73,23 +73,23 @@ def build(chest_ssc=1):
 
 def pose_away():
     """Every member moved away from the bind pose."""
-    cmds.setAttr("grp.t", 9, 9, 9)
-    cmds.setAttr("grp.r", 30, 40, 50)
-    cmds.setAttr("root.r", 11, 22, 33)
-    cmds.setAttr("root.t", 1, 1, 1)
-    cmds.setAttr("spine.r", -40, 80, 200)
-    cmds.setAttr("spine.s", 2, 0.5, 3)
-    cmds.setAttr("spine.ra", 0, 0, 0)
-    cmds.setAttr("chest.jo", 0, 0, 0)
-    cmds.setAttr("chest.r", 1, 2, 3)
-    cmds.setAttr("head.t", 0, 7, 0)
-    cmds.setAttr("head.s", 3, 3, 3)
+    cmds.setAttr("grp.t",    9,   9,   9)
+    cmds.setAttr("grp.r",    30,  40,  50)
+    cmds.setAttr("root.r",   11,  22,  33)
+    cmds.setAttr("root.t",   1,   1,   1)
+    cmds.setAttr("spine.r",  -40, 80,  200)
+    cmds.setAttr("spine.s",  2,   0.5, 3)
+    cmds.setAttr("spine.ra", 0,   0,   0)
+    cmds.setAttr("chest.jo", 0,   0,   0)
+    cmds.setAttr("chest.r",  1,   2,   3)
+    cmds.setAttr("head.t",   0,   7,   0)
+    cmds.setAttr("head.s",   3,   3,   3)
 
 
 def pose_non_members():
-    cmds.setAttr("head_end.t", 0, 4, 1)
-    cmds.setAttr("offset.r", 50, 60, 70)
-    cmds.setAttr("probe.t", 2, 3, 4)
+    cmds.setAttr("head_end.t", 0,  4,  1)
+    cmds.setAttr("offset.r",   50, 60, 70)
+    cmds.setAttr("probe.t",    2,  3,  4)
 
 
 def restored(root, pose="bindPose1"):
@@ -190,7 +190,7 @@ class TestAtTheBindPose(_Case):
         pose_away()
         cmds.setAttr("chest.ro", 5)
         cmds.setAttr("spine.ro", 1)
-        b = Node("grp").serialize_hierarchy(bindpose=True)
+        b      = Node("grp").serialize_hierarchy(bindpose=True)
         fields = tuple(f for f in FIELDS if f not in ("rotate_order", "rotate"))
         self.assert_same(a, b, atol=1e-6, fields=fields)
         bb = by_name(b)
@@ -235,8 +235,8 @@ class TestAtTheBindPose(_Case):
         a = by_name(Node("grp").serialize_hierarchy())
         cmds.setAttr("chest.radius", 7)
         cmds.setAttr("chest.weight", 0.75)
-        cmds.setAttr("head.v", 0)
-        cmds.setAttr("chest.ssc", 0)
+        cmds.setAttr("head.v",       0)
+        cmds.setAttr("chest.ssc",    0)
         b = by_name(Node("grp").serialize_hierarchy(bindpose=True))
         self.assertEqual(b["chest"].radius, 7)
         self.assertEqual(b["chest"].user_defined_attributes["weight"]["value"], 0.75)
@@ -380,7 +380,7 @@ class TestPoses(_Case):
         # each named pose still works
         self.assert_same(a, Node("grp").serialize_hierarchy(bindpose="bindPose1"))
         posed = by_name(Node("grp").serialize_hierarchy())
-        b2 = by_name(Node("grp").serialize_hierarchy(bindpose="bindPose2"))
+        b2    = by_name(Node("grp").serialize_hierarchy(bindpose="bindPose2"))
         for name in ("root", "spine"):
             for field in CHANNELS:
                 self.assertTrue(np.allclose(getattr(b2[name], field), getattr(posed[name], field), atol=1e-6))
@@ -416,12 +416,12 @@ class TestErrors(_Case):
                 self.assertNotIsInstance(caught.exception, NodeTypeError)
 
     def test_the_argument_is_checked_before_the_walk(self):
-        calls = []
+        calls    = []
         original = Transform.serialize
         # re-pinned (user decision 2026-10-16, name clashes): the class dict holds
         # a plug method (class access gives its function), so the patch puts the
         # class dict entry back, as mock.patch.object does
-        entry = Transform.__dict__["serialize"]
+        entry               = Transform.__dict__["serialize"]
         Transform.serialize = lambda self: calls.append(self) or original(self)
         try:
             with self.assertRaises(TypeError):
@@ -508,7 +508,7 @@ class TestErrors(_Case):
         self.assertIn("'head' (posed under 'chest', now under the world)", str(caught.exception))
 
     def test_several_moved_members_are_named(self):
-        cmds.parent("head", "chest|offset")
+        cmds.parent("head",  "chest|offset")
         cmds.parent("probe", "root")
         cmds.parent("chest", "root")
         with self.assertRaises(ValueError) as caught:
@@ -545,10 +545,10 @@ class TestMirroredParent(_Case):
                 with self.subTest(ssc=ssc, axis=axis):
                     _mirrored(axis, ssc)
                     a = Node("a").serialize_hierarchy()
-                    cmds.setAttr("b.jo", 0, 0, 0)
-                    cmds.setAttr("b.r", 10, 20, 30)
-                    cmds.setAttr("a.r", 3, 4, 5)
-                    cmds.setAttr("c.jo", 0, 0, 0)
+                    cmds.setAttr("b.jo", 0,  0,  0)
+                    cmds.setAttr("b.r",  10, 20, 30)
+                    cmds.setAttr("a.r",  3,  4,  5)
+                    cmds.setAttr("c.jo", 0,  0,  0)
                     b = Node("a").serialize_hierarchy(bindpose=True)
                     self.assert_same(a, b, atol=1e-6)
                     self.assert_same(restored("a"), b, atol=1e-6)

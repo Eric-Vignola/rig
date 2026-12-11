@@ -60,7 +60,7 @@ def _result(test, out, err):
     lines = [line for line in out.splitlines() if line.startswith("RESULT ")]
     test.assertEqual(len(lines), 1, out[-3000:] + err[-3000:])
     result = json.loads(lines[0][len("RESULT "):])
-    here = os.path.normcase(os.path.dirname(rig.__file__))
+    here   = os.path.normcase(os.path.dirname(rig.__file__))
     test.assertEqual(os.path.normcase(os.path.dirname(result.pop("file"))), here)
     return result
 
@@ -133,8 +133,8 @@ class TestUnderscoreProbeOnADeletedNode(MayaTestCase):
         cmds.undoInfo(state=True)
         t = Node(cmds.createNode("transform", name="T"))
         cmds.addAttr("T", ln="pair", at="compound", nc=2)
-        cmds.addAttr("T", ln="cmpA", at="double", p="pair")
-        cmds.addAttr("T", ln="cmpB", at="double", p="pair")
+        cmds.addAttr("T", ln="cmpA", at="double",   p="pair")
+        cmds.addAttr("T", ln="cmpB", at="double",   p="pair")
         cached = t.pair
         cached.cmpA  # builds the child cache
         plugs = {
@@ -288,7 +288,7 @@ class TestHandleOldNames(MayaTestCase):
     def test_each_old_name_names_its_method(self):
         from rig.nodetypes.mesh import ColorSet
 
-        cube = Node(cmds.polyCube(name="cube", constructionHistory=False)[0])
+        cube  = Node(cmds.polyCube(name="cube", constructionHistory=False)[0])
         faces = cube.f
         cset  = cube.get_shape().add_color_set("cs1", ColorSet.Representation.RGBA)
         rows = (
@@ -338,9 +338,9 @@ class TestTokenVerbsArePrivate(MayaTestCase):
         (-layer).inject(cube)
         self.assertIs(cube in layer, False)
         tag = Tag("cap")
-        self.assertIs(tag.inject(cube), cube)
+        self.assertIs(tag.inject(cube),   cube)
         self.assertIs(tag.contains(cube), True)
-        self.assertIs(cube in tag, True)
+        self.assertIs(cube in tag,        True)
         cube << layer
         self.assertIn(cube, layer)
         layer.remove(cube)
@@ -373,8 +373,8 @@ class TestRemovalDetails(MayaTestCase):
         self.assertEqual(Tag.of(self.sph), [])
 
     def test_a_layer_and_an_engine_refuse_the_raw_set_verbs(self):
-        layer = Layer.define("L")
-        sg    = Node("initialShadingGroup")
+        layer  = Layer.define("L")
+        sg     = Node("initialShadingGroup")
         before = (cmds.sets("initialShadingGroup", query=True), DisplayLayer.of(self.cube))
         rows = (
             (lambda: layer.add_members(self.cube), r"layer\.add_members is not rig's form: write cube << "),
@@ -412,16 +412,16 @@ class TestBareAttributeStrMethods(MayaTestCase):
 
     def test_a_child_named_like_a_str_method(self):
         t = Node(cmds.createNode("transform", name="t"))
-        cmds.addAttr("t", ln="cmp", at="compound", nc=2)
-        cmds.addAttr("t", ln="upper", at="double", p="cmp")
-        cmds.addAttr("t", ln="translate2", at="double", p="cmp")
+        cmds.addAttr("t", ln="cmp",        at="compound", nc=2)
+        cmds.addAttr("t", ln="upper",      at="double",   p="cmp")
+        cmds.addAttr("t", ln="translate2", at="double",   p="cmp")
         attr = t.find_attr("cmp")
         self.assertIs(type(attr), Attribute)
         child = attr.upper
         self.assertIsInstance(child, Attribute)
-        self.assertEqual(str(child), "t.upper")
-        self.assertEqual(attr.upper(), "T.CMP")              # with brackets: str's method
-        self.assertEqual(child(), "T.CMP")                   # a method plug's call runs it
+        self.assertEqual(str(child),   "t.upper")
+        self.assertEqual(attr.upper(), "T.CMP")  # with brackets: str's method
+        self.assertEqual(child(),      "T.CMP")  # a method plug's call runs it
         # no such child: str's method, bare or called
         self.assertEqual(attr.lower(), "t.cmp")
         self.assertEqual(attr.split(".")[1], "cmp")
@@ -435,7 +435,7 @@ class TestPlugDir(MayaTestCase):
     TEST_START_NEW_SCENE = True
 
     def test_dir_lists_no_str_method(self):
-        t = Node(cmds.createNode("transform", name="t"))
+        t     = Node(cmds.createNode("transform", name="t"))
         names = dir(t.tx)
         for name in ("upper", "count", "index", "split", "translate"):
             with self.subTest(name=name):
@@ -616,7 +616,7 @@ class TestClassRouteMirrors(MayaTestCase):
 
         type.__setattr__(type(Attribute), "__instancecheck__", counting_check)
         self.addCleanup(type.__delattr__, type(Attribute), "__instancecheck__")
-        u = [x / 19 for x in range(20)]
+        u           = [x / 19 for x in range(20)]
         state["on"] = True
         rs.create_rail(pcs, u, scale_controls=pcs, orient_controls=pcs, degree=3, periodic=False,
                        aim_axis=1, up_axis=0, debug=True)

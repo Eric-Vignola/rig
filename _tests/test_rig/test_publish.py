@@ -410,7 +410,7 @@ class TestPublishInputExternalSource(MayaTestCase):
         # slerp([0,0,1],[1,0,0]) and lerp(...) on literal vectors.
         with container("outer"):
             container.publish_input([0, 0, 1], "vec")
-        real = _bound_plug("outer", "vec")
+        real            = _bound_plug("outer", "vec")
         attributes_node = real.split(".")[0]
         self.assertEqual(
             cmds.attributeQuery("vec", node=attributes_node, attributeType=True), "double3"
@@ -425,7 +425,7 @@ class TestPublishInputExternalSource(MayaTestCase):
         # double4 compound.
         with container("outer"):
             container.publish_input([0.0, 0.0, 1.0, 0.0], "quat")
-        real = _bound_plug("outer", "quat")
+        real            = _bound_plug("outer", "quat")
         attributes_node = real.split(".")[0]
         self.assertEqual(
             cmds.attributeQuery("quat", node=attributes_node, attributeType=True), "double4"
@@ -733,7 +733,7 @@ class TestPublishMultiCompound(MayaTestCase):
             # Multi attrs are NOT published on the container -- they live on the
             # per-container attributes node and resolve through the registry. Resolve
             # the real plug and assert against the attributes node.
-            real = _bound_plug("outer", "vectors")
+            real            = _bound_plug("outer", "vectors")
             attributes_node = real.split(".")[0]
             # Parent + X/Y/Z children created on the attributes node.
             for child in ("vectors", "vectorsX", "vectorsY", "vectorsZ"):
@@ -755,7 +755,7 @@ class TestPublishMultiCompound(MayaTestCase):
             # container. Maya reports multi-of-compound parent's getAttr type as
             # "TdataCompound"; check via attributeQuery (which gives the
             # element type) and verify children exist on the attributes node.
-            real = _bound_plug("outer", "vectors")
+            real            = _bound_plug("outer", "vectors")
             attributes_node = real.split(".")[0]
             self.assertEqual(
                 cmds.attributeQuery("vectors", node=attributes_node, attributeType=True),
@@ -858,7 +858,7 @@ class TestPublishMultiCompound(MayaTestCase):
                 multi = True,
             )
             # Multi output lives on the attributes node (registry-resolved).
-            real = _bound_plug("outer", "vec_out")
+            real            = _bound_plug("outer", "vec_out")
             attributes_node = real.split(".")[0]
             # X/Y/Z children created on the attributes node.
             for axis in "XYZ":
@@ -1397,7 +1397,7 @@ class TestNativePublishCapabilities(MayaTestCase):
             m.input2Z << 1.0
             # 3 scalar Plugs, NO kwargs -> inferred double3 compound (not multi).
             container.publish_output([m.outputX, m.outputY, m.outputZ], "vec")
-        real = _bound_plug("ic", "vec")
+        real            = _bound_plug("ic", "vec")
         attributes_node = real.split(".")[0]
         # Inferred as a 3-element compound (double3 / float3 by element type) --
         # crucially NOT a multi (the v4.R scalar-list -> compound heuristic).
@@ -1556,12 +1556,12 @@ class TestPublishMembership(MayaTestCase):
 
         outer = cmds.createNode("container", name="m_outer", skipSelect=True)
         inner = cmds.createNode("container", name="m_inner", skipSelect=True)
-        g1    = cmds.createNode("transform", name="m_g1", skipSelect=True)
-        g2    = cmds.createNode("transform", name="m_g2", skipSelect=True)
+        g1    = cmds.createNode("transform", name="m_g1",    skipSelect=True)
+        g2    = cmds.createNode("transform", name="m_g2",    skipSelect=True)
         cmds.createNode("transform", name="dup", parent=g1, skipSelect=True)
         cmds.createNode("transform", name="dup", parent=g2, skipSelect=True)
-        md    = cmds.createNode("multiplyDivide", name="m_md", skipSelect=True)
-        md2   = cmds.createNode("multiplyDivide", name="m_md2", skipSelect=True)
+        md  = cmds.createNode("multiplyDivide", name="m_md", skipSelect=True)
+        md2 = cmds.createNode("multiplyDivide", name="m_md2", skipSelect=True)
         cmds.createNode("multiplyDivide", name="m_ext", skipSelect=True)
         cube  = cmds.polyCube(name="m_cube")[0]
         shape = cmds.listRelatives(cube, shapes=True, fullPath=True)[0]
@@ -1616,8 +1616,8 @@ class TestPublishMembership(MayaTestCase):
             member = Node.create("multiplyDivide", name="p_md")
             dup    = cmds.createNode("transform", name="dup", parent=str(grp))
             cmds.container(str(outer), edit=True, addNode=[dup], force=True)
-            Node(dup) << Float("blend", dv=0.0)
-            member.outputX >> container
+            Node(dup)       << Float("blend", dv=0.0)
+            member.outputX  >> container
             Node(dup).blend >> container
             container.publish_input(ext.blend, "ext_blend")
             container.publish_input(nested.blend, "nested_blend")
@@ -1651,8 +1651,8 @@ class TestPublishMembership(MayaTestCase):
                 m.outputY >> container
         self.assertEqual(scans, [])
         pairs = _bind_pairs("s_ctn")
-        self.assertEqual(pairs.get("result"), "s_md.outputX")
-        self.assertEqual(pairs.get("blend"), "s_node.blend")
+        self.assertEqual(pairs.get("result"),  "s_md.outputX")
+        self.assertEqual(pairs.get("blend"),   "s_node.blend")
         self.assertEqual(pairs.get("outputY"), "s_md.outputY")
 
     def test_underworld_member_publishes_through_the_host(self):

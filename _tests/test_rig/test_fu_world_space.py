@@ -117,7 +117,7 @@ class TestEachSpaceLoads(_SpaceCase):
             with self.subTest(cls=cls.__name__):
                 local = _cvs(shape, world_space=False)
                 world = _cvs(shape)
-                path = cls(shape).save(self.path(f"{shape}_local.npz"), world_space=False)
+                path  = cls(shape).save(self.path(f"{shape}_local.npz"), world_space=False)
                 cmds.xform(self.every_cv(cls, shape), translation=(0, 2, 0), relative=True)
                 self.ready()
                 self.assertIs(cls(shape).load(path, world_space=False).__class__, cls)

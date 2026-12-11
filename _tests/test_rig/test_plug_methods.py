@@ -57,9 +57,9 @@ from rig._tests._base import MayaTestCase
 
 # read by name, so that on a tree without plug methods each test fails on its
 # own (the negative control) instead of the module failing to import
-_ABSENT           = type("_Absent", (), {})
-_MethodPlug       = getattr(_plug_module, "_MethodPlug", _ABSENT)
-_MethodAttribute  = getattr(_base, "_MethodAttribute", _ABSENT)
+_ABSENT          = type("_Absent", (), {})
+_MethodPlug      = getattr(_plug_module, "_MethodPlug", _ABSENT)
+_MethodAttribute = getattr(_base, "_MethodAttribute", _ABSENT)
 
 def _is_plug_method(cls, name):
     """True if ``name`` on node class or plug class `cls` is a plug method. Re-pinned
@@ -277,9 +277,9 @@ class TestAssignment(_Case):
 
     def test_a_plug(self):
         t = self.t
-        cmds.addAttr("T", ln="pair", at="compound", nc=2)
-        cmds.addAttr("T", ln="get", at="double", p="pair")
-        cmds.addAttr("T", ln="other", at="double", p="pair")
+        cmds.addAttr("T", ln="pair",  at="compound", nc=2)
+        cmds.addAttr("T", ln="get",   at="double",   p="pair")
+        cmds.addAttr("T", ln="other", at="double",   p="pair")
         t.pair.get = 4.0
         self.assertEqual(cmds.getAttr("T.pair.get"), 4.0)
         with self.assertRaisesRegex(AttributeError, "Plug.get is a method and 'T.translateX' has no child"):
@@ -300,9 +300,9 @@ class TestAssignment(_Case):
 class TestPlugMembers(_Case):
     def setUp(self):
         super().setUp()
-        cmds.addAttr("T", ln="pair", at="compound", nc=2)
-        cmds.addAttr("T", ln="get", at="double", p="pair")
-        cmds.addAttr("T", ln="connect", at="double", p="pair")
+        cmds.addAttr("T", ln="pair",    at="compound", nc=2)
+        cmds.addAttr("T", ln="get",     at="double",   p="pair")
+        cmds.addAttr("T", ln="connect", at="double",   p="pair")
 
     def test_a_compound_child_named_like_a_method(self):
         pair = self.t.pair
@@ -323,7 +323,7 @@ class TestPlugMembers(_Case):
         self.assertTrue(inspect.ismethod(self.t.tx.get))
         cmds.addAttr("T", ln="items", at="compound", nc=1, multi=True)
         cmds.addAttr("T", ln="unlock", at="double", p="items")
-        self.assertTrue(inspect.ismethod(self.t.items.unlock))  # the root: no child plug
+        self.assertTrue(inspect.ismethod(self.t.items.unlock))    # the root: no child plug
         self.assertIs(type(self.t.items[0].unlock), _MethodPlug)  # an element: its child
 
     def test_class_access(self):
@@ -355,8 +355,8 @@ class TestIntrospection(_Case):
     def test_a_method_plug_forwards_its_method(self):
         cmds.addAttr("T", ln="serialize", at="bool")
         plug = self.t.serialize
-        self.assertEqual(repr(plug), 'Plug("T.serialize")')
-        self.assertEqual(plug.__name__, "serialize")
+        self.assertEqual(repr(plug),        'Plug("T.serialize")')
+        self.assertEqual(plug.__name__,     "serialize")
         self.assertEqual(plug.__qualname__, "Transform.serialize")
         self.assertIs(plug.__func__, Transform.serialize)
         self.assertIs(plug.__self__, self.t)
@@ -443,7 +443,7 @@ class TestAliases(_Case):
         self.assertTrue(inspect.ismethod(t.lock))
         cmds.aliasAttr("lock", "T.w0")
         self.assertIs(type(t.lock), _MethodPlug)
-        cmds.undo()  # the alias undone: the method again
+        cmds.undo()                         # the alias undone: the method again
         self.assertTrue(inspect.ismethod(t.lock))
         cmds.redo()
         self.assertIs(type(t.lock), _MethodPlug)
@@ -452,13 +452,13 @@ class TestAliases(_Case):
         self.assertIs(type(t.unlock), _MethodPlug)
         cmds.aliasAttr("T.unlock", remove=True)
         self.assertTrue(inspect.ismethod(t.unlock))
-        self.assertIs(t.lock(), t)  # the methods still run
+        self.assertIs(t.lock(), t)          # the methods still run
         self.assertIs(t.unlock(), t)
 
     def test_a_compound_childs_alias_on_a_plug(self):
         cmds.addAttr("T", ln="pair", at="compound", nc=2)
-        cmds.addAttr("T", ln="pa", at="double", p="pair")
-        cmds.addAttr("T", ln="pb", at="double", p="pair")
+        cmds.addAttr("T", ln="pa",   at="double",   p="pair")
+        cmds.addAttr("T", ln="pb",   at="double",   p="pair")
         cmds.aliasAttr("get", "T.pa")
         child = self.t.pair.get
         self.assertIs(type(child), _MethodPlug)
@@ -683,10 +683,10 @@ def _count_accesses(test):
     returned counter is on: {("call" | "check", name, "file:line"): n}."""
     import rig
 
-    root    = os.path.dirname(rig.__file__)
-    counts  = Counter()
-    state   = {"on": False}
-    kinds   = (
+    root   = os.path.dirname(rig.__file__)
+    counts = Counter()
+    state  = {"on": False}
+    kinds = (
         (_base._PlugMethod, "name"),
         (_base._PlugDescriptor, "name"),
         (_base._PlugClassMethod, "_name"),
@@ -728,12 +728,12 @@ class TestInternalAccesses(MayaTestCase):
             pcs.append(Node(cmds.spaceLocator()[0]))
             pcs[i].ty << i * 5
         counts, state = _count_accesses(self)
-        u = [x / 19 for x in range(20)]
+        u           = [x / 19 for x in range(20)]
         state["on"] = True
         rs.create_rail(pcs, u, scale_controls=pcs, orient_controls=pcs, degree=3, periodic=False,
                        aim_axis=1, up_axis=0, debug=True)
         state["on"] = False
-        internal = {k: v for k, v in counts.items() if not k[2].startswith("user") and not k[2].startswith("examples")}
-        checks   = {k: v for k, v in internal.items() if k[0] == "check"}
+        internal    = {k: v for k, v in counts.items() if not k[2].startswith("user") and not k[2].startswith("examples")}
+        checks      = {k: v for k, v in internal.items() if k[0] == "check"}
         self.assertEqual(checks, {})
         self.assertLessEqual(sum(internal.values()), 300, sorted(internal.items(), key=lambda kv: -kv[1])[:10])

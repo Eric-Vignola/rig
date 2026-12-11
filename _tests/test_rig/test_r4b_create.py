@@ -178,9 +178,9 @@ class TestCreate(_SceneCase):
         self.assertIsInstance(t, Transform)
         # compounds, short names, a joint's own attributes
         j = Joint.create(name="j", t=[1, 2, 3], radius=2, ro="zxy")
-        self.assertEqual(cmds.getAttr("j.t"), [(1.0, 2.0, 3.0)])
+        self.assertEqual(cmds.getAttr("j.t"),      [(1.0, 2.0, 3.0)])
         self.assertEqual(cmds.getAttr("j.radius"), 2)
-        self.assertEqual(cmds.getAttr("j.ro"), 2)
+        self.assertEqual(cmds.getAttr("j.ro"),     2)
         # a DG class: an attribute, where DGNode's _create used to drop it silently
         c = Choice.create(name="c", selector=2)
         self.assertEqual(cmds.getAttr(f"{c}.selector"), 2)
@@ -300,7 +300,7 @@ class TestCreateFlags(_SceneCase):
         self.assertEqual(DGNode._CREATE_FLAGS, {"name", "n", "skipSelect", "ss"})
         self.assertEqual(DAGNode._CREATE_FLAGS, {"name", "n", "skipSelect", "ss", "parent", "p"})
         self.assertIs(Transform._CREATE_FLAGS, DAGNode._CREATE_FLAGS)
-        self.assertIs(Choice._CREATE_FLAGS, DGNode._CREATE_FLAGS)
+        self.assertIs(Choice._CREATE_FLAGS,    DGNode._CREATE_FLAGS)
         self.assertIs(ObjectSet._CREATE_FLAGS, DGNode._CREATE_FLAGS)
         self.assertEqual(
             DisplayLayer._CREATE_FLAGS,
@@ -498,7 +498,7 @@ class TestSharedRefused(_SceneCase):
         b = rn.transform(name="a", s=[1, 3, 1])
         self.assertEqual(cmds.getAttr(f"{a}.s"), [(2.0, 2.0, 2.0)])
         self.assertEqual(cmds.getAttr(f"{b}.s"), [(1.0, 3.0, 1.0)])
-        self.assertEqual((str(a), str(b)), ("a", "a1"))  # two nodes: s is no longer shared
+        self.assertEqual((str(a), str(b)),       ("a", "a1"))  # two nodes: s is no longer shared
         # the typed create too: s is no create flag
         t = Transform.create(name="t", s=[4, 4, 4])
         self.assertEqual(cmds.getAttr(f"{t}.s"), [(4.0, 4.0, 4.0)])

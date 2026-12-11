@@ -159,7 +159,7 @@ def _memoize_on_seed(func: Callable[..., Any]) -> Callable[..., Any]:
                 return entry.value
             del cache[key]
 
-        result  = func(*args, **kwargs)
+        result = func(*args, **kwargs)
 
         cache[key] = _CacheEntry(value=result, handles=_entry_handles(result, args, kwargs))
         return result

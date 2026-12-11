@@ -71,7 +71,7 @@ def _result(test, out, err):
     lines = [line for line in out.splitlines() if line.startswith("RESULT ")]
     test.assertEqual(len(lines), 1, out[-3000:] + err[-3000:])
     result = json.loads(lines[0][len("RESULT "):])
-    here = os.path.normcase(os.path.dirname(rig.__file__))
+    here   = os.path.normcase(os.path.dirname(rig.__file__))
     test.assertEqual(os.path.normcase(os.path.dirname(result.pop("file"))), here)
     return result
 
@@ -141,9 +141,9 @@ class TestDataFnSetRefusesCompoundsAndMultis(MayaTestCase):
                 self.assertRegex(result[label], r"^TypeError: .* is a multi \(array\) plug, which has no "
                                                 r"data handle: .*; ask an element \(.*\[0\]\)$")
         # one plug's data, as before
-        self.assertEqual(result["tx"], "returned NoneType")
+        self.assertEqual(result["tx"],             "returned NoneType")
         self.assertEqual(result["worldMatrix[0]"], "returned MFnMatrixData")
-        self.assertEqual(result["outMesh"], "returned MFnMeshData")
+        self.assertEqual(result["outMesh"],        "returned MFnMeshData")
 
 
 _POINTS = _HEAD + r"""
@@ -212,8 +212,8 @@ class TestDeletedNodeName(MayaTestCase):
         plug = node.tx
         cmds.rename("obj1", "renamed")
         cmds.delete("renamed")
-        self.assertEqual(str(node), "renamed (deleted)")
-        self.assertEqual(f"{node}", "renamed (deleted)")
+        self.assertEqual(str(node),  "renamed (deleted)")
+        self.assertEqual(f"{node}",  "renamed (deleted)")
         self.assertEqual(repr(node), 'Transform("renamed", deleted)')
         self.assertEqual(repr(plug), 'Plug("obj1.translateX", deleted)')
         # (re-pinned, user decision 6C 2026-10-17: a plug's str is marked too, the
@@ -238,8 +238,8 @@ class TestDeletedNodeName(MayaTestCase):
         cmds.rename("obj1", "obj2")
         str(node)  # read once renamed: the last known name
         cmds.file(new=True, force=True)
-        self.assertEqual(str(node), "obj2 (deleted)")
-        self.assertEqual(str(shape), "obj1Shape (deleted)")
+        self.assertEqual(str(node),   "obj2 (deleted)")
+        self.assertEqual(str(shape),  "obj1Shape (deleted)")
         self.assertEqual(repr(shape), 'Geometry("obj1Shape", deleted)')
         with self.assertRaisesRegex(RuntimeError, r"^Transform node \(freed by a new scene, .*already deleted!$"):
             node.get_name()
@@ -278,12 +278,12 @@ class TestListSkipsDeletedElements(MayaTestCase):
     run skipped it, with one warning per statement)."""
 
     TEST_START_NEW_SCENE = True
-    USED = r"^List element \[1\] Transform\(\"c1\", deleted\) was deleted: this List can no longer be used; build a new List$"
+    USED                 = r"^List element \[1\] Transform\(\"c1\", deleted\) was deleted: this List can no longer be used; build a new List$"
 
     def setUp(self):
         super().setUp()
         self.undo_on()  # puts back the undo state it found (S2_finish: no test leaves undo off)
-        names = [cmds.createNode("transform", name=f"c{i}") for i in range(3)]
+        names     = [cmds.createNode("transform", name=f"c{i}") for i in range(3)]
         self.ctls = List([Node(n) for n in names])
         self.c0, self.c1, self.c2 = (Node(n) for n in names)
         cmds.delete("c1")  # the middle one
@@ -303,8 +303,8 @@ class TestListSkipsDeletedElements(MayaTestCase):
             repr(self.ctls), 'List([Transform("c0"), Transform("c1", deleted), Transform("c2")])'
         )
         self.assertEqual([str(x) for x in self.ctls], ["c0", "c1 (deleted)", "c2"])
-        self.assertEqual(str(self.ctls[1]), "c1 (deleted)")
-        self.assertEqual(len(list(self.ctls)), 3)
+        self.assertEqual(str(self.ctls[1]),           "c1 (deleted)")
+        self.assertEqual(len(list(self.ctls)),        3)
 
     def test_an_attribute_broadcast_holds_skip_in_its_slot(self):
         self.refused(lambda: self.ctls.tx)
@@ -711,9 +711,9 @@ class TestMarkedReprOfOtherKinds(MayaTestCase):
     def test_components_tokens_methods_and_predicates(self):
         code, out, err = _in_own_mayapy(_REPRS)
         result = _result(self, out, err)
-        self.assertEqual(result["faces"], 'Components("c1Shape.f[0:2]", deleted)')
+        self.assertEqual(result["faces"],     'Components("c1Shape.f[0:2]", deleted)')
         self.assertEqual(result["faces str"], 'Components("c1Shape.f[0:2]", deleted)')
-        self.assertEqual(result["token"], '-DisplayLayer("lay", deleted)')
+        self.assertEqual(result["token"],     '-DisplayLayer("lay", deleted)')
         self.assertEqual(result["token str"], "lay (deleted)")
         self.assertEqual(
             result["List"],
@@ -847,7 +847,7 @@ class TestNoPythonFrame(MayaTestCase):
         plug = node.tx
         cmds.delete("obj1")
         got, raised = [], []
-        hook = sys.unraisablehook
+        hook               = sys.unraisablehook
         sys.unraisablehook = lambda u: raised.append(u.exc_value)
         try:
             # list.extend consumes the map in C: str() and repr() are called with no
@@ -881,12 +881,12 @@ class TestOneWarningPerStatement(MayaTestCase):
     names too (it warned once per statement and skipped)."""
 
     TEST_START_NEW_SCENE = True
-    USED = r"^List element \[1\] Transform\(\"c1\", deleted\) was deleted: this List can no longer be used; build a new List$"
+    USED                 = r"^List element \[1\] Transform\(\"c1\", deleted\) was deleted: this List can no longer be used; build a new List$"
 
     def setUp(self):
         super().setUp()
         self.undo_on()  # puts back the undo state it found (S2_finish: no test leaves undo off)
-        names = [cmds.createNode("transform", name=f"c{i}") for i in range(3)]
+        names     = [cmds.createNode("transform", name=f"c{i}") for i in range(3)]
         self.ctls = List([Node(n) for n in names])
         cmds.delete("c1")
 
@@ -901,7 +901,7 @@ class TestOneWarningPerStatement(MayaTestCase):
         self.assertEqual(cmds.ls(type="multiplyDivide"), [])
 
     def test_each_statement_and_each_pass_warns(self):
-        ctls = self.ctls
+        ctls   = self.ctls
         raised = 0
         for value in range(3):
             try:
@@ -915,7 +915,7 @@ class TestOneWarningPerStatement(MayaTestCase):
         for _ in range(2):
             cmds.file(new=True, force=True)
             names = [cmds.createNode("transform", name=f"c{i}") for i in range(3)]
-            ctls = List([Node(n) for n in names])
+            ctls  = List([Node(n) for n in names])
             cmds.delete("c1")
             try:
                 ctls.tx << 1
@@ -940,7 +940,7 @@ class TestDeletedElementsFollowUps(MayaTestCase):
 
     def test_get_keeps_a_list_with_skip(self):
         names = [cmds.createNode("transform", name=f"c{i}") for i in range(3)]
-        ctls = List([Node(n) for n in names])
+        ctls  = List([Node(n) for n in names])
         self.assertEqual(type(ctls.tx.get()).__name__, "ndarray")
         tx = ctls.tx
         cmds.delete("c1")
@@ -952,9 +952,9 @@ class TestDeletedElementsFollowUps(MayaTestCase):
 
     def test_a_deleted_probe_is_found_by_identity(self):
         names = [cmds.createNode("transform", name=f"c{i}") for i in range(3)]
-        ctls = List([Node(n) for n in names])
-        gone = list.__getitem__(ctls, 1)
-        live = List([Node("c0"), Node("c2")])
+        ctls  = List([Node(n) for n in names])
+        gone  = list.__getitem__(ctls, 1)
+        live  = List([Node("c0"), Node("c2")])
         cmds.delete("c1")
         with self.assertRaisesRegex(RuntimeError, r"^c1 already deleted!$"):
             gone in live
@@ -968,8 +968,8 @@ class TestDeletedElementsFollowUps(MayaTestCase):
         names = [cmds.createNode("transform", name=f"c{i}") for i in range(3)]
         a, b, c = (Node(n) for n in names)
         nested = List([List([a, b]), List([c])])
-        flat = List([a, b])
-        layer = Layer.define("L")
+        flat   = List([a, b])
+        layer  = Layer.define("L")
         cmds.delete("c0")
         with self.assertRaisesRegex(RuntimeError, r"^List element \[0\]\[0\] Transform\(\"c0\", deleted\) "
                                                   r"was deleted: this List can no longer be used"):

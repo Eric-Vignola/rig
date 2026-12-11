@@ -93,7 +93,7 @@ _TANGENT_LISTED = (
     "fast", "slow", "autoease", "automix",
 )
 _TANGENT_ALIASES = {"smooth": "spline"}
-_TANGENT_NAMES = {code: name for name, code in _TANGENTS.items()}
+_TANGENT_NAMES   = {code: name for name, code in _TANGENTS.items()}
 
 # setInfinity's names
 _INFINITY = {
@@ -189,7 +189,7 @@ def _per_key(value: Any, n: int, option: str, kind: str) -> Any:
                 f"got {value!r}"
             )
         codes = np.vectorize(lambda x: _tangent_code(x, option), otypes=[np.int64])(raw)
-        arr = codes
+        arr   = codes
     else:
         try:
             arr = np.asarray(value, dtype=float)
@@ -219,7 +219,7 @@ def _read_only(value: Any) -> Any:
     a name) as it is."""
     if not isinstance(value, np.ndarray):
         return value
-    arr = np.array(value)
+    arr                 = np.array(value)
     arr.flags.writeable = False
     return arr
 
@@ -277,7 +277,7 @@ class _Keys(_Declared):
                         f"AnimCurve values with field names take names and ints, one per key; got {v!r}"
                     )
             names = np.array(list(values), dtype=object)
-            vals = np.zeros(len(names))
+            vals  = np.zeros(len(names))
         else:
             try:
                 if not isinstance(values, np.ndarray) and np.asarray(values).dtype == object:
@@ -319,34 +319,34 @@ class _Keys(_Declared):
             value = options.get(option)
             return None if value is None else _per_key(value, n, option, kind)
 
-        tangents = per_key("tangents", "tangent")
-        itt      = per_key("in_tangents", "tangent")
+        tangents = per_key("tangents",     "tangent")
+        itt      = per_key("in_tangents",  "tangent")
         ott      = per_key("out_tangents", "tangent")
-        slopes   = per_key("slopes", "number")
-        islope   = per_key("in_slopes", "number")
-        oslope   = per_key("out_slopes", "number")
+        slopes   = per_key("slopes",       "number")
+        islope   = per_key("in_slopes",    "number")
+        oslope   = per_key("out_slopes",   "number")
         weighted = options.get("weighted", False)
         if not isinstance(weighted, (bool, np.bool_)):
             raise TypeError(f"AnimCurve weighted= is True or False; got {weighted!r}")
         weighted = bool(weighted)
-        iw = per_key("in_weights", "number")
-        ow = per_key("out_weights", "number")
+        iw       = per_key("in_weights", "number")
+        ow       = per_key("out_weights", "number")
         if (iw is not None or ow is not None) and not weighted:
             raise ValueError("AnimCurve in_weights= / out_weights= need weighted=True (a weighted curve)")
         for w, option in ((iw, "in_weights"), (ow, "out_weights")):
             if w is not None and (w[~np.isnan(w)] <= 0).any():
                 raise ValueError(f"AnimCurve {option}= are positive numbers (NaN: none for that key)")
         infinity = options.get("infinity")
-        inf  = _infinity_code("constant" if infinity is None else infinity, "infinity")
-        pre  = options.get("pre_infinity")
-        post = options.get("post_infinity")
-        pre  = inf if pre is None else _infinity_code(pre, "pre_infinity")
-        post = inf if post is None else _infinity_code(post, "post_infinity")
+        inf      = _infinity_code("constant" if infinity is None else infinity, "infinity")
+        pre      = options.get("pre_infinity")
+        post     = options.get("post_infinity")
+        pre      = inf if pre is None else _infinity_code(pre, "pre_infinity")
+        post     = inf if post is None else _infinity_code(post, "post_infinity")
 
-        itt = tangents if itt is None else itt
-        ott = tangents if ott is None else ott
-        islope = slopes if islope is None else islope
-        oslope = slopes if oslope is None else oslope
+        itt      = tangents if itt is None else itt
+        ott      = tangents if ott is None else ott
+        islope   = slopes if islope is None else islope
+        oslope   = slopes if oslope is None else oslope
         # a slope or a weight makes its side "fixed" (Maya fixes a tangent whose weight is
         # set): a tangent of another type given for that side is a conflict
         for types, slope, weight, side in ((itt, islope, iw, "in"), (ott, oslope, ow, "out")):
@@ -489,10 +489,10 @@ class _Keys(_Declared):
 
     def _mtime_array(self) -> Any:
         """The times as an MTimeArray in the scene's time unit (kept while the unit is)."""
-        unit = OpenMaya.MTime.uiUnit()
+        unit   = OpenMaya.MTime.uiUnit()
         cached = self._mtimes
         if cached is None or cached[0] != unit:
-            cached = (unit, OpenMaya.MTimeArray([OpenMaya.MTime(t, unit) for t in self._times.tolist()]))
+            cached       = (unit, OpenMaya.MTimeArray([OpenMaya.MTime(t, unit) for t in self._times.tolist()]))
             self._mtimes = cached
         return cached[1]
 
@@ -553,23 +553,23 @@ def _read(fn: Any, curve_type: str) -> _State:
     """The keys of the curve of ``fn`` (UI units): times, values, tangent codes, slopes
     (value units per frame; NaN where a side is not fixed), weights (weighted curves), the
     infinities."""
-    s = _State()
-    n = fn.numKeys
-    unit = OpenMaya.MTime.uiUnit()
-    inputs = [fn.input(i) for i in range(n)]
+    s       = _State()
+    n       = fn.numKeys
+    unit    = OpenMaya.MTime.uiUnit()
+    inputs  = [fn.input(i) for i in range(n)]
     s.times = np.array([t.asUnits(unit) for t in inputs], dtype=float)
     if curve_type == "animCurveTT":
         s.values = np.array([fn.evaluate(t).asUnits(unit) for t in inputs], dtype=float)
-        factor = None
+        factor   = None
     else:
-        factor = _factor(curve_type)
+        factor   = _factor(curve_type)
         s.values = np.array([fn.value(i) for i in range(n)], dtype=float) / factor
-    s.itt = np.array([fn.inTangentType(i) for i in range(n)], dtype=np.int64)
-    s.ott = np.array([fn.outTangentType(i) for i in range(n)], dtype=np.int64)
+    s.itt    = np.array([fn.inTangentType(i) for i in range(n)], dtype=np.int64)
+    s.ott    = np.array([fn.outTangentType(i) for i in range(n)], dtype=np.int64)
     s.islope = np.full(n, np.nan)
     s.oslope = np.full(n, np.nan)
     if factor is not None:
-        fps = _fps()
+        fps   = _fps()
         fixed = _FN.kTangentFixed
         for side, types, out in ((True, s.itt, s.islope), (False, s.ott, s.oslope)):
             for i in np.flatnonzero(types == fixed).tolist():
@@ -581,7 +581,7 @@ def _read(fn: Any, curve_type: str) -> _State:
         s.ow = np.array([fn.getTangentAngleWeight(i, False)[1] for i in range(n)], dtype=float)
     else:
         s.iw = s.ow = None
-    s.pre = fn.preInfinityType
+    s.pre  = fn.preInfinityType
     s.post = fn.postInfinityType
     return s
 
@@ -592,7 +592,7 @@ def read_keys(fn: Any, curve_type: str) -> _Keys:
     if not len(s.times):
         raise ValueError(f"{fn.name()!r} holds no keys")
     options: dict = {
-        "in_tangents": [_TANGENT_NAMES.get(int(c), "auto") for c in s.itt],
+        "in_tangents":  [_TANGENT_NAMES.get(int(c), "auto") for c in s.itt],
         "out_tangents": [_TANGENT_NAMES.get(int(c), "auto") for c in s.ott],
     }
     if not np.isnan(s.islope).all():
@@ -603,14 +603,14 @@ def read_keys(fn: Any, curve_type: str) -> _Keys:
         # the weights of the fixed sides (a weight given makes its side fixed; the other
         # sides' weights recompute from their tangent type)
         options["weighted"] = True
-        fixed = _FN.kTangentFixed
-        iw = np.where(s.itt == fixed, s.iw, np.nan)
-        ow = np.where(s.ott == fixed, s.ow, np.nan)
+        fixed               = _FN.kTangentFixed
+        iw                  = np.where(s.itt == fixed, s.iw, np.nan)
+        ow                  = np.where(s.ott == fixed, s.ow, np.nan)
         if not np.isnan(iw).all():
             options["in_weights"] = iw
         if not np.isnan(ow).all():
             options["out_weights"] = ow
-    options["pre_infinity"] = _INFINITY_NAMES.get(s.pre, "constant")
+    options["pre_infinity"]  = _INFINITY_NAMES.get(s.pre, "constant")
     options["post_infinity"] = _INFINITY_NAMES.get(s.post, "constant")
     return _Keys(s.values, s.times, **options)
 
@@ -751,7 +751,7 @@ def _resolve_side(given_types: Any, slope: Any, weight: Any, default: int, n: in
     codes = np.full(n, default, dtype=np.int64) if given_types is None else given_types.astype(np.int64)
     for fixing in (slope, weight):
         if fixing is not None:
-            codes = codes.copy()
+            codes                    = codes.copy()
             codes[~np.isnan(fixing)] = _FN.kTangentFixed
     return codes
 
@@ -776,24 +776,24 @@ def _plan_values(keys: _Keys, curve_type: str, column: int, stepped: bool, where
             [float(_enum_value(enum_plug, v, where)) if isinstance(v, str) else float(v) for v in keys._names]
         )
     else:
-        vals = keys._values
+        vals     = keys._values
         e.values = vals if vals.ndim == 1 else vals[:, 0 if vals.shape[1] == 1 else column]
-    itt = _channels(keys._itt, column, n)
-    ott = _channels(keys._ott, column, n)
-    e.islope = _channels(keys._islope, column, n)
-    e.oslope = _channels(keys._oslope, column, n)
+    itt        = _channels(keys._itt,    column, n)
+    ott        = _channels(keys._ott,    column, n)
+    e.islope   = _channels(keys._islope, column, n)
+    e.oslope   = _channels(keys._oslope, column, n)
     e.weighted = keys._weighted
-    e.iw = _channels(keys._iw, column, n)
-    e.ow = _channels(keys._ow, column, n)
+    e.iw       = _channels(keys._iw, column, n)
+    e.ow       = _channels(keys._ow, column, n)
     if curve_type == "animCurveTT" and (
         any(x is not None and not np.isnan(x).all() for x in (e.islope, e.oslope)) or e.weighted
     ):
         raise ValueError(f"{where}: an animCurveTT (a time curve) takes no slopes or weights")
-    linear = _FN.kTangentLinear
-    e.itt = _resolve_side(itt, e.islope, e.iw, linear, n)
-    e.ott = _resolve_side(ott, e.oslope, e.ow, _FN.kTangentStep if stepped else linear, n)
-    e.pre = keys._pre
-    e.post = keys._post
+    linear   = _FN.kTangentLinear
+    e.itt    = _resolve_side(itt, e.islope, e.iw, linear, n)
+    e.ott    = _resolve_side(ott, e.oslope, e.ow, _FN.kTangentStep if stepped else linear, n)
+    e.pre    = keys._pre
+    e.post   = keys._post
     e.source = keys
     return e
 
@@ -852,8 +852,8 @@ def _plan_plug(keys: _Keys, dst: Any, where: "str | None" = None) -> _Plan:
             f"element ({_name_of(dst)}[:]); a curve appended to the multi would add a new curve on every "
             f"re-run and never find its own"
         )
-    plan = _Plan()
-    plan.dst = dst
+    plan                = _Plan()
+    plan.dst            = dst
     plan.compound_input = False
     if mplug.isCompound:
         leaves = [dst.child(i) for i in range(mplug.numChildren())]
@@ -886,14 +886,14 @@ def _plan_plug(keys: _Keys, dst: Any, where: "str | None" = None) -> _Plan:
     # its input is split into one per child before the curve replaces this one's (a curve
     # next to the whole input would leave the channel two drivers); checked here
     plan.whole_above = _check_whole_wire(dst, "key")
-    entries = []
+    entries          = []
     for column, leaf in enumerate(leaves):
-        lp = leaf._mplug
+        lp         = leaf._mplug
         curve_type = "animCurveTU" if _is_generic_slot(leaf) else _curve_type_of(leaf)
-        enum_plug = lp if lp.attribute().hasFn(OpenMaya.MFn.kEnumAttribute) else None
-        e = _plan_values(keys, curve_type, column, _stepped(lp), where, enum_plug)
-        e.leaf = leaf
-        own = _own_curve(lp, curve_type)
+        enum_plug  = lp if lp.attribute().hasFn(OpenMaya.MFn.kEnumAttribute) else None
+        e          = _plan_values(keys, curve_type, column, _stepped(lp), where, enum_plug)
+        e.leaf     = leaf
+        own        = _own_curve(lp, curve_type)
         e.replaces = None
         if own is not None:
             node, fn = own
@@ -901,12 +901,12 @@ def _plan_plug(keys: _Keys, dst: Any, where: "str | None" = None) -> _Plan:
 
             _refuse_locked_node(fn, "set the keys of")
             e.curve = OpenMaya.MObjectHandle(node)
-            e.same = _same(_read(fn, curve_type), e)
-            e.name = None
+            e.same  = _same(_read(fn, curve_type), e)
+            e.name  = None
         else:
             e.curve = None
-            e.same = False
-            e.name = _curve_name(lp)
+            e.same  = False
+            e.name  = _curve_name(lp)
             if lp.isDestination:
                 e.replaces = lp.source().name()
         entries.append(e)
@@ -933,7 +933,7 @@ class _CurveEdit:
     __slots__ = ("change",)
 
     RECORDS_NO_CMDS = True
-    UNDO_EDIT = "the keys of an animation curve"
+    UNDO_EDIT       = "the keys of an animation curve"
 
     def __init__(self, change: Any) -> None:
         self.change = change
@@ -969,8 +969,8 @@ def _write(fn: Any, e: _Leaf) -> None:
             for i, (t, v) in enumerate(zip(e.times.tolist(), e.values.tolist())):
                 fn.addKey(OpenMaya.MTime(t, unit), OpenMaya.MTime(v, unit), int(itt[i]), int(ott[i]), change)
         else:
-            uin = int(itt[0]) if (itt == itt[0]).all() else _FN.kTangentLinear
-            uout = int(ott[0]) if (ott == ott[0]).all() else _FN.kTangentLinear
+            uin    = int(itt[0]) if (itt == itt[0]).all() else _FN.kTangentLinear
+            uout   = int(ott[0]) if (ott == ott[0]).all() else _FN.kTangentLinear
             factor = _factor(e.curve_type)
             values = e.values * factor if factor != 1.0 else e.values
             fn.addKeys(e.source._mtime_array(), OpenMaya.MDoubleArray(values.tolist()), uin, uout, False, change)
@@ -978,11 +978,11 @@ def _write(fn: Any, e: _Leaf) -> None:
                 fn.setInTangentType(i, int(itt[i]), change)
             for i in np.flatnonzero(ott != uout).tolist():
                 fn.setOutTangentType(i, int(ott[i]), change)
-        nan = np.full(n, np.nan)
-        si = nan if e.islope is None else e.islope
-        so = nan if e.oslope is None else e.oslope
-        wi = e.iw if e.weighted and e.iw is not None else nan
-        wo = e.ow if e.weighted and e.ow is not None else nan
+        nan   = np.full(n, np.nan)
+        si    = nan if e.islope is None else e.islope
+        so    = nan if e.oslope is None else e.oslope
+        wi    = e.iw if e.weighted and e.iw is not None else nan
+        wo    = e.ow if e.weighted and e.ow is not None else nan
         given = ~(np.isnan(si) & np.isnan(so) & np.isnan(wi) & np.isnan(wo))
         for i in np.flatnonzero(given).tolist():
             a, b, x, y = float(si[i]), float(so[i]), float(wi[i]), float(wo[i])
@@ -1025,7 +1025,7 @@ def _new_curve(curve_type: str, name: str) -> Any:
     from rig._internal import container as scope
 
     made = cmds.createNode(curve_type, name=name, skipSelect=True)
-    sel = OpenMaya.MSelectionList()
+    sel  = OpenMaya.MSelectionList()
     sel.add(_name_of(made))
     mobj = sel.getDependNode(0)
     if scope._joins_by_itself():
@@ -1157,7 +1157,7 @@ def curves_of(x: Any) -> list:
     if journal.LIST_TYPE:
         journal.check_lists((x,))
     found: list = []
-    seen: dict = {}
+    seen:  dict = {}
 
     def add_source(mp):
         if not mp.isDestination:
@@ -1168,7 +1168,7 @@ def curves_of(x: Any) -> list:
         node = src.node()
         if node.hasFn(OpenMaya.MFn.kAnimCurve):
             handle = OpenMaya.MObjectHandle(node)
-            known = seen.setdefault(handle.hashCode(), [])
+            known  = seen.setdefault(handle.hashCode(), [])
             if not any(h == handle for h in known):
                 known.append(handle)
                 found.append(_cast(node))

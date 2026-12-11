@@ -79,7 +79,7 @@ class TestComponentsConstruction(MayaTestCase):
 
     def test_f_on_mesh_shape_is_whole_kind_handle(self):
         _, shape = _cube()
-        faces    = Node(shape).f
+        faces = Node(shape).f
         self.assertIsInstance(faces, Components)
         # re-pinned (user decision 2026-10-16, the predicate guard): a method
         self.assertTrue(faces.is_all())
@@ -92,7 +92,7 @@ class TestComponentsConstruction(MayaTestCase):
 
     def test_e_on_transform_resolves_to_its_single_mesh_shape(self):
         xform, shape = _cube()
-        edges        = Node(xform).e
+        edges = Node(xform).e
         self.assertIsInstance(edges, Components)
         self.assertEqual(edges.get_kind(),  "e")
         self.assertEqual(edges.get_count(), 12)
@@ -118,7 +118,7 @@ class TestComponentsConstruction(MayaTestCase):
         self.assertNotIsInstance(face, Components)
 
     def test_f_without_a_mesh_still_raises(self):
-        joint    = cmds.createNode("joint", name="joint1")
+        joint = cmds.createNode("joint", name="joint1")
         xform, _ = _circle()
         with self.assertRaises(AttributeError):
             _ = Node(joint).f
@@ -129,7 +129,7 @@ class TestComponentsConstruction(MayaTestCase):
 
     def test_explicit_carrier_is_a_sorted_set_and_builds_no_plugs(self):
         xform, shape = _cube()
-        verts        = Components(Node(xform), "vtx", [4, 0, 2, 2])
+        verts = Components(Node(xform), "vtx", [4, 0, 2, 2])
         self.assertEqual(verts.get_kind(), "vtx")
         # re-pinned (user decision 2026-10-16, the predicate guard): a method
         self.assertFalse(verts.is_all())
@@ -142,12 +142,12 @@ class TestComponentsConstruction(MayaTestCase):
 
     def test_explicit_carrier_from_ndarray_and_negative_wrap(self):
         _, shape = _cube()
-        verts    = Components(shape, "vtx", np.array([-1, 1]))
+        verts = Components(shape, "vtx", np.array([-1, 1]))
         np.testing.assert_array_equal(verts.get_indices(), [1, 7])
 
     def test_explicit_carrier_whole_kind(self):
         _, shape = _cube()
-        uvs      = Components(shape, "uv")
+        uvs = Components(shape, "uv")
         # re-pinned (user decision 2026-10-16, the predicate guard): a method
         self.assertTrue(uvs.is_all())
         self.assertEqual(uvs.get_count(), 14)
@@ -155,7 +155,7 @@ class TestComponentsConstruction(MayaTestCase):
 
     def test_explicit_carrier_rejections(self):
         xform, shape = _cube()
-        joint        = cmds.createNode("joint", name="joint1")
+        joint = cmds.createNode("joint", name="joint1")
         with self.assertRaises(TypeError):
             Components(shape)
         with self.assertRaises(TypeError):
@@ -177,14 +177,14 @@ class TestComponentsConstruction(MayaTestCase):
 
     def test_synonyms_canonicalise(self):
         _, shape = _cube()
-        uvs      = Components(shape, "map", [1, 0])
+        uvs = Components(shape, "map", [1, 0])
         self.assertEqual(uvs.get_kind(), "uv")
         self.assertEqual(uvs.get_names(), [f"{shape}.map[0:1]"])
         self.assertEqual(Components(shape, "pnts", [3]).get_kind(), "vtx")
 
     def test_string_constructor(self):
         xform, shape = _cube()
-        faces        = Components("pCube1.f[0:3]")
+        faces = Components("pCube1.f[0:3]")
         self.assertEqual(faces.get_kind(), "f")
         self.assertEqual(str(faces.get_shape()), "pCube1Shape")
         np.testing.assert_array_equal(faces.get_indices(), [0, 1, 2, 3])
@@ -225,7 +225,7 @@ class TestComponentsConstruction(MayaTestCase):
     def test_surface_whole_kind_resolves_distinct_cvs(self):
         # A default sphere is periodic in V: 77 controlPoints, 56 real CVs.
         xform, shape = _sphere_surface()
-        cvs          = Components(xform, "cv")
+        cvs = Components(xform, "cv")
         # re-pinned (user decision 2026-10-16, the predicate guard): a method
         self.assertTrue(cvs.is_all())
         self.assertEqual(cvs.get_count(),         56)
@@ -258,7 +258,7 @@ class TestComponentsIndexing(MayaTestCase):
 
     def test_int_keys(self):
         _, shape = _cube()
-        faces    = Node(shape).f
+        faces = Node(shape).f
         self.assertEqual(faces[2].get_names(),           [f"{shape}.f[2]"])
         self.assertEqual(faces[-1].get_names(),          [f"{shape}.f[5]"])
         self.assertEqual(faces[np.int64(3)].get_names(), [f"{shape}.f[3]"])
@@ -269,7 +269,7 @@ class TestComponentsIndexing(MayaTestCase):
 
     def test_slices_clamp_and_the_full_slice_is_the_handle(self):
         _, shape = _cube()
-        faces    = Node(shape).f
+        faces = Node(shape).f
         self.assertEqual(faces[:3].get_names(),   [f"{shape}.f[0:2]"])
         self.assertEqual(faces[:100].get_count(), 6)
         self.assertEqual(faces[2:4].get_names(),  [f"{shape}.f[2:3]"])
@@ -288,7 +288,7 @@ class TestComponentsIndexing(MayaTestCase):
 
     def test_sequence_keys(self):
         _, shape = _cube()
-        faces    = Node(shape).f
+        faces = Node(shape).f
         self.assertEqual(
             faces[[0, 1, 2, 5]].get_names(), [f"{shape}.f[0:2]", f"{shape}.f[5]"]
         )
@@ -303,7 +303,7 @@ class TestComponentsIndexing(MayaTestCase):
 
     def test_bool_and_non_integer_keys_are_type_errors(self):
         _, shape = _cube()
-        faces    = Node(shape).f
+        faces = Node(shape).f
         with self.assertRaises(TypeError):
             faces[True]
         with self.assertRaises(TypeError):
@@ -321,7 +321,7 @@ class TestComponentsIndexing(MayaTestCase):
 
     def test_indexing_is_positional_on_the_sorted_selection(self):
         _, shape = _cube()
-        picked   = Node(shape).f[[5, 2, 3]]
+        picked = Node(shape).f[[5, 2, 3]]
         np.testing.assert_array_equal(picked.get_indices(), [2, 3, 5])
         self.assertEqual(picked[0].get_names(),  [f"{shape}.f[2]"])
         self.assertEqual(picked[-1].get_names(), [f"{shape}.f[5]"])
@@ -331,7 +331,7 @@ class TestComponentsIndexing(MayaTestCase):
 
     def test_surface_handle_indexes_the_grid_row_major(self):
         xform, shape = _sphere_surface()
-        cvs          = Components(xform, "cv")
+        cvs = Components(xform, "cv")
         np.testing.assert_array_equal(cvs[0].get_indices(), [[0, 0]])
         np.testing.assert_array_equal(cvs[9].get_indices(), [[1, 1]])
         self.assertEqual(cvs[:2].get_names(), [f"{shape}.cv[0][0:1]"])
@@ -350,7 +350,7 @@ class TestComponentsOperators(MayaTestCase):
 
     def test_rshift_none_reads_the_native_ids(self):
         xform, shape = _cube()
-        faces        = Node(shape).f
+        faces = Node(shape).f
         np.testing.assert_array_equal(faces >> None, np.arange(6))
         np.testing.assert_array_equal(faces[[0, 4]] >> None, [0, 4])
         self.assertIsInstance(faces[:3] >> None, np.ndarray)
@@ -359,7 +359,7 @@ class TestComponentsOperators(MayaTestCase):
 
     def test_operator_rejections(self):
         _, shape = _cube()
-        faces    = Node(shape).f[:3]
+        faces = Node(shape).f[:3]
         with self.assertRaises(TypeError):
             faces >> "x"
         with self.assertRaises(TypeError):
@@ -377,7 +377,7 @@ class TestComponentsOperators(MayaTestCase):
 
     def test_no_length_no_iteration_no_arithmetic(self):
         _, shape = _cube()
-        faces    = Node(shape).f
+        faces = Node(shape).f
         with self.assertRaises(TypeError):
             len(faces)
         with self.assertRaises(TypeError):
@@ -392,7 +392,7 @@ class TestComponentsOperators(MayaTestCase):
 
     def test_equality_and_hashing(self):
         xform, shape = _cube()
-        node         = Node(shape)
+        node = Node(shape)
         self.assertEqual(node.f[:3], node.f[[2, 1, 0]])
         self.assertEqual(node.f, node.f[:])
         self.assertEqual(node.f, Components(xform, "f", range(6)))
@@ -405,7 +405,7 @@ class TestComponentsOperators(MayaTestCase):
 
     def test_bool_and_repr(self):
         _, shape = _cube()
-        node     = Node(shape)
+        node = Node(shape)
         self.assertTrue(node.f)
         self.assertFalse(node.f[6:])
         self.assertEqual(repr(node.f), f'Components("{shape}.f[*]")')
@@ -449,7 +449,7 @@ class TestComponentsOperators(MayaTestCase):
 
     def test_names_are_selectable(self):
         xform, shape = _cube()
-        node         = Node(shape)
+        node = Node(shape)
         cmds.select(node.f[[0, 1, 2, 5]].get_names())
         self.assertEqual(cmds.ls(sl=True), ["pCube1.f[0:2]", "pCube1.f[5]"])
         cmds.select(node.e.get_names())
@@ -467,7 +467,7 @@ class TestComponentsOperators(MayaTestCase):
 
     def test_type_predicates(self):
         _, shape = _cube()
-        faces    = Node(shape).f
+        faces = Node(shape).f
         self.assertTrue(_is_components(faces))
         self.assertFalse(_is_components(Node(shape)))
         self.assertFalse(_is_components("pCube1.f[0]"))
@@ -492,7 +492,7 @@ class TestNodeAliasFallback(MayaTestCase):
 
     def test_vtx_on_a_transform_resolves_to_the_shape(self):
         xform, shape = _cube()
-        handle       = Node(xform).vtx
+        handle = Node(xform).vtx
         self.assertIsInstance(handle, Plug)
         self.assertEqual(str(handle), "pCube1Shape.controlPoints")
         self.assertEqual(str(Node(xform).vtx[3]), "pCube1Shape.controlPoints[3]")
@@ -501,7 +501,7 @@ class TestNodeAliasFallback(MayaTestCase):
 
     def test_cv_on_a_surface_transform_is_a_component_plug(self):
         xform, _ = _sphere_surface()
-        handle   = Node(xform).cv
+        handle = Node(xform).cv
         self.assertIsInstance(handle, ComponentPlug)
         self.assertEqual(str(Node(xform).cv[1, 2]), "nurbsSphere1Shape.cv[1][2]")
         curve, _ = _circle()
@@ -576,7 +576,7 @@ class TestNormalise(MayaTestCase):
 
     def test_transform_with_two_shapes(self):
         xform, shapes = _two_shape_cube()
-        result        = normalise(Node(xform), want_shapes=True)
+        result = normalise(Node(xform), want_shapes=True)
         self.assertEqual([s.path for s in result], shapes)
         self.assertEqual({s.kind for s in result}, {"whole"})
         sel = self._one(Node(xform), want_shapes=False)
@@ -584,7 +584,7 @@ class TestNormalise(MayaTestCase):
 
     def test_mesh_shape_and_other_geometry_shapes(self):
         _, shape = _cube()
-        sel      = self._one(Node(shape))
+        sel = self._one(Node(shape))
         self.assertEqual((sel.kind, sel.path, sel.node_type), ("whole", shape, "mesh"))
         curve_xform, curve = _circle()
         self.assertEqual(self._one(Node(curve_xform)).path, curve)
@@ -664,7 +664,7 @@ class TestNormalise(MayaTestCase):
 
     def test_curve_cvs_are_flat_native_ids(self):
         _, shape = _circle()
-        sel      = self._one(Node(shape).cv[:3])
+        sel = self._one(Node(shape).cv[:3])
         self.assertEqual((sel.kind, sel.node_type), ("cv", "nurbsCurve"))
         self.assertEqual(sel.tokens, ("cv[0:2]",))
         self.assertFalse(sel.flat)
@@ -707,7 +707,7 @@ class TestNormalise(MayaTestCase):
 
     def test_face_selections(self):
         xform, shape = _cube()
-        sel          = self._one(Node(xform).f[[0, 1, 2, 5]])
+        sel = self._one(Node(xform).f[[0, 1, 2, 5]])
         self.assertEqual(sel.tokens, ("f[0:2]", "f[5]"))
         np.testing.assert_array_equal(sel.indices, [0, 1, 2, 5])
         self.assertFalse(sel.is_all)
@@ -767,7 +767,7 @@ class TestNormalise(MayaTestCase):
 
     def test_numbers_none_and_strings_raise_naming_the_element(self):
         xform, shape = _cube()
-        node         = Node(xform)
+        node = Node(xform)
         with self.assertRaises(TypeError) as ctx:
             normalise(List([node, 5, None]), want_shapes=True)
         self.assertIn("element [1]", str(ctx.exception))
@@ -813,7 +813,7 @@ class TestNormalise(MayaTestCase):
 
     def test_empty_left_hand_side_raises(self):
         xform, _ = _cube()
-        faces    = Node(xform).f
+        faces = Node(xform).f
         for lhs in (List([]), [], (), faces[6:], [faces[6:]], faces[[]]):
             with self.assertRaises(ValueError) as ctx:
                 normalise(lhs, want_shapes=True)
@@ -821,7 +821,7 @@ class TestNormalise(MayaTestCase):
 
     def test_selection_indices_are_read_only(self):
         _, shape = _cube()
-        sel      = self._one(Node(shape).vtx[:3])
+        sel = self._one(Node(shape).vtx[:3])
         with self.assertRaises(ValueError):
             sel.indices[0] = 9
 
@@ -909,7 +909,7 @@ class TestAttributeFancyIndexing(MayaTestCase):
 
     def test_rejections(self):
         xform, _ = _cube()
-        node     = Node(xform)
+        node = Node(xform)
         with self.assertRaises(TypeError):
             node.vtx[[True, False]]
         with self.assertRaises(TypeError):
@@ -986,7 +986,7 @@ class TestMemberSpecContract(MayaTestCase):
         # user decision 6B (2026-10-17): inject / query / contains are the
         # tokens' protocol, the operators call them
         xform, _ = _cube()
-        node     = Node(xform)
+        node = Node(xform)
         with self.assertRaises(NotImplementedError):
             _Spec("cap").inject(node)
         with self.assertRaises(NotImplementedError):

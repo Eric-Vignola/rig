@@ -99,10 +99,10 @@ and a geometry data spec ends in `Attr` (`Mesh` is the shape's node class):
 ```python
 from rig.nodetypes import Mesh as MeshNode
 
-print(rig.MeshAttr is MeshNode, hasattr(rig, "Mesh"))  # False False -- rig.MeshAttr is the `mesh` data attribute; MeshNode is the shape
-print(rig.Matrix, rig.matrix)         # <class 'rig.spec.typed.Matrix'> <module 'rig.matrix' ...>
-print(rig.Color.__mro__[1].__name__)  # Float -- an RGB double3, not a colour value
-print(Typed("t").kargs["attributeType"], String("s").kargs["dataType"])   # typed string -- Typed holds any data, String one kind
+print(rig.MeshAttr is MeshNode, hasattr(rig, "Mesh"))                    # False False -- rig.MeshAttr is the `mesh` data attribute; MeshNode is the shape
+print(rig.Matrix, rig.matrix)                                            # <class 'rig.spec.typed.Matrix'> <module 'rig.matrix' ...>
+print(rig.Color.__mro__[1].__name__)                                     # Float -- an RGB double3, not a colour value
+print(Typed("t").kargs["attributeType"], String("s").kargs["dataType"])  # typed string -- Typed holds any data, String one kind
 ```
 
 ---
@@ -226,13 +226,13 @@ nodeA = Node.create("network", name="nodeA")
 objA  = Node.create("transform", name="objA")
 objA.t << [1, 2, 3]
 mix = nodeA << Typed("mixedInputArray", multi=True)   # -> Plug("nodeA.mixedInputArray")
-mix[0] << objA.wm            # matrix
-mix[1] << objA.message       # message
-mix[2] << objA.tx            # a number
-mix[3] << objA.t             # double3, connected whole, never per channel
-print(repr(mix), cmds.getAttr("nodeA.mixedInputArray", multiIndices=True))   # Plug("nodeA.mixedInputArray") [0, 1, 2, 3]
-print([mix[i].get_data_type() for i in range(4)], mix.get_data_type())       # ['matrix', 'Tdata', 'typed', 'double3'] compound
-print(cmds.getAttr("nodeA.mixedInputArray", keyable=True))                   # False
+mix[0] << objA.wm       # matrix
+mix[1] << objA.message  # message
+mix[2] << objA.tx       # a number
+mix[3] << objA.t        # double3, connected whole, never per channel
+print(repr(mix), cmds.getAttr("nodeA.mixedInputArray", multiIndices=True))  # Plug("nodeA.mixedInputArray") [0, 1, 2, 3]
+print([mix[i].get_data_type() for i in range(4)], mix.get_data_type())      # ['matrix', 'Tdata', 'typed', 'double3'] compound
+print(cmds.getAttr("nodeA.mixedInputArray", keyable=True))                  # False
 
 before = set(cmds.ls())
 mix[0] << objA.t                                     # rewired across kinds: a plain connect
@@ -255,8 +255,8 @@ disconnects and drops the data the old input left (a number stays);
 `>> None` on the root is one value per element, in index order.
 
 ```python
-mix << objA.message                                  # appends: the next free index
-mix << [1, None, objA.tx]                            # item i into [i]
+mix << objA.message        # appends: the next free index
+mix << [1, None, objA.tx]  # item i into [i]
 print(mix[1].get_inputs(), mix[1].get_data_type(), mix[5].get_inputs())   # List([]) Tdata List([Plug("objA.message")])
 try:
     mix << [1, "x"]
@@ -269,7 +269,7 @@ print(mix[3].get_data_type())                        # Tdata -- the matrix the i
 
 objC = Node.create("transform", name="objC")
 one  = nodeA << Typed("one")
-one << objA.wm
+one    << objA.wm
 objC.r << one                                        # as a source it reads as what it holds: a matrix
 print(cmds.nodeType(str(objC.r.get_inputs()[0].get_node())))   # decomposeMatrix
 ```
@@ -292,9 +292,9 @@ ctrl << Enum("mode", en=["off", "on", "auto"]) << 2
 print(cmds.attributeQuery("mode", node="ctrl", listEnum=True), ctrl.mode >> None)  # ['off:on:auto'] 2
 print(ctrl.mode.get_enums(), cmds.getAttr("ctrl.mode", asString=True))             # ['off', 'on', 'auto'] auto
 
-ctrl << Enum("side", en="L:R:")                                     # trailing colon optional
+ctrl << Enum("side", en="L:R:")                   # trailing colon optional
 ctrl << Enum("toggle")
-ctrl << Enum("axis", en=["x", "y", "z"], dv="z")                    # dv=2 is the same default
+ctrl << Enum("axis", en=["x", "y", "z"], dv="z")  # dv=2 is the same default
 print(cmds.attributeQuery("side", node="ctrl", listEnum=True), cmds.attributeQuery("toggle", node="ctrl", listEnum=True), ctrl.axis >> None)   # ['L:R'] ['False:True'] 2
 
 ctrl.mode << "on"                                                   # a field name sets its index
@@ -488,7 +488,7 @@ try:
     ctrl << hide
 except TypeError as e:
     print(str(e).split(";")[0])                 # this modifier is for attributes: write node.<attr> << it (a node takes lock / unlock)
-ctrl << unlock
+ctrl    << unlock
 ctrl.rz << unlock
 ```
 
@@ -743,10 +743,10 @@ A `Typed` clones as a `Typed`, whatever it holds (an element as a single
 one); the numbers are mirrored, a connection never is:
 
 ```python
-src << Typed("anyIn", multi=True)
+src          << Typed("anyIn", multi=True)
 src.anyIn[0] << src.t
 src.anyIn[2] << 4.0
-src.anyIn >> dst
+src.anyIn    >> dst
 src.anyIn[0] >> "dst.anyOne"
 print(at("dst.anyIn"), cmds.getAttr("dst.anyIn[2]"), dst.anyIn[0].get_inputs(), at("dst.anyOne"))   # typed 4.0 List([]) typed
 ```

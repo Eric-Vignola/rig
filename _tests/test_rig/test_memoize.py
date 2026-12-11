@@ -245,17 +245,17 @@ class TestMemoizeKeyCollisions(MayaTestCase):
             call_count["n"] += 1
             return a
 
-        self.assertEqual(identity(-1), -1)
-        self.assertEqual(identity(-2), -2)
-        self.assertEqual(call_count["n"], 2)
+        self.assertEqual(identity(-1),         -1)
+        self.assertEqual(identity(-2),         -2)
+        self.assertEqual(call_count["n"],      2)
         self.assertEqual(len(identity._cache), 2)
         # Both entries still dedupe.
-        self.assertEqual(identity(-1), -1)
-        self.assertEqual(identity(-2.0), -2)
+        self.assertEqual(identity(-1),    -1)
+        self.assertEqual(identity(-2.0),  -2)
         self.assertEqual(call_count["n"], 2)
 
     def _assert_distinct_ops(self, make, expected):
-        node          = Node.create("transform", name="n")
+        node = Node.create("transform", name="n")
         first, second = make(node)
         node.tx << 3
         self.assertNotEqual(str(first), str(second))
@@ -315,9 +315,9 @@ class TestMemoizeNodeKeyHardening(MayaTestCase):
             name = "recyc%d" % i
             node = Node.create("transform", name=name)
             # re-pinned (round 5 NW6): an API 2.0 handle (the same hashCode)
-            sel  = OpenMaya.MSelectionList()
+            sel = OpenMaya.MSelectionList()
             sel.add(name)
-            mobj = sel.getDependNode(0)
+            mobj      = sel.getDependNode(0)
             hash_code = OpenMaya.MObjectHandle(mobj).hashCode()
             key       = key_of(node)
             if hash_code in seen:
@@ -542,8 +542,8 @@ class TestPruneOnNewScene(MayaTestCase):
     def _build(self):
         from rig import constant
 
-        a = Node(cmds.createNode("transform", name="a"))
-        b = Node(cmds.createNode("transform", name="b"))
+        a     = Node(cmds.createNode("transform", name="a"))
+        b     = Node(cmds.createNode("transform", name="b"))
         built = (constant(42.0), a.tx + b.tx)
         entries = [
             entry

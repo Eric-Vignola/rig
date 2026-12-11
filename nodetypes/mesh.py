@@ -242,7 +242,7 @@ def _refuse_rig_points(points: Any, method: str, many: bool = False) -> None:
     takes = "points (MPoints, or rows of 3 numbers)" if many else "a point (an MPoint, or 3 numbers)"
     if _is_components(bad):
         what = f"the components {bad!r}"
-        fix  = (
+        fix = (
             "pass a position: a vertex's from the shape's get_points() (indexed by its "
             "id), or a vertex plug's value, .vtx[i].get()"
         )
@@ -251,7 +251,7 @@ def _refuse_rig_points(points: Any, method: str, many: bool = False) -> None:
         fix  = f"pass its value, {type(bad).__name__}({name!r}).get()"
         what = f"the plug {name!r}"
     else:
-        fix  = (
+        fix = (
             f"pass a position: Node({_name_of(bad)!r}).get_rotate_pivot(world_space=True), in "
             f"world space (then world_space=True here too: object space is the default), or its "
             f"translate's value, .t.get(), in its parent's space"
@@ -747,7 +747,7 @@ class Mesh(Geometry):
 
         # Loop over each face and check if all vertices are above the plane.
         face_indices = []
-        fn = type(self)._raw_get_fn_set(self)
+        fn           = type(self)._raw_get_fn_set(self)
         for face_idx in range(fn.numPolygons):
             if all(
                 (
@@ -1776,7 +1776,7 @@ def _own_history(node):
     and deformers between them are."""
     shape = type(node)._raw_get_mobject(node)
     if shape.hasFn(OpenMaya.MFn.kTransform):
-        fn    = OpenMaya.MFnDagNode(shape)
+        fn = OpenMaya.MFnDagNode(shape)
         shape = next(
             c for c in (fn.child(i) for i in range(fn.childCount()))
             if c.hasFn(OpenMaya.MFn.kShape) and not OpenMaya.MFnDagNode(c).isIntermediateObject
@@ -1788,7 +1788,7 @@ def _own_history(node):
     stack = [(shape, None)]
     while stack:
         obj, plug = stack.pop()
-        deformer  = obj.hasFn(OpenMaya.MFn.kGeometryFilt)
+        deformer = obj.hasFn(OpenMaya.MFn.kGeometryFilt)
         if deformer and (plug is None or OpenMaya.MFnAttribute(plug.attribute()).name != "outputGeometry"):
             continue
         key = (OpenMaya.MObjectHandle(obj).hashCode(), plug.logicalIndex() if deformer else -1)
@@ -1960,7 +1960,7 @@ def _face_points(mesh, vert_counts, counts, points, indices):
     centred |= ~(height <= 1e-6 * size)
 
     faces, first = np.unique(tri_face, return_index=True)
-    moved = ~centred[faces]
+    moved                 = ~centred[faces]
     centres[faces[moved]] = ((a + b + c) / 3.0)[first[moved]]
     return centres[:, :dim]
 
@@ -1997,13 +1997,13 @@ def _holed_mesh(
     point), the holes are added there and the points are put back. Built as data, not on the
     shape: ``setPoints`` on a shape would leave tweaks and a cached input mesh.
     """
-    corners   = sorted({v for loops in holes.values() for loop in loops for v in loop})
-    size      = float(np.abs(points).max(initial=0.0))
-    step      = 1.0 + size * 1e-6  # a few float32 steps apart at any size
-    far       = size + 2.0 * step
-    real      = OpenMaya.MPointArray(points.tolist())
-    parked    = OpenMaya.MPointArray(real)
-    spot      = {}
+    corners = sorted({v for loops in holes.values() for loop in loops for v in loop})
+    size    = float(np.abs(points).max(initial=0.0))
+    step    = 1.0 + size * 1e-6  # a few float32 steps apart at any size
+    far     = size + 2.0 * step
+    real    = OpenMaya.MPointArray(points.tolist())
+    parked  = OpenMaya.MPointArray(real)
+    spot    = {}
     for k, v in enumerate(corners):
         spot[v] = parked[v] = OpenMaya.MPoint(far + step * (k % 4096), far, far + step * (k // 4096))
     data = OpenMaya.MFnMeshData().create()
@@ -2083,7 +2083,7 @@ def _mesh_topology(
     for fi in range(len(counts)):
         c          = int(counts[fi])
         face_verts = indices[offset : offset + c].tolist()
-        offset    += c
+        offset += c
         if fi in hole_map:
             loops      = _face_hole_loops(fi, face_verts, hole_map[fi])
             on_holes   = {v for loop in loops for v in loop}
@@ -2121,7 +2121,7 @@ def _holed_uvs(
     mesh_starts = np.concatenate(([0], np.cumsum(mesh_counts)))
     uv_starts   = np.concatenate(([0], np.cumsum(uv_counts)))
     counts, ids = [], []
-    previous    = 0
+    previous = 0
     for face in sorted(holes):
         # the faces before this one keep their assignment
         counts.append(uv_counts[previous:face])
@@ -2132,7 +2132,7 @@ def _holed_uvs(
             by_vertex  = dict(zip(face_verts, uv_ids[uv_starts[face] : uv_starts[face + 1]].tolist()))
             on_holes   = {v for loop in holes[face] for v in loop}
             built      = [v for v in face_verts if v not in on_holes]
-            built     += [v for loop in holes[face] for v in loop]
+            built += [v for loop in holes[face] for v in loop]
             ids.append(np.array([by_vertex[v] for v in built], dtype=np.int64))
         elif n_uvs:
             raise RuntimeError(
@@ -2344,7 +2344,7 @@ def _apart(normals: np.ndarray, i: np.ndarray, j: np.ndarray, tol: float) -> np.
     out = i != j
     sel = np.flatnonzero(out)
     if len(sel):
-        d = normals[i[sel]] - normals[j[sel]]
+        d        = normals[i[sel]] - normals[j[sel]]
         out[sel] = np.einsum("ij,ij->i", d, d) > tol * tol
     return out
 
@@ -2356,13 +2356,13 @@ def _face_loops(counts: np.ndarray, indices: np.ndarray, holes: dict) -> tuple:
     row ``end`` of the next corner of its loop. A holed face has a loop for its
     outer corners and one for each of its `holes` (``{face: [hole loop, ...]}``,
     as `_mesh_topology` gives them)."""
-    n_rows = len(indices)
-    starts = np.cumsum(counts) - counts
-    end    = np.arange(1, n_rows + 1, dtype=np.int64)
-    last   = starts + counts - 1
-    keep   = counts > 0
+    n_rows          = len(indices)
+    starts          = np.cumsum(counts) - counts
+    end             = np.arange(1, n_rows + 1, dtype=np.int64)
+    last            = starts + counts - 1
+    keep            = counts > 0
     end[last[keep]] = starts[keep]
-    start = np.arange(n_rows, dtype=np.int64)
+    start           = np.arange(n_rows, dtype=np.int64)
     if not holes:
         return start, end
     drop, extra_a, extra_b = [], [], []
@@ -2376,7 +2376,7 @@ def _face_loops(counts: np.ndarray, indices: np.ndarray, holes: dict) -> tuple:
         for loop_rows in [outer] + [[row_of[v] for v in loop] for loop in loops]:
             extra_a.extend(loop_rows)
             extra_b.extend(loop_rows[1:] + loop_rows[:1])
-    mask = np.ones(n_rows, dtype=bool)
+    mask       = np.ones(n_rows, dtype=bool)
     mask[drop] = False
     return (
         np.concatenate((start[mask], np.asarray(extra_a, dtype=np.int64))),
@@ -2411,12 +2411,12 @@ def _hard_edges(
     )
     if not len(indices):
         return none
-    first_id = np.empty(n_points, dtype=np.int64)
+    first_id          = np.empty(n_points, dtype=np.int64)
     first_id[indices] = ids
-    split_rows = first_id[indices] != ids
+    split_rows        = first_id[indices] != ids
     if not split_rows.any():
         return none
-    split_vertex = np.zeros(n_points, dtype=bool)
+    split_vertex                      = np.zeros(n_points, dtype=bool)
     split_vertex[indices[split_rows]] = True
     if holes:
         return _hard_edges_holed(counts, indices, holes, normals, ids, n_points, split_vertex) + (None,)
@@ -2434,18 +2434,18 @@ def _hard_edges(
     keep   = counts > 0
     nxt[(starts + counts - 1)[keep]] = starts[keep]
     va, vb = indices, indices[nxt]
-    n      = np.int64(n_points)
-    keys   = np.minimum(va, vb) * n + np.maximum(va, vb)
-    order  = np.argsort(keys, kind="stable")
-    sk     = keys[order]
-    same   = sk[1:] == sk[:-1]
+    n     = np.int64(n_points)
+    keys  = np.minimum(va, vb) * n + np.maximum(va, vb)
+    order = np.argsort(keys, kind="stable")
+    sk    = keys[order]
+    same  = sk[1:] == sk[:-1]
     # the first of exactly two half-edges with one key
     pair = same.copy()
-    pair[1:] &= ~same[:-1]
+    pair[1:]  &= ~same[:-1]
     pair[:-1] &= ~same[1:]
-    first  = np.flatnonzero(pair)
+    first = np.flatnonzero(pair)
     h1, h2 = order[first], order[first + 1]
-    near   = split_vertex[va[h1]] | split_vertex[vb[h1]]
+    near = split_vertex[va[h1]] | split_vertex[vb[h1]]
     first, h1, h2 = first[near], h1[near], h2[near]
     face_of = np.repeat(np.arange(len(counts), dtype=np.int64), counts)
     face1, face2 = face_of[h1], face_of[h2]
@@ -2457,15 +2457,15 @@ def _hard_edges(
     at_a    = np.where(forward, h2, nxt[h2])
     at_b    = np.where(forward, nxt[h2], h2)
     split   = _apart(normals, ids[h1], ids[at_a], _SPLIT_TOL)
-    split  |= _apart(normals, ids[nxt[h1]], ids[at_b], _SPLIT_TOL)
-    hard    = np.flatnonzero(split)
+    split |= _apart(normals, ids[nxt[h1]], ids[at_b], _SPLIT_TOL)
+    hard = np.flatnonzero(split)
     first, h1, face1 = first[hard], h1[hard], face1[hard]
     corners = h1 - starts[face1]
     # each unique edge's first-seen rank (its id in a mesh built from these lists)
-    group   = np.flatnonzero(np.concatenate(([True], ~same)))
-    rank    = np.empty(len(group), dtype=np.int64)
+    group = np.flatnonzero(np.concatenate(([True], ~same)))
+    rank  = np.empty(len(group), dtype=np.int64)
     rank[np.argsort(order[group], kind="stable")] = np.arange(len(group), dtype=np.int64)
-    guess   = rank[np.searchsorted(group, first, side="right") - 1]
+    guess = rank[np.searchsorted(group, first, side="right") - 1]
     return np.stack((va[h1], vb[h1]), axis=1), face1, corners, guess
 
 
@@ -2474,26 +2474,26 @@ def _hard_edges_near(counts, indices, normals, ids, n_points, split_vertex) -> t
     ``(pairs, faces, corners)``, from the half-edges from and to the corners at a
     split vertex only (once each: one from a split corner's previous corner is
     listed when that is no split corner)."""
-    starts = np.cumsum(counts) - counts
+    starts   = np.cumsum(counts) - counts
     at_split = split_vertex[indices]
-    rows  = np.flatnonzero(at_split)
-    face  = np.searchsorted(starts, rows, side="right") - 1
-    first = starts[face]
-    last  = first + counts[face] - 1
-    nxt   = np.where(rows == last, first, rows + 1)
-    prv   = np.where(rows == first, last, rows - 1)
-    lone  = ~at_split[prv]
-    a = np.concatenate((rows, prv[lone]))
-    b = np.concatenate((nxt, rows[lone]))
+    rows     = np.flatnonzero(at_split)
+    face     = np.searchsorted(starts, rows, side="right") - 1
+    first    = starts[face]
+    last     = first + counts[face] - 1
+    nxt      = np.where(rows == last, first, rows + 1)
+    prv      = np.where(rows == first, last, rows - 1)
+    lone     = ~at_split[prv]
+    a        = np.concatenate((rows, prv[lone]))
+    b        = np.concatenate((nxt, rows[lone]))
     va, vb = indices[a], indices[b]
-    keys   = np.minimum(va, vb) * np.int64(n_points) + np.maximum(va, vb)
-    order  = np.argsort(keys, kind="stable")
-    sk     = keys[order]
-    same   = sk[1:] == sk[:-1]
-    pair = same.copy()
-    pair[1:] &= ~same[:-1]
+    keys  = np.minimum(va, vb) * np.int64(n_points) + np.maximum(va, vb)
+    order = np.argsort(keys, kind="stable")
+    sk    = keys[order]
+    same  = sk[1:] == sk[:-1]
+    pair  = same.copy()
+    pair[1:]  &= ~same[:-1]
     pair[:-1] &= ~same[1:]
-    first  = np.flatnonzero(pair)
+    first = np.flatnonzero(pair)
     h1, h2 = order[first], order[first + 1]
     face1  = np.searchsorted(starts, a[h1], side="right") - 1
     face2  = np.searchsorted(starts, a[h2], side="right") - 1
@@ -2504,8 +2504,8 @@ def _hard_edges_near(counts, indices, normals, ids, n_points, split_vertex) -> t
     at_a    = np.where(forward, a[h2], b[h2])
     at_b    = np.where(forward, b[h2], a[h2])
     split   = _apart(normals, ids[a[h1]], ids[at_a], _SPLIT_TOL)
-    split  |= _apart(normals, ids[b[h1]], ids[at_b], _SPLIT_TOL)
-    hard    = np.flatnonzero(split)
+    split |= _apart(normals, ids[b[h1]], ids[at_b], _SPLIT_TOL)
+    hard = np.flatnonzero(split)
     h1, face1 = h1[hard], face1[hard]
     return np.stack((va[h1], vb[h1]), axis=1), face1, a[h1] - starts[face1]
 
@@ -2518,14 +2518,14 @@ def _hard_edges_holed(counts, indices, holes, normals, ids, n_points, split_vert
     near = np.flatnonzero(split_vertex[indices[a]] | split_vertex[indices[b]])
     a, b = a[near], b[near]
     va, vb = indices[a], indices[b]
-    keys   = np.minimum(va, vb) * np.int64(n_points) + np.maximum(va, vb)
-    order  = np.argsort(keys, kind="stable")
-    sk     = keys[order]
-    same   = sk[1:] == sk[:-1]
-    pair = same.copy()
-    pair[1:] &= ~same[:-1]
+    keys  = np.minimum(va, vb) * np.int64(n_points) + np.maximum(va, vb)
+    order = np.argsort(keys, kind="stable")
+    sk    = keys[order]
+    same  = sk[1:] == sk[:-1]
+    pair  = same.copy()
+    pair[1:]  &= ~same[:-1]
     pair[:-1] &= ~same[1:]
-    first  = np.flatnonzero(pair)
+    first = np.flatnonzero(pair)
     h1, h2 = order[first], order[first + 1]
     face1  = np.searchsorted(starts, a[h1], side="right") - 1
     face2  = np.searchsorted(starts, a[h2], side="right") - 1
@@ -2536,10 +2536,10 @@ def _hard_edges_holed(counts, indices, holes, normals, ids, n_points, split_vert
     at_a    = np.where(forward, a[h2], b[h2])
     at_b    = np.where(forward, b[h2], a[h2])
     split   = _apart(normals, ids[a[h1]], ids[at_a], _SPLIT_TOL)
-    split  |= _apart(normals, ids[b[h1]], ids[at_b], _SPLIT_TOL)
-    hard    = np.flatnonzero(split)
+    split |= _apart(normals, ids[b[h1]], ids[at_b], _SPLIT_TOL)
+    hard = np.flatnonzero(split)
     h1, face1 = h1[hard], face1[hard]
-    corners = a[h1] - starts[face1]
+    corners                              = a[h1] - starts[face1]
     corners[np.isin(face1, list(holes))] = -1
     return np.stack((va[h1], vb[h1]), axis=1), face1, corners
 
@@ -2670,14 +2670,14 @@ def _first_seen_edges(fn: OpenMaya.MFnMesh, pairs: np.ndarray, lists: tuple | No
     keep   = counts > 0
     nxt[(starts + counts - 1)[keep]] = starts[keep]
     a, b   = verts, verts[nxt]
-    n      = np.int64(max(int(verts.max()), int(pairs.max())) + 1)
-    keys   = np.minimum(a, b) * n + np.maximum(a, b)
+    n    = np.int64(max(int(verts.max()), int(pairs.max())) + 1)
+    keys = np.minimum(a, b) * n + np.maximum(a, b)
     uniq, first = np.unique(keys, return_index=True)
-    rank   = np.empty(len(uniq), dtype=np.int64)
+    rank = np.empty(len(uniq), dtype=np.int64)
     rank[np.argsort(first, kind="stable")] = np.arange(len(uniq), dtype=np.int64)
-    want   = np.minimum(pairs[:, 0], pairs[:, 1]) * n + np.maximum(pairs[:, 0], pairs[:, 1])
-    at     = np.searchsorted(uniq, want)
-    at     = np.minimum(at, len(uniq) - 1)
+    want = np.minimum(pairs[:, 0], pairs[:, 1]) * n + np.maximum(pairs[:, 0], pairs[:, 1])
+    at   = np.searchsorted(uniq, want)
+    at   = np.minimum(at, len(uniq) - 1)
     return np.where(uniq[at] == want, rank[at], -1)
 
 
@@ -2738,7 +2738,7 @@ def _set_normals(fn: OpenMaya.MFnMesh, faces, vertices, normals, hard) -> None:
         np.asarray(vertices).tolist(),
         OpenMaya.MSpace.kObject,
     )
-    fn    = OpenMaya.MFnMesh(fn.object())  # a new one after the edit (see _MeshUpdateCommand)
+    fn = OpenMaya.MFnMesh(fn.object())  # a new one after the edit (see _MeshUpdateCommand)
     # every edge's smoothing again, in one call (about 1 ms for 40k edges, where a
     # walk over the edges of the set vertices cost about 2.5 us a vertex): the
     # edges `hard` hard, every other one smooth
@@ -2773,14 +2773,14 @@ def _differing(fn: OpenMaya.MFnMesh, shading: _Shading, normals: np.ndarray) -> 
         if not (np.einsum("ij,ij->i", d, d) > _LOCK_TOL * _LOCK_TOL).any():
             none = np.empty(0, dtype=np.int64)
             return none, none
-    now_ids = _normal_ids_now(fn)
-    rows    = _rows_now(fn, shading.indices, shading.counts) if shading.holes else None
-    want    = shading.ids if rows is None else shading.ids[rows]
-    link    = np.full(len(now), -1, dtype=np.int64)
+    now_ids       = _normal_ids_now(fn)
+    rows          = _rows_now(fn, shading.indices, shading.counts) if shading.holes else None
+    want          = shading.ids if rows is None else shading.ids[rows]
+    link          = np.full(len(now), -1, dtype=np.int64)
     link[now_ids] = want
-    one     = link[now_ids] == want
-    far     = np.zeros(len(now), dtype=bool)
-    known   = np.flatnonzero(link >= 0)
+    one           = link[now_ids] == want
+    far           = np.zeros(len(now), dtype=bool)
+    known         = np.flatnonzero(link >= 0)
     if len(known):
         d          = now[known] - normals[link[known]]
         far[known] = np.einsum("ij,ij->i", d, d) > _LOCK_TOL * _LOCK_TOL
@@ -2808,7 +2808,7 @@ def _lock_differing(fn: OpenMaya.MFnMesh, shading: _Shading, hard: list[int]) ->
         OpenMaya.MFnMesh().copy(fn.object(), data)
         copy = OpenMaya.MFnMesh(data)
         copy.setPoints(OpenMaya.MPointArray(points.tolist()))
-        both      = np.isin(rows, _differing(copy, shading, normals)[0])
+        both = np.isin(rows, _differing(copy, shading, normals)[0])
         rows, ids = rows[both], ids[both]
     if not len(rows):
         return (), ()
@@ -3094,9 +3094,9 @@ def _mesh_update(
         raise ValueError(_history_refusal(method, mesh, fn))
     _, _, holes = _mesh_topology(data)
     counts_now, ids_now = fn.getVertices()
-    counts = np.asarray(data.counts, dtype=np.int64).ravel()
-    indices = np.asarray(data.indices, dtype=np.int64).ravel()
-    holes_now = [(int(face), [int(v) for v in verts]) for face, verts in fn.getHoles()]
+    counts     = np.asarray(data.counts, dtype=np.int64).ravel()
+    indices    = np.asarray(data.indices, dtype=np.int64).ravel()
+    holes_now  = [(int(face), [int(v) for v in verts]) for face, verts in fn.getHoles()]
     holes_data = []
     if data.hole_faces is not None and len(data.hole_faces):
         offset = 0
@@ -3228,8 +3228,8 @@ def _propagate_holes_to_uvs(mesh_data: MeshData, uv_list: UVList) -> None:
             hole_counts.append(count)
 
         if hole_faces:
-            uv.hole_faces   = np.array(hole_faces, dtype=mesh_data.hole_faces.dtype)
-            uv.hole_counts  = np.array(hole_counts, dtype=mesh_data.hole_counts.dtype)
+            uv.hole_faces   = np.array(hole_faces,      dtype=mesh_data.hole_faces.dtype)
+            uv.hole_counts  = np.array(hole_counts,     dtype=mesh_data.hole_counts.dtype)
             uv.hole_indices = np.array(uv_hole_indices, dtype=int)
 
 
@@ -3341,7 +3341,7 @@ def _links(fn: OpenMaya.MFnMesh, array: str, name: str) -> tuple:
     delete of the set, which removes their connections, so each is the
     non-networked twin of the plug the query gives (see `_base._unnetworked`:
     Maya frees a networked one with its connection)."""
-    element  = _set_element(fn, array, name)
+    element = _set_element(fn, array, name)
     children = [
         (c, [_unnetworked(d) if d.isNetworked else d for d in element.child(c).destinations()])
         for c in range(element.numChildren())
@@ -3430,7 +3430,7 @@ def _put_shading(fn: OpenMaya.MFnMesh, hard: list[int], unlock: tuple) -> None:
     faces, verts = unlock[:2]
     if len(faces):
         fn.unlockFaceVertexNormals(np.asarray(faces).tolist(), np.asarray(verts).tolist())
-    flags = np.ones(fn.numEdges, dtype=bool)
+    flags                                   = np.ones(fn.numEdges, dtype=bool)
     flags[np.asarray(hard, dtype=np.int64)] = False
     fn.setEdgeSmoothings(list(range(fn.numEdges)), flags.tolist())
     fn.cleanupEdgeSmoothing()
@@ -3457,10 +3457,10 @@ class _MeshUpdateCommand(_MeshEdit):
         _run_undoable(self)
 
     def doIt(self) -> None:
-        fn = OpenMaya.MFnMesh(self._path)
-        old_points = fn.getPoints(self._space)
+        fn          = OpenMaya.MFnMesh(self._path)
+        old_points  = fn.getPoints(self._space)
         old_shading = _shading_now(fn) if self._shading is not None else None
-        self._old = (old_points, old_shading)
+        self._old   = (old_points, old_shading)
         self.redoIt()
 
     # A new MFnMesh after each edit that updates the surface: one kept across setPoints

@@ -65,8 +65,8 @@ def _build_scene():
     (a blinn), ``body`` (a cube, ``bodyShape``), ``crv`` (a curve), ``|g1|a``
     and ``|g2|a``, ``box`` (a container), ``L`` (a display layer), ``s1`` (an
     object set). The current namespace is the root."""
-    cmds.createNode("joint", name="j1")
-    cmds.createNode("joint", name="spine_01")
+    cmds.createNode("joint",     name="j1")
+    cmds.createNode("joint",     name="spine_01")
     cmds.createNode("transform", name="grp")
     cmds.shadingNode("blinn", asShader=True, name="red")
     cmds.polyCube(name="body", ch=False)
@@ -243,11 +243,11 @@ class TestReference(MayaTestCase):
     # -- the hooks
 
     def test_a_geometry_class_takes_a_transform_for_its_shape(self):
-        self.assertEqual(repr(Mesh("body")), 'Mesh("bodyShape")')
+        self.assertEqual(repr(Mesh("body")),       'Mesh("bodyShape")')
         self.assertEqual(repr(Mesh(Node("body"))), 'Mesh("bodyShape")')
-        self.assertEqual(repr(Geometry("body")), 'Mesh("bodyShape")')
-        self.assertEqual(repr(NurbsCurve("crv")), 'NurbsCurve("crvShape")')
-        self.assertEqual(repr(Geometry("crv")), 'NurbsCurve("crvShape")')
+        self.assertEqual(repr(Geometry("body")),   'Mesh("bodyShape")')
+        self.assertEqual(repr(NurbsCurve("crv")),  'NurbsCurve("crvShape")')
+        self.assertEqual(repr(Geometry("crv")),    'NurbsCurve("crvShape")')
         # the first NON-intermediate shape of the class's type
         orig = cmds.createNode("mesh", name="bodyOrig", parent="body")
         cmds.setAttr(f"{orig}.intermediateObject", True)
@@ -532,7 +532,7 @@ class TestInternalSites(MayaTestCase):
         _build_scene()
 
     def test_the_cast_never_runs_the_reference(self):
-        calls = []
+        calls    = []
         original = _base._refer
 
         def counting(cls, args, kwargs):

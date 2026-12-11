@@ -133,7 +133,7 @@ class _Case(UndoWalk, MayaTestCase):
 class TestTheValue(_Case):
     def test_keys_are_a_value_not_a_node(self):
         before = _nodes()
-        k = AnimCurve([0, 1, 0, 2])
+        k      = AnimCurve([0, 1, 0, 2])
         self.assertIs(type(k), anim_keys._Keys)
         self.assertFalse(isinstance(k, AnimCurve))
         self.assertEqual(repr(k), "AnimCurve([0.0, 1.0, 0.0, 2.0], times=[0.0, 1.0, 2.0, 3.0])")
@@ -217,7 +217,7 @@ class TestTheValue(_Case):
         self.assertTrue(np.isnan(k.in_slopes[0]) and k.in_slopes[1] == 2.0)
 
     def test_keys_pickle(self):
-        k = AnimCurve([0, 90], times=[0, 24], out_slopes=[1, 2], infinity="cycle")
+        k    = AnimCurve([0, 90], times=[0, 24], out_slopes=[1, 2], infinity="cycle")
         back = pickle.loads(pickle.dumps(k))
         self.assertEqual(repr(back), repr(k))
         np.testing.assert_array_equal(back.out_slopes, [1, 2])
@@ -268,7 +268,7 @@ class TestDetection(_Case):
 
     def test_compound_specs_and_an_element(self):
         n = _cube("n")
-        n << Euler("e") << Color("col") << Quat("q") << Float("arr", multi=True)
+        n        << Euler("e") << Color("col") << Quat("q") << Float("arr", multi=True)
         n.arr[2] << 0
         for plug, kind in ((n.e, "animCurveTA"), (n.col, "animCurveTU"), (n.q, "animCurveTU")):
             with self.subTest(plug=str(plug)):
@@ -292,11 +292,11 @@ class TestDetection(_Case):
 
     def test_an_int_is_linear_and_rounded_by_the_attribute(self):
         n = _cube("n")
-        n << Int("cnt")
+        n     << Int("cnt")
         n.cnt << AnimCurve([1, 3])
         self.assertEqual(cmds.keyTangent(_curve_of("n.cnt"), query=True, ott=True), ["linear", "linear"])
         self.assertEqual(cmds.getAttr("n.cnt", time=0.5), 2)
-        n << Bool("on")
+        n    << Bool("on")
         n.on << AnimCurve([0, 1], tangents="linear")
         self.assertEqual(cmds.keyTangent(_curve_of("n.on"), query=True, ott=True), ["linear", "linear"])
 
@@ -336,7 +336,7 @@ class TestUnits(_Case):
 
     def test_a_time_curve_takes_frames(self):
         n = _cube("n")
-        n << Time("tm")
+        n    << Time("tm")
         n.tm << AnimCurve([0, 10, 40], times=[0, 10, 20])
         self.assertEqual(cmds.nodeType(_curve_of("n.tm")), "animCurveTT")
         self.assertEqual(_values("n_tm"), [0.0, 10.0, 40.0])
@@ -353,7 +353,7 @@ class TestUnits(_Case):
 
 class TestShapes(_Case):
     def test_compound_shapes(self):
-        n = _cube("n")
+        n    = _cube("n")
         data = np.arange(30, dtype=float).reshape(10, 3)
         self.assertEqual(n.t << AnimCurve(data), Plug("n.translate"))
         for i, axis in enumerate("XYZ"):
@@ -379,7 +379,7 @@ class TestShapes(_Case):
         self.assertIsNone(_curve_of("n.ty"))
         self.assertEqual(cmds.getAttr("n.ty"), 4.0)
         self.assertEqual(cmds.getAttr("n.tz"), 0.0)
-        self.assertEqual(self.undo_name(), "rig.animcurve")
+        self.assertEqual(self.undo_name(),     "rig.animcurve")
         self.undo_steps(1)
         self.assertIsNone(_curve_of("n.tx"))
         # a refused keys slot sets nothing, not even the slot before it
@@ -411,7 +411,7 @@ class TestShapes(_Case):
 
     def test_enum_field_names(self):
         n = _cube("n")
-        n << Enum("mode", en="off:on:auto")
+        n      << Enum("mode", en="off:on:auto")
         n.mode << AnimCurve(["off", "On", 2, "auto"])
         self.assertEqual(_values("n_mode"), [0.0, 1.0, 2.0, 2.0])
         self.assertRefusesWithNothingChanged(TypeError, lambda: n.mode << AnimCurve(["off", "sideways"]), "sideways")
@@ -530,9 +530,9 @@ class TestConnected(_Case):
     def _replaced(self, make, plug, others=()):
         def body():
             driver = make()
-            kept = {o: _inputs(o) for o in others}
-            nodes = _nodes()
-            p = Plug(plug)
+            kept   = {o: _inputs(o) for o in others}
+            nodes  = _nodes()
+            p      = Plug(plug)
             self.assertIs(p << AnimCurve([0, 10], times=[0, 10]), p)
             curve = _curve_of(plug)
             self.assertIsNotNone(curve)
@@ -601,7 +601,7 @@ class TestConnected(_Case):
 
         def body():
             make()
-            pb = cmds.ls(type="pairBlend")
+            pb    = cmds.ls(type="pairBlend")
             nodes = _nodes()
             Plug("a.tx") << AnimCurve([0, 10])
             self.assertEqual(_inputs("a.tx"), ["a_translateX.output"])
@@ -676,29 +676,29 @@ class TestReRun(_Case):
         np.testing.assert_allclose(_values("spin"), [3.0, 4.0])
 
     def test_unchanged_keys_write_nothing(self):
-        n = _cube("n")
+        n    = _cube("n")
         keys = AnimCurve([0, 1, 0], times=[0, 5, 10], in_slopes=[0, np.nan, 0], weighted=False, infinity="cycle")
         n.tx << keys
-        n.r << AnimCurve(np.arange(6.0).reshape(2, 3))
+        n.r  << AnimCurve(np.arange(6.0).reshape(2, 3))
         n.sx << AnimCurve([0, 1], weighted=True, out_weights=[2, np.nan], in_slopes=[np.nan, 3])
         cmds.flushUndo()
         with mock.patch.object(anim_keys, "_write", side_effect=AssertionError("an edit")):
-            n.tx << keys
-            n.r << AnimCurve(np.arange(6.0).reshape(2, 3))
+            n.tx         << keys
+            n.r          << AnimCurve(np.arange(6.0).reshape(2, 3))
             List([n.tx]) << keys
-            n.sx << AnimCurve([0, 1], weighted=True, out_weights=[2, np.nan], in_slopes=[np.nan, 3])
-            n.sx << AnimCurve("n_scaleX").get_keys()
+            n.sx         << AnimCurve([0, 1], weighted=True, out_weights=[2, np.nan], in_slopes=[np.nan, 3])
+            n.sx         << AnimCurve("n_scaleX").get_keys()
         self.assertTrue(_empty_queue())
 
     def test_a_shared_curve_gives_a_new_one(self):
         n = _cube("n")
-        n << Float("foo") << Float("bar")
+        n     << Float("foo") << Float("bar")
         n.foo << AnimCurve([1, 2])
         cmds.connectAttr("n_foo.output", "n.bar")
         n.foo << AnimCurve([7, 8])
         self.assertEqual(_curve_of("n.foo"), "n_foo1")
         self.assertEqual(_curve_of("n.bar"), "n_foo")
-        self.assertEqual(_values("n_foo"), [1.0, 2.0])
+        self.assertEqual(_values("n_foo"),   [1.0, 2.0])
         uuid = cmds.ls("n_foo1", uuid=True)
         n.foo << AnimCurve([9])
         self.assertEqual(cmds.ls(_curve_of("n.foo"), uuid=True), uuid)
@@ -738,7 +738,7 @@ class TestReRun(_Case):
             shutil.rmtree(folder, ignore_errors=True)
 
     def test_d3_a_locked_plug_refuses_its_own_curve_and_a_new_connect(self):
-        n = _cube("n")
+        n    = _cube("n")
         keys = AnimCurve([0, 1])
         n.tx << keys << lock
         # the keys it holds, other keys, and a plug with no curve yet: all refused (D3 = b)
@@ -804,9 +804,9 @@ class TestUndo(_Case):
     def test_a_refused_row_writes_nothing(self):
         a, b = Node.create("transform", name="a"), Node.create("transform", name="b")
         cmds.setAttr("b.ry", lock=True)
-        self.assertRefusesWithNothingChanged(InjectionError, lambda: List([a, b]).ry << AnimCurve([0, 1]), "locked")
-        self.assertRefusesWithNothingChanged(TypeError, lambda: List([a, b]).rz << [AnimCurve([1, 2]), 5], "one '<<' per kind")
-        self.assertRefusesWithNothingChanged(TypeError, lambda: List([a, b]) << AnimCurve([1, 2]), "not a plug")
+        self.assertRefusesWithNothingChanged(InjectionError, lambda: List([a, b]).ry << AnimCurve([0, 1]),      "locked")
+        self.assertRefusesWithNothingChanged(TypeError,      lambda: List([a, b]).rz << [AnimCurve([1, 2]), 5], "one '<<' per kind")
+        self.assertRefusesWithNothingChanged(TypeError,      lambda: List([a, b]) << AnimCurve([1, 2]),         "not a plug")
         self.assertRefusesWithNothingChanged(
             ValueError, lambda: List([a.t, b.tx]) << [AnimCurve([1, 2]), AnimCurve(np.zeros((2, 3)))], "for 1 channel")
 
@@ -821,7 +821,7 @@ class TestUndo(_Case):
     def test_an_error_mid_statement_keeps_undo_working(self):
         n = _cube("n")
         cmds.flushUndo()
-        real = anim_keys._write
+        real  = anim_keys._write
         calls = []
 
         def second_fails(fn, e):
@@ -848,8 +848,8 @@ class TestNodeClasses(_Case):
     def test_refer_and_the_cast(self):
         n = _cube("n")
         n.tx << AnimCurve([0, 1])
-        self.assertIs(type(Node("n_translateX")), AnimCurveTL)
-        self.assertIs(type(AnimCurve("n_translateX")), AnimCurveTL)
+        self.assertIs(type(Node("n_translateX")),        AnimCurveTL)
+        self.assertIs(type(AnimCurve("n_translateX")),   AnimCurveTL)
         self.assertIs(type(AnimCurveTL("n_translateX")), AnimCurveTL)
         with self.assertRaises(NodeTypeError) as ctx:
             AnimCurveTA("n_translateX")
@@ -914,8 +914,8 @@ class TestNodeClasses(_Case):
         self.assertTrue(_empty_queue(), "unchanged keys wrote a step")
         AnimCurveTU.define("blink", [0, 5, 0], times=[0, 2, 4])
         self.assertEqual(cmds.ls("blink", uuid=True), uuid)
-        self.assertEqual(_values("blink"), [0.0, 5.0, 0.0])
-        self.assertEqual(self.undo_name(), "rig.define")
+        self.assertEqual(_values("blink"),            [0.0, 5.0, 0.0])
+        self.assertEqual(self.undo_name(),            "rig.define")
         AnimCurveTU.define("blink", [9, 9], update=False)
         self.assertEqual(_values("blink"), [0.0, 5.0, 0.0])
         AnimCurveTU.define("blink", postInfinity=4)
@@ -946,11 +946,11 @@ class TestNodeClasses(_Case):
 
     def test_of(self):
         n = _cube("n")
-        n << Float("arr", multi=True)
-        n.t << AnimCurve([0, 1])
+        n        << Float("arr", multi=True)
+        n.t      << AnimCurve([0, 1])
         n.arr[0] << AnimCurve([0, 1])
         n.arr[3] << AnimCurve([0, 1])
-        n.sx << 2
+        n.sx     << 2
         self.assertEqual([c.get_name() for c in AnimCurve.of(n.tx)], ["n_translateX"])
         self.assertEqual([c.get_name() for c in AnimCurve.of(n.t)], ["n_translateX", "n_translateY", "n_translateZ"])
         self.assertEqual([c.get_name() for c in AnimCurve.of(n.arr)], ["n_arr_0_", "n_arr_3_"])
@@ -968,9 +968,9 @@ class TestNodeClasses(_Case):
 
     def test_a_node_or_a_shift_with_keys_is_a_type_error(self):
         n = _cube("n")
-        self.assertRefusesWithNothingChanged(TypeError, lambda: n << AnimCurve([1]), "n.<attr> << AnimCurve(...)")
-        self.assertRefusesWithNothingChanged(TypeError, lambda: n.tx >> AnimCurve([1]), "not a form")
-        self.assertRefusesWithNothingChanged(TypeError, lambda: n >> AnimCurve([1]), "not a form")
+        self.assertRefusesWithNothingChanged(TypeError, lambda: n << AnimCurve([1]),            "n.<attr> << AnimCurve(...)")
+        self.assertRefusesWithNothingChanged(TypeError, lambda: n.tx >> AnimCurve([1]),         "not a form")
+        self.assertRefusesWithNothingChanged(TypeError, lambda: n >> AnimCurve([1]),            "not a form")
         self.assertRefusesWithNothingChanged(TypeError, lambda: List([n.tx]) >> AnimCurve([1]), "not a form")
 
 
@@ -1030,7 +1030,7 @@ class TestReadBack(_Case):
 class TestNaming(_Case):
     def test_maya_names_and_a_clash(self):
         n = _cube("pCube1")
-        n << Float("foo")
+        n     << Float("foo")
         n.foo << AnimCurve([0])
         cmds.createNode("transform", name="pCube1_translateX")
         n.tx << AnimCurve([0])
@@ -1100,7 +1100,7 @@ class TestTheElementCrash(_Case):
                     self.undo_queue_restore()
                     self.undo_queue_on()
                     with mock.patch.object(journal, "API_EDITS", api):
-                        a = _cube("a")
+                        a   = _cube("a")
                         net = Node.create("network", name="net")
                         net << spec
                         held = net.w[0]

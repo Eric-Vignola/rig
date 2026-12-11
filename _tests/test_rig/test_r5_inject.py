@@ -139,15 +139,15 @@ class _Output(logging.Handler):
 
 # the attributes whose values and multi indices a case's state lists
 _READ = {
-    "mdA":   ("input1", "input2", "operation", "output"),
-    "pmaD":  ("input1D", "input3D", "output3D"),
-    "chE":   ("input", "selector"),
-    "chJ":   ("input", "selector"),
-    "xfC":   ("translate", "rotate", "visibility", "notes_s", "dyn_d", "dyn_v"),
-    "xfI":   ("translate", "rotate", "visibility"),
-    "cmF":   ("outputMatrix", "inputTranslate"),
-    "netK":  ("dynm",),
-    "mmM":   ("matrixIn",),
+    "mdA":  ("input1", "input2", "operation", "output"),
+    "pmaD": ("input1D", "input3D", "output3D"),
+    "chE":  ("input", "selector"),
+    "chJ":  ("input", "selector"),
+    "xfC":  ("translate", "rotate", "visibility", "notes_s", "dyn_d", "dyn_v"),
+    "xfI":  ("translate", "rotate", "visibility"),
+    "cmF":  ("outputMatrix", "inputTranslate"),
+    "netK": ("dynm",),
+    "mmM":  ("matrixIn",),
 }
 
 
@@ -266,8 +266,8 @@ def _build():
         "qp":  Node(cmds.createNode("quatProd", name="qpL")),
         "mm":  Node(cmds.createNode("multMatrix", name="mmM")),
     }
-    cmds.setAttr("mdB.input1", 2, 3, 4)
-    cmds.setAttr("xfC.translate", 1, 2, 3)
+    cmds.setAttr("mdB.input1",     2, 3, 4)
+    cmds.setAttr("xfC.translate",  1, 2, 3)
     cmds.setAttr("locH.translate", 4, 5, 6)
     cmds.addAttr("xfC", longName="notes_s", dataType="string")
     cmds.addAttr("xfC", longName="notes_t", dataType="string")
@@ -284,7 +284,7 @@ def _build():
 def _te_child(N):
     """A child of ``teG.layer[0]``, an element that does not exist (its getAttr
     -type raises: INJ-4's edge)."""
-    kids = cmds.attributeQuery("layer", node="teG", listChildren=True) or []
+    kids    = cmds.attributeQuery("layer", node="teG", listChildren=True) or []
     element = N["te"].layer[0]
     str(element)
     return getattr(element, kids[0])
@@ -324,7 +324,7 @@ def _undone_then(N, op):
 
 
 # user code in a type query (the hooks append the attrs they are asked about)
-_HOOK_CALLS = []
+_HOOK_CALLS   = []
 _USER_CLASSES = {}
 
 
@@ -673,8 +673,8 @@ _DATA_TYPE_CODE = Attribute.get_data_type.__code__
 _FULL_NAME_CODE = Attribute.get_full_name.__code__
 # re-pinned (user decision 2026-10-16, name clashes): the class dict holds a
 # plug method; class access is the function
-_LISTING_CODE   = Attribute.get_connected_attrs.__code__
-_CHOICE_HOOK    = Choice.__dict__["_attr_data_type_fallback"].__code__
+_LISTING_CODE = Attribute.get_connected_attrs.__code__
+_CHOICE_HOOK  = Choice.__dict__["_attr_data_type_fallback"].__code__
 
 
 class _Calls:
@@ -958,7 +958,7 @@ class TestTheOutcomesOf619f29f(MayaTestCase):
                 if name in _FIX_SPLIT:
                     connections, logs = _FIX_SPLIT[name]
                     self.assertEqual(expected["output"]["logs"], [])
-                    expected["scene"] = dict(expected["scene"], connections=connections)
+                    expected["scene"]  = dict(expected["scene"], connections=connections)
                     expected["output"] = dict(expected["output"], logs=logs)
                 if name in _OD_ONE_DRIVER:
                     connections, values, logs, more = _OD_ONE_DRIVER[name]
@@ -973,7 +973,7 @@ class TestTheOutcomesOf619f29f(MayaTestCase):
                 if name in _SH_NO_DECOMPOSE:
                     made, connections = expected["scene"]["nodes"], expected["scene"]["connections"]
                     self.assertEqual(made[0], [["decomposeMatrix1", "decomposeMatrix"]])
-                    kept = [c for c in connections[0] if not c[1].startswith("decomposeMatrix1.")]
+                    kept              = [c for c in connections[0] if not c[1].startswith("decomposeMatrix1.")]
                     expected["scene"] = dict(expected["scene"], nodes=[[], made[1]], connections=[kept, connections[1]])
                     expected["undo_steps"] -= _SH_NO_DECOMPOSE[name]
                 if name in _D2_ERROR_LINES:
@@ -982,7 +982,7 @@ class TestTheOutcomesOf619f29f(MayaTestCase):
                 if name in _FS3_LOCK_HINT:
                     result = list(expected["result"])
                     self.assertTrue(result[2].endswith(_FS3_LOCK_HINT_OLD), result[2])
-                    result[2] = result[2][: -len(_FS3_LOCK_HINT_OLD)] + _fs3_lock_hint(_FS3_LOCK_HINT[name])
+                    result[2]          = result[2][: -len(_FS3_LOCK_HINT_OLD)] + _fs3_lock_hint(_FS3_LOCK_HINT[name])
                     expected["result"] = result
                 self.assertEqual(table[name], expected)
 
@@ -1036,7 +1036,7 @@ class TestTheSentinel(MayaTestCase):
 
             __hash__ = object.__hash__
 
-        spy     = _Spy()
+        spy = _Spy()
         allowed = {
             plugmod._inject_value.__code__,
             plugmod._dst_data_type.__code__,
@@ -1044,7 +1044,7 @@ class TestTheSentinel(MayaTestCase):
             _Spy.__eq__.__code__,
             _Spy.__ne__.__code__,
         }
-        leaked  = []
+        leaked = []
 
         def profile(frame, event, arg):
             if event == "call" and frame.f_code not in allowed:
@@ -1285,7 +1285,7 @@ class TestDgNamedOwner(MayaTestCase):
         cmds.createNode("multiplyDivide", name="ownName")
         set_custom_type("ownName", "r5injectOwnName")
         self.assertIsNone(_base._dg_named_owner(Node("ownName").input1X))
-        node = N["md2"]
+        node                          = N["md2"]
         node.__dict__["_check_valid"] = node._check_valid
         self.assertIsNone(_base._dg_named_owner(node.input1X))
 
@@ -1345,8 +1345,8 @@ class TestDgNamedOwner(MayaTestCase):
         str(deleted)
         cmds.delete("mdA")
         named, typed, dotted = self._named_and_typed(deleted)
-        self.assertEqual(named, ("RuntimeError", "mdA already deleted!", None))
-        self.assertEqual(typed, named)
+        self.assertEqual(named,  ("RuntimeError", "mdA already deleted!", None))
+        self.assertEqual(typed,  named)
         self.assertEqual(dotted, named)
         cmds.undo()
         self.assertEqual(self._named_and_typed(deleted), (None, None, None))
@@ -1356,8 +1356,8 @@ class TestDgNamedOwner(MayaTestCase):
         cmds.deleteAttr("netK.dynm")
         cmds.flushUndo()  # the dynamic attribute is freed, its node lives on
         named, typed, dotted = self._named_and_typed(freed_dyn)
-        self.assertEqual(named, ("RuntimeError", "netK.dynm already deleted!", None))
-        self.assertEqual(typed, named)
+        self.assertEqual(named,  ("RuntimeError", "netK.dynm already deleted!", None))
+        self.assertEqual(typed,  named)
         self.assertEqual(dotted, named)
 
         held = N["md2"].outputX
@@ -1580,7 +1580,7 @@ class TestDisconnectIncoming(MayaTestCase):
                     ["RuntimeError", "boom"],
                 ),
             )
-        plug = N["md"].input1Y
+        plug                                  = N["md"].input1Y
         plug.__dict__["iter_connected_attrs"] = lambda *a, **k: iter([N["md2"].outputX])
         with mock.patch.object(Attribute, "disconnect") as disconnect:
             plugmod._disconnect_incoming(plug)

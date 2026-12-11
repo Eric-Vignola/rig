@@ -136,7 +136,7 @@ def create_setup(
             # container=True makes this
             # per-plane look part of the planes' container. The node on the
             # right of << assigns the shape.
-            texture  = rn.file()
+            texture = rn.file()
             material = Lambert.create(
                 name         = name_suffix.lower(),
                 container    = True,
@@ -176,10 +176,10 @@ def create_setup(
 
             # Remap transparency through two dials, per channel:
             # out = in * gain + bias (plain math nodes, no plugin).
-            shape                 << Float("alpha", dv=0, min=0, max=1)
-            shape                 << Float("opacity", dv=1, min=0, max=1)
-            gain                  = rf.rev(rf.rev(shape.alpha) * shape.opacity)
-            bias                  = rf.rev(shape.opacity)
+            shape << Float("alpha", dv=0, min=0, max=1)
+            shape << Float("opacity", dv=1, min=0, max=1)
+            gain = rf.rev(rf.rev(shape.alpha) * shape.opacity)
+            bias = rf.rev(shape.opacity)
             material.transparency << texture.outTransparency * gain + bias
 
             # Math node setup driving plane scale.

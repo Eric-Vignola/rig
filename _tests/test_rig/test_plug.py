@@ -1622,7 +1622,7 @@ class TestInjectSetPathCoverage(MayaTestCase):
         # re-pinned (user decision 2026-10-16, the property ban): a dst that is
         # no Attribute answers get_data_type() (was the data_type property)
         fake_dst.get_data_type.return_value = "matrix"
-        fake_dst.__str__   = lambda self: "bogus_node.nope"
+        fake_dst.__str__                    = lambda self: "bogus_node.nope"
         with self.assertRaises(plugmod.InjectionError):
             plugmod._set_or_connect([float(i) for i in range(16)], fake_dst)
 

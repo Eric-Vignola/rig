@@ -187,9 +187,9 @@ class TestPorted(_Tree):
     def setUpClass(cls):
         super().setUpClass()
         cls.make(_PORTED, paths=("lib", "site-packages"))
-        W = cls.WORK
+        W          = cls.WORK
         cls.SCRIPT = os.path.join(W, "scripts", "script.py")
-        cls.FWD = cls.SCRIPT.replace("\\", "/") if WIN else cls.SCRIPT
+        cls.FWD    = cls.SCRIPT.replace("\\", "/") if WIN else cls.SCRIPT
         import rrpkg, rrpkg.core, rrns.sub.mod, rrmixed, rrinst  # noqa: E401,F401 -- the session has these
         fast = types.ModuleType("rrmixed._fast")              # stand-in for a compiled member
         fast.__spec__ = importlib.machinery.ModuleSpec(
@@ -200,16 +200,16 @@ class TestPorted(_Tree):
         cls.KEYS = set(sys.modules)
         cls.PATH, cls.ARGV = list(sys.path), list(sys.argv)
         cls.HOOKS = (sys.displayhook, sys.excepthook, sys.stdout, sys.stderr)
-        cls.MAIN = sys.modules["__main__"]
-        o = cls.o = {}
+        cls.MAIN  = sys.modules["__main__"]
+        o         = cls.o = {}
 
         mine = {"X": 5, "probe": _probe}
         run1, _ = _quiet(cls.SCRIPT, mine, argv=["a"])
         o["run1"], o["mine"] = run1, mine
-        o["main_after"] = sys.modules["__main__"]
-        o["late1"] = (run1["late_deep"](), run1["late_direct"]())
+        o["main_after"]  = sys.modules["__main__"]
+        o["late1"]       = (run1["late_deep"](), run1["late_direct"]())
         o["hooks_after"] = (sys.displayhook, sys.excepthook, sys.stdout, sys.stderr)
-        o["runonly"] = len(logging.getLogger("rrrunonly").handlers)
+        o["runonly"]     = len(logging.getLogger("rrrunonly").handlers)
         logging.getLogger("rrrunonly").handlers.clear()
 
         # same second, same size: a __pycache__ timestamp check would miss every one of these
@@ -220,10 +220,10 @@ class TestPorted(_Tree):
 
         run2, o["err2"] = _quiet(cls.SCRIPT, {"probe": _probe})
         logging.getLogger("rrrunonly").handlers.clear()
-        o["run2"] = run2
-        o["leaks2"] = cls.leaks(cls.KEYS)
-        o["late2"] = (run2["late_deep"](), run2["late_direct"](), run2["late_dynamic"]())
-        o["late1b"] = (run1["late_direct"](), run1["late_deep"]())
+        o["run2"]       = run2
+        o["leaks2"]     = cls.leaks(cls.KEYS)
+        o["late2"]      = (run2["late_deep"](), run2["late_direct"](), run2["late_dynamic"]())
+        o["late1b"]     = (run1["late_direct"](), run1["late_deep"]())
         o["leaks_late"] = cls.leaks(cls.KEYS)
 
     def test_01_run1_sees_v1(self):
@@ -332,10 +332,10 @@ class TestPortedPaths(unittest.TestCase):
     NAMES = ("HOME", "USER", "RR_DIR", "RR_UP", "RR_TWO", "RR_X", "RR_TILDE", "RR_LOOP1", "RR_LOOP2", "RR_GROW")
 
     def setUp(self):
-        self.work = tempfile.mkdtemp(prefix="rigrunp_")
+        self.work   = tempfile.mkdtemp(prefix="rigrunp_")
         self.script = _write(self.work, "scripts/script.py", "import sys\nPATH0 = sys.path[0]\nARGV0 = sys.argv[0]\n")
-        self.fwd = self.script.replace("\\", "/") if WIN else self.script
-        self.saved = {name: os.environ.get(name) for name in self.NAMES}
+        self.fwd    = self.script.replace("\\", "/") if WIN else self.script
+        self.saved  = {name: os.environ.get(name) for name in self.NAMES}
         os.environ.update({
             "HOME": os.path.join(self.work, "Documents"),       # what Maya sets HOME to on Windows
             "RR_DIR": self.work, "RR_UP": "scripts/sub/..", "RR_TWO": "$RR_DIR/$RR_UP", "RR_X": "x.py",
@@ -398,17 +398,17 @@ class TestPortedPaths(unittest.TestCase):
 # The evaluation's probes
 
 _PROBES = {
-    "lib/rqpkg/__init__.py": 'VERSION = "v1"\n',
-    "lib/rqpkg/deep.py": 'VALUE = "v1"\nclass Thing:\n    pass\n',
-    "lib/rqpkg/rel.py": 'from . import deep\nfrom .deep import VALUE\n',
-    "lib/rqcirc/__init__.py": 'from . import a\n',
-    "lib/rqcirc/a.py": 'from . import b\nNAME = "a"\n',
-    "lib/rqcirc/b.py": 'from . import a\ndef get():\n    return a.NAME\n',
-    "lib/rqres/__init__.py": '',
-    "lib/rqres/data.txt": 'hello-v1',
-    "lib/rqhelper.py": 'import rqpkg.deep\nimport rqbrandnew\nVALUE = rqpkg.deep.VALUE\n',
+    "lib/rqpkg/__init__.py":      'VERSION = "v1"\n',
+    "lib/rqpkg/deep.py":          'VALUE = "v1"\nclass Thing:\n    pass\n',
+    "lib/rqpkg/rel.py":           'from . import deep\nfrom .deep import VALUE\n',
+    "lib/rqcirc/__init__.py":     'from . import a\n',
+    "lib/rqcirc/a.py":            'from . import b\nNAME = "a"\n',
+    "lib/rqcirc/b.py":            'from . import a\ndef get():\n    return a.NAME\n',
+    "lib/rqres/__init__.py":      '',
+    "lib/rqres/data.txt":         'hello-v1',
+    "lib/rqhelper.py":            'import rqpkg.deep\nimport rqbrandnew\nVALUE = rqpkg.deep.VALUE\n',
     "lib/rqbrandnew/__init__.py": 'X = 1\n',
-    "lib/rqsessnew/__init__.py": 'X = 1\n',
+    "lib/rqsessnew/__init__.py":  'X = 1\n',
     "lib/rqswapper.py": """
         import sys
         class _M:
@@ -422,12 +422,12 @@ _PROBES = {
         VALUE = "v1"
         sys.modules["rqvirt.generated"] = types.ModuleType("rqvirt.generated")
     """,
-    "lib/rqwalk/__init__.py": '',
-    "lib/rqwalk/plug_a.py": 'VALUE = "a"\n',
+    "lib/rqwalk/__init__.py":       '',
+    "lib/rqwalk/plug_a.py":         'VALUE = "a"\n',
     "lib/rqwalk/inner/__init__.py": '',
-    "lib/rqwalk/inner/plug_b.py": 'VALUE = "b"\n',
-    "lib/rqwithpyc/__init__.py": 'from . import fast\nVALUE = "v1"\n',
-    "lib/rqwithpyc/_fast_src.py": 'SPEED = 1\n',
+    "lib/rqwalk/inner/plug_b.py":   'VALUE = "b"\n',
+    "lib/rqwithpyc/__init__.py":    'from . import fast\nVALUE = "v1"\n',
+    "lib/rqwithpyc/_fast_src.py":   'SPEED = 1\n',
     "site-packages/rqinst/__init__.py": """
         import logging, sys
         class Finder:
@@ -442,7 +442,7 @@ _PROBES = {
         log.addHandler(HANDLER)
     """,
     "lib/rqstudio/__init__.py": "import sys\nsys._rq_loads = getattr(sys, '_rq_loads', 0) + 1\n",
-    "lib/rqstudio/helpers.py": "VALUE = 'session-v1'\n",
+    "lib/rqstudio/helpers.py":  "VALUE = 'session-v1'\n",
     "lib/rqstudio/cb.py": """
         def on_node_added():          # a session callback Maya would fire mid-build
             from rqstudio import helpers
@@ -452,12 +452,12 @@ _PROBES = {
             import sys
             return getattr(sys.modules.get('rqstudio.helpers'), 'VALUE', None)
     """,
-    "lib/rqtd/__init__.py": "VERSION = 'v1'\n",
-    "lib/rqtd/deep.py": "VALUE = 'v1'\n",
-    "lib/rqcb/__init__.py": "class Thing: pass\n",
+    "lib/rqtd/__init__.py":    "VERSION = 'v1'\n",
+    "lib/rqtd/deep.py":        "VALUE = 'v1'\n",
+    "lib/rqcb/__init__.py":    "class Thing: pass\n",
     "lib/rqchain/__init__.py": "VERSION = 'v1'\n",
-    "lib/rqreload.py": "V = 'v1'\n",
-    "lib/rqlines.py": "def boom():\n    raise ValueError('v1')\n",
+    "lib/rqreload.py":         "V = 'v1'\n",
+    "lib/rqlines.py":          "def boom():\n    raise ValueError('v1')\n",
 }
 
 
@@ -738,7 +738,7 @@ class TestProbes(_Tree):
             T.start()
         """)
         anomalies = []
-        started = time.perf_counter()
+        started   = time.perf_counter()
         while result["T"].is_alive() and time.perf_counter() - started < 3.0:
             try:
                 import rqtd as t
@@ -829,8 +829,8 @@ class TestProbes(_Tree):
 
     def test_exit_keeps_stdin_open(self):
         read_fd, write_fd = os.pipe()
-        stdin = open(read_fd, "r", encoding="utf-8", closefd=False)
-        saved = sys.stdin
+        stdin     = open(read_fd, "r", encoding="utf-8", closefd=False)
+        saved     = sys.stdin
         sys.stdin = stdin
         try:
             self.run_("quitter", "A = 1\nexit()\nB = 2\n")
@@ -951,7 +951,7 @@ class TestRunList(_Tree):
         self.assertEqual(self.run_([early, late]).call("early"), "from the second file")
 
     def test_03_one_path_is_a_list_of_one(self):
-        path  = self.script("alone", """
+        path = self.script("alone", """
             import sys
             SEEN = {"file": __file__, "argv": list(sys.argv), "path0": sys.path[0],
                     "main_is_me": sys.modules["__main__"].__dict__ is globals()}
@@ -970,7 +970,7 @@ class TestRunList(_Tree):
             self.assertEqual((result.path, result.paths), (fwd, (fwd,)))
 
     def test_04_each_file_sees_its_own_path(self):
-        one    = self.script("own1", '''
+        one = self.script("own1", '''
             """File one."""
             import sys
             SEEN = [(__file__, sys.argv[0])]
@@ -978,7 +978,7 @@ class TestRunList(_Tree):
             def where():
                 return __file__
         ''')
-        two    = self.script("own2", """
+        two = self.script("own2", """
             import sys
             SEEN.append((__file__, sys.argv[0]))
             DUNDERS = (__package__, __cached__, __loader__, __spec__, __doc__)
@@ -989,7 +989,7 @@ class TestRunList(_Tree):
         self.assertEqual(result.call("where"), self.fwd(two))                 # one namespace: the last file's
 
     def test_05_every_files_folder_on_sys_path(self):
-        one    = self.script("near1", """
+        one = self.script("near1", """
             import rlbeside1
             ONE = rlbeside1.VALUE
 
@@ -1033,7 +1033,7 @@ class TestRunList(_Tree):
     def test_09_the_namespace_is_main(self):
         main = sys.modules["__main__"]
         one  = self.script("main1", "import sys\nMAIN = [sys.modules['__main__'].__dict__ is globals()]\n")
-        two  = self.script("main2", """
+        two = self.script("main2", """
             from __future__ import annotations
             import dataclasses, pickle, sys
             from typing import ClassVar
@@ -1127,13 +1127,13 @@ class TestRunList(_Tree):
 
 _SHARED_IMPORTS = {
     "lib/rsshared/__init__.py": "",
-    "lib/rsshared/uses.py": "import rsthird\nTHING = rsthird.Thing\n",
-    "lib/rsthird/__init__.py": "class Thing:\n    pass\n",
-    "lib/rsplain/__init__.py": "import rsfourth\n",
+    "lib/rsshared/uses.py":     "import rsthird\nTHING = rsthird.Thing\n",
+    "lib/rsthird/__init__.py":  "class Thing:\n    pass\n",
+    "lib/rsplain/__init__.py":  "import rsfourth\n",
     "lib/rsfourth/__init__.py": "X = 1\n",
-    "scripts/shared.py": "import rsshared.uses\n",
-    "scripts/own.py": "import rsthird\nMINE = rsthird\n",
-    "scripts/plain.py": "import rsplain\n",
+    "scripts/shared.py":        "import rsshared.uses\n",
+    "scripts/own.py":           "import rsthird\nMINE = rsthird\n",
+    "scripts/plain.py":         "import rsplain\n",
 }
 
 

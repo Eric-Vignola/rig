@@ -137,10 +137,10 @@ rename changes it; a `Plug`'s key survives one (section 4).
 ```python
 a = Node.create("transform", name="a")  # createNode, registered with the active container scope
 b = Node("a")                           # the node named "a"
-print(str(a), repr(a), isinstance(a, Node))            # a Transform("a") True
+print(str(a), repr(a), isinstance(a, Node))             # a Transform("a") True
 print(a == b, a is b, hash(a) == hash(b), len({a, b}))  # True False True 1  -- two objects, one node
-print(cmds.objExists(a), cmds.nodeType(a))      # True transform  -- a node passes straight into cmds
-print(a.list_attr()[:2])                        # [Attribute("a.message"), Attribute("a.caching")]  -- a DGNode method
+print(cmds.objExists(a), cmds.nodeType(a))              # True transform  -- a node passes straight into cmds
+print(a.list_attr()[:2])                                # [Attribute("a.message"), Attribute("a.caching")]  -- a DGNode method
 ```
 
 `Node(x)` is `x` for a node object. `Node(plug)` is the node the plug was
@@ -159,10 +159,10 @@ registered for (`transform`, `joint`, `skinCluster`, `shadingEngine`, ...,
 `Node.find_all(type)` lists the nodes of a type.
 
 ```python
-jnt = Node.create("joint", name="jnt", parent=a)   # Joint.create, under a
-md  = Node.create("multiplyDivide", name="md")     # createNode
-print(repr(jnt), jnt.get_parent(), repr(md))                     # Joint("jnt") a DGNode("md")
-print(Node.find_all("joint"), Node.find_all("multiplyDivide"))   # [Joint("jnt")] [DGNode("md")]
+jnt = Node.create("joint", name="jnt", parent=a)  # Joint.create, under a
+md  = Node.create("multiplyDivide", name="md")    # createNode
+print(repr(jnt), jnt.get_parent(), repr(md))                    # Joint("jnt") a DGNode("md")
+print(Node.find_all("joint"), Node.find_all("multiplyDivide"))  # [Joint("jnt")] [DGNode("md")]
 ```
 
 A node class names a node too, and follows the
@@ -187,8 +187,8 @@ would return a node.
 from rig import NodeNotFoundError, NodeTypeError
 from rig.nodetypes import Joint, Transform
 
-print(repr(Transform("a")), repr(Transform("jnt")), Transform("jnt") == jnt)   # Transform("a") Joint("jnt") True
-print(Transform.exists("jnt"), Transform.exists("md"), Joint.exists("nope"))    # True False False
+print(repr(Transform("a")), repr(Transform("jnt")), Transform("jnt") == jnt)  # Transform("a") Joint("jnt") True
+print(Transform.exists("jnt"), Transform.exists("md"), Joint.exists("nope"))  # True False False
 for bad in (lambda: Joint("jnt1"), lambda: Joint("a"), lambda: Transform("a", tx=1)):
     try:
         bad()
@@ -199,9 +199,9 @@ for bad in (lambda: Joint("jnt1"), lambda: Joint("a"), lambda: Transform("a", tx
 # TypeError Transform('a', ...) refers to an existing transform and takes no attributes
 
 hub = Transform.define("hub", tx=2)                           # missing: made, with tx
-print(Transform.define("hub", tx=5) == hub, hub.tx >> None)   # True 5.0 -- found, and tx set: the script is the source of truth
-Transform.define("hub", tx=7, update=False)                   # update=False: a found node is left as it is
-print(hub.tx >> None, repr(Transform.create(name="hub")))     # 5.0 Transform("hub1")
+print(Transform.define("hub", tx=5) == hub, hub.tx >> None)  # True 5.0 -- found, and tx set: the script is the source of truth
+Transform.define("hub", tx=7, update=False)                  # update=False: a found node is left as it is
+print(hub.tx >> None, repr(Transform.create(name="hub")))    # 5.0 Transform("hub1")
 ```
 
 `Node.wrap` turns a `maya.cmds` result into nodes and `List`s, and `lift`
@@ -298,8 +298,8 @@ gone = Node.create("transform", name="gone")
 live = Node.create("transform", name="live")
 tx   = gone.tx
 cmds.delete("gone")
-print(str(gone), repr(gone))                   # gone (deleted) Transform("gone", deleted)
-print(str(tx), f"{tx!r}")                      # gone.translateX (deleted) Plug("gone.translateX", deleted)
+print(str(gone), repr(gone))  # gone (deleted) Transform("gone", deleted)
+print(str(tx), f"{tx!r}")     # gone.translateX (deleted) Plug("gone.translateX", deleted)
 try:
     gone.get_name()
 except RuntimeError as err:
@@ -337,9 +337,9 @@ from rig import InjectionError
 from rig.spec import lock
 
 ctl = Transform.define("ctl")
-ctl.tx.lock()                                   # the plugs first
-print(ctl.lock() is ctl, ctl.is_locked())       # True True
-print((ctl << lock) is ctl)                     # True  -- locked already: nothing written
+ctl.tx.lock()                              # the plugs first
+print(ctl.lock() is ctl, ctl.is_locked())  # True True
+print((ctl << lock) is ctl)                # True  -- locked already: nothing written
 ctl.ty << 2                                     # a locked node takes values
 for edit in (lambda: ctl.rename("hand"), lambda: ctl.tz.lock()):
     try:
@@ -385,11 +385,11 @@ k = Node.create("transform", name="k")
 p = Node.create("transform", name="p")
 cmds.setKeyframe("k.ty", time=0, value=1); cmds.setKeyframe("k.ty", time=10, value=11)
 cmds.parentConstraint("k", "p")
-k.ty << 5                                  # replaces the curve
-p.tx << 2                                  # replaces the constraint on p.tx only
+k.ty << 5  # replaces the curve
+p.tx << 2  # replaces the constraint on p.tx only
 cmds.currentTime(4)
-print(k.ty >> None, repr(k.ty.get_inputs()))   # 5.0 List([])
-print(p.tx >> None, repr(p.ty.get_inputs()))   # 2.0 List([Plug("p_parentConstraint1.constraintTranslateY")])
+print(k.ty >> None, repr(k.ty.get_inputs()))  # 5.0 List([])
+print(p.tx >> None, repr(p.ty.get_inputs()))  # 2.0 List([Plug("p_parentConstraint1.constraintTranslateY")])
 cmds.currentTime(0)
 ```
 
@@ -412,15 +412,15 @@ cannot be split (a `unitConversion` between unit kinds, section 16),
 ```python
 c = Node.create("transform", name="c")
 g = Node.create("transform", name="g")
-c.t << [4, 5, 6]
-g.t << c.t                                     # connected whole
-g.tx << 9                                      # split per child, then tx replaced
-print(repr(g.t.get_inputs()), repr(g.ty.get_inputs()))   # List([]) List([Plug("c.translateY")])
-print(g.t >> None)                             # [9. 5. 6.]
+c.t  << [4, 5, 6]
+g.t  << c.t  # connected whole
+g.tx << 9    # split per child, then tx replaced
+print(repr(g.t.get_inputs()), repr(g.ty.get_inputs()))  # List([]) List([Plug("c.translateY")])
+print(g.t >> None)                                      # [9. 5. 6.]
 g.t << None                                    # ty and tz freed too
-print(repr(g.ty.get_inputs()), g.t >> None)    # List([]) [9. 5. 6.]
+print(repr(g.ty.get_inputs()), g.t >> None)  # List([]) [9. 5. 6.]
 cmds.connectAttr("c.t", "g.t")
-cmds.setKeyframe("g.tx", time=0, value=1)      # Maya keys tx next to the whole wire
+cmds.setKeyframe("g.tx", time=0, value=1)    # Maya keys tx next to the whole wire
 g.ty << 2                                      # split: tx keeps its curve, tz follows c
 print(repr(g.tx.get_inputs()), repr(g.tz.get_inputs()))   # List([Plug("g_translateX.output")]) List([Plug("c.translateZ")])
 ```
@@ -481,17 +481,17 @@ try:
 except AttributeError as err:
     print(str(err).split(":")[0])                  # Transform._note
 class Noted(Transform):
-    _note = None                                   # Python state: a declared '_' name
-    SIZE  = 2.0                                    # class data: Noted.SIZE, type(node).SIZE
-noted = Noted.create(name="noted")
+    _note = None  # Python state: a declared '_' name
+    SIZE  = 2.0   # class data: Noted.SIZE, type(node).SIZE
+noted       = Noted.create(name="noted")
 noted._note = "by hand"
 print(noted._note, Noted.SIZE, cmds.attributeQuery("_note", node="noted", exists=True))   # by hand 2.0 False
 from rig.spec import Bool
 a << Bool("lock")                                  # a Maya attr named like a method
 a.lock = True                                      # bare: the plug (a.lock << True)
-print(repr(a.lock), a.lock >> None)                # Plug("a.lock") True
-print(a.lock() is a, a.is_locked())                # True True
-a.unlock()                                         # brackets: the method, which locked the node
+print(repr(a.lock), a.lock >> None)  # Plug("a.lock") True
+print(a.lock() is a, a.is_locked())  # True True
+a.unlock()                           # brackets: the method, which locked the node
 try:
     a.get_parent = None                            # no Maya attr get_parent: a method stays
 except AttributeError as err:
@@ -763,8 +763,8 @@ cmds.createNode("transform", name="S", parent="T1")
 cmds.parent("T1|S", "T2", add=True, relative=True)     # S now has two paths
 t2.tx << 7
 s1, s2 = Node("|T1|S"), Node("|T2|S")
-print(s1.v, s2.v, Plug("|T2|S.v"))                     # T1|S.visibility T2|S.visibility T1|S.visibility
-print(s2.worldMatrix, s2.worldMatrix[0])               # T2|S.worldMatrix T2|S.worldMatrix[0]
+print(s1.v, s2.v, Plug("|T2|S.v"))                                       # T1|S.visibility T2|S.visibility T1|S.visibility
+print(s2.worldMatrix, s2.worldMatrix[0])                                 # T2|S.worldMatrix T2|S.worldMatrix[0]
 print(cmds.getAttr(s2.worldMatrix)[12], (s1.worldMatrix >> None)[3, 0])  # 7.0 0.0  -- T2's matrix, then T1's
 ```
 
@@ -877,10 +877,10 @@ left, unless it is a number; the root reads as one value per element
 from rig.spec import Typed
 
 mix = net << Typed("mix", multi=True)
-mix[0] << feed.wm                            # a matrix
-mix[1] << feed.t                             # a double3, connected whole
-mix[0] << feed.r                             # rewired across kinds: no composeMatrix
-mix << 2.5                                   # the root appends; a number is a value
+mix[0] << feed.wm  # a matrix
+mix[1] << feed.t   # a double3, connected whole
+mix[0] << feed.r   # rewired across kinds: no composeMatrix
+mix    << 2.5      # the root appends; a number is a value
 print(mix[0].get_inputs(), mix >> None)      # List([Plug("feed.rotate")]) [array([0., 0., 0.]), array([0., 0., 0.]), 2.5]
 mix[1] << None                               # disconnects, and drops the double3 it held
 print(mix[1].get_data_type())                # Tdata
@@ -954,15 +954,15 @@ is never `None`, test it with `is None`.
 
 ```python
 test = ctrl.tx == 5
-print(repr(test), cmds.nodeType(test.get_node()))                # Plug("equal1.output") equal
-print(ctrl.tx == Node("ctrl").tx, ctrl.tx != ctrl.translateX)    # True False  -- one Maya plug: a bool, no node
-print(ctrl.tx.equals(ctrl.tx), ctrl.tx.equals(drv.tx))           # True False
-print(len({ctrl.tx, ctrl.tx}), {ctrl.tx: "x"}[Node("ctrl").tx])  # 1 x
-print(ctrl.tx in List([drv.tx, ctrl.tx]), len(cmds.ls(type="equal")))   # True 1  -- containment builds nothing
+print(repr(test), cmds.nodeType(test.get_node()))                                                          # Plug("equal1.output") equal
+print(ctrl.tx == Node("ctrl").tx, ctrl.tx != ctrl.translateX)                                              # True False  -- one Maya plug: a bool, no node
+print(ctrl.tx.equals(ctrl.tx), ctrl.tx.equals(drv.tx))                                                     # True False
+print(len({ctrl.tx, ctrl.tx}), {ctrl.tx: "x"}[Node("ctrl").tx])                                            # 1 x
+print(ctrl.tx in List([drv.tx, ctrl.tx]), len(cmds.ls(type="equal")))                                      # True 1  -- containment builds nothing
 print("ctrl.translateX" in List([ctrl.tx]), "ctrl.tx" in List([ctrl.tx]), "ctrl.nope" in List([ctrl.tx]))  # True True False  -- the plug a string names
 key = hash(ctrl.tx)
 cmds.rename("ctrl", "rig_ctrl")
-print(hash(Node("rig_ctrl").tx) == key, ctrl.tx.equals(Plug("rig_ctrl.tx")))      # True True  -- a rename keeps the key
+print(hash(Node("rig_ctrl").tx) == key, ctrl.tx.equals(Plug("rig_ctrl.tx")))           # True True  -- a rename keeps the key
 cmds.rename("rig_ctrl", "ctrl")
 print(bool(ctrl.tx == drv.tx), bool(ctrl.tx != drv.tx), ctrl.tx in [drv.tx, ctrl.tx])  # False True True  -- two plugs: the same plug?
 try:
@@ -1003,8 +1003,8 @@ dst = Node.create("transform", name="dst")
 src << Float("blend", min=0, max=1) << 0.25
 src << Color("tint") << [0.1, 0.2, 0.3]
 
-print(repr(src.blend >> dst),       dst.blend >> None)      # Plug("dst.blend") 0.0
-print(repr(src.blend >> "blend2"),  src.blend2 >> None)     # Plug("src.blend2") 0.25
+print(repr(src.blend >> dst),       dst.blend >> None)           # Plug("dst.blend") 0.0
+print(repr(src.blend >> "blend2"),  src.blend2 >> None)          # Plug("src.blend2") 0.25
 print(repr(src.tint >> "dst.tint"), dst.tint.get_child_count())  # Plug("dst.tint") 3
 try:
     src.blend >> "tint"
@@ -1081,12 +1081,12 @@ for name in ("c0", "c1", "c2"):
     Node.create("transform", name=name)
 
 nodes = List(["c0", "c1", "c2"])
-print(repr(nodes.tx))                               # List([Plug("c0.translateX"), Plug("c1.translateX"), Plug("c2.translateX")])
-print(repr(List([Node("c0"), 3.14, None]).ty))      # List([Plug("c0.translateY"), 3.14, None])
+print(repr(nodes.tx))                           # List([Plug("c0.translateX"), Plug("c1.translateX"), Plug("c2.translateX")])
+print(repr(List([Node("c0"), 3.14, None]).ty))  # List([Plug("c0.translateY"), 3.14, None])
 
 hier = Node("c0").serialize_hierarchy()             # a HierarchyData of TransformData
-print(repr(List(hier)), List(hier)[0].tx.get())     # List([Transform("c0")]) 0.0
-print(repr(List([(1, 2, 3)])))                      # List([(1, 2, 3)])
+print(repr(List(hier)), List(hier)[0].tx.get())  # List([Transform("c0")]) 0.0
+print(repr(List([(1, 2, 3)])))                   # List([(1, 2, 3)])
 try:
     nodes.append({"c1": 1})
 except TypeError as err:
@@ -1156,8 +1156,8 @@ Maya plug it names, so every spelling of it matches (`"c0.tx"`,
 is simply not in the list. Nothing is built.
 
 ```python
-print("c1" in nodes, "|c1" in nodes, "c9" in nodes)             # True True False
-print(nodes.tx.index("c2.translateX"), "|c0.tx" in nodes.tx)    # 2 True
+print("c1" in nodes, "|c1" in nodes, "c9" in nodes)           # True True False
+print(nodes.tx.index("c2.translateX"), "|c0.tx" in nodes.tx)  # 2 True
 ```
 
 Connection queries are N-aligned: one `List` per element, so a slot is
@@ -1182,9 +1182,9 @@ for x in items]` (a bare `nodes.is_locked` has no truth value).
 from rig.spec import unlock
 
 both = List([Node("c0"), Node("c0").tx, Node("c1")])
-print(both.lock() is both, cmds.undoInfo(query=True, undoName=True))   # True rig.lock
-print([x.is_locked() for x in nodes], Node("c0").tx.is_locked())      # [True, True, False] True
-print((both << unlock) is both, [x.is_locked() for x in nodes])        # True [False, False, False]
+print(both.lock() is both,            cmds.undoInfo(query=True, undoName=True))  # True rig.lock
+print([x.is_locked() for x in nodes], Node("c0").tx.is_locked())                 # [True, True, False] True
+print((both << unlock) is both,       [x.is_locked() for x in nodes])            # True [False, False, False]
 try:
     List([Node("c2"), 3]).lock()
 except TypeError as err:
@@ -1221,8 +1221,8 @@ Node.create("transform", name="c3")
 ctls = List(["c0", "c3", "c2"])
 ctls.tx << [4, 5, 6]
 cmds.delete("c3")
-print(repr(ctls))                         # List([Transform("c0"), Transform("c3", deleted), Transform("c2")])
-print(len(ctls), str(ctls[1]))            # 3 c3 (deleted)
+print(repr(ctls))               # List([Transform("c0"), Transform("c3", deleted), Transform("c2")])
+print(len(ctls), str(ctls[1]))  # 3 c3 (deleted)
 try:
     ctls.tx << 1
 except RuntimeError as err:
@@ -1231,8 +1231,8 @@ try:
     cmds.select(ctls)                     # Maya's own error, no crash
 except TypeError as err:
     print(type(err).__name__)             # TypeError
-cmds.undo()                               # c3 is back: the same List works again
-print(ctls.tx.get())                      # [4. 5. 6.]
+cmds.undo()           # c3 is back: the same List works again
+print(ctls.tx.get())  # [4. 5. 6.]
 cmds.delete("c3")
 ctls = List(cmds.ls("c0", "c2"))          # build a new List from the scene
 print(ctls.tx.get())                      # [4. 6.]
@@ -1253,11 +1253,11 @@ b = Node.create("transform", name="b")
 a.tx << 6
 b.tx << 4
 
-print(repr(a.tx + b.tx),     (a.tx + b.tx) >> None)        # Plug("add1.output") 10.0
-print((a.tx - b.tx) >> None, (10 - a.tx) >> None)          # 2.0 4.0
-print((a.tx * b.tx) >> None, (a.tx / b.tx) >> None)        # 24.0 1.5
-print((a.tx ** 2) >> None,   (2 ** b.tx) >> None)          # 36.0 16.0
-print((a.tx // 4) >> None,   (a.tx % 4) >> None)           # 1.0 2.0
+print(repr(a.tx + b.tx),     (a.tx + b.tx) >> None)              # Plug("add1.output") 10.0
+print((a.tx - b.tx) >> None, (10 - a.tx) >> None)                # 2.0 4.0
+print((a.tx * b.tx) >> None, (a.tx / b.tx) >> None)              # 24.0 1.5
+print((a.tx ** 2) >> None,   (2 ** b.tx) >> None)                # 36.0 16.0
+print((a.tx // 4) >> None,   (a.tx % 4) >> None)                 # 1.0 2.0
 print((-a.tx) >> None,       cmds.nodeType((-a.tx).get_node()))  # -6.0 negate
 ```
 
@@ -1297,7 +1297,7 @@ for build in (lambda: a.tx == "b.ty", lambda: a.t + [1, "b.ty", 2], lambda: "%s"
 # a.translateX == 'b.ty'
 # a.translate + [1, 'b.ty', 2]
 # '%s' % a.translateX
-print(len(cmds.ls()) == nodes)                   # True  -- nothing was built
+print(len(cmds.ls()) == nodes)                                       # True  -- nothing was built
 print(cmds.nodeType((a.tx + Plug("b.tx")).get_node()), f"{a.tx}.x")  # sum a.translateX.x  -- the add1 above, deduped
 ```
 
@@ -1408,9 +1408,9 @@ print((~a.tx) >> None,   (~(a.tx * 0)) >> None)  # False True
 
 a.t << [0, 1, 0]
 zero = a.t == 0                                  # three equal nodes in a condition1 container
-print(repr(zero), zero >> None)  # Plug("output_plug1.value") [1. 0. 1.]
-print(repr(zero.input1))         # Plug("condition1_attributes.input1")  -- the published interface
-print((b.tx * [a.tx, a.ty, a.tz]) >> None)   # [0. 4. 0.] -- a list of plugs is a vector
+print(repr(zero), zero >> None)             # Plug("output_plug1.value") [1. 0. 1.]
+print(repr(zero.input1))                    # Plug("condition1_attributes.input1")  -- the published interface
+print((b.tx * [a.tx, a.ty, a.tz]) >> None)  # [0. 4. 0.] -- a list of plugs is a vector
 ```
 
 An ordering result (`<`, `<=`, `>`, `>=`) has no truth value, as a numpy
@@ -1497,12 +1497,12 @@ for test in (lambda: a.tx != 0, lambda: ctl.is_locked == True, lambda: ctl.is_lo
             said.append("then")
     except TypeError as err:
         said.append(str(err).split(":")[0])
-print(said[0])   # the truth value of 'not_equal3.outColorR', the output of a comparison with a value (!= 0), is only known when Maya evaluates it
-print(said[1])   # the truth value of 'equal6.output', the output of a comparison with a value (== True), is only known when Maya evaluates it
-print(said[2])   # a plug has no truth value ('ctl.is_locked')
-print(said[3])   # the truth value of a List of comparisons is ambiguous, as a numpy array's is
-print(a.tx.get() != 0, ctl.is_locked(), all(ctls.tx.get() > 0))   # True False True
-print(a.find_attr("speed", quiet=True) is None)                   # True
+print(said[0])                                                   # the truth value of 'not_equal3.outColorR', the output of a comparison with a value (!= 0), is only known when Maya evaluates it
+print(said[1])                                                   # the truth value of 'equal6.output', the output of a comparison with a value (== True), is only known when Maya evaluates it
+print(said[2])                                                   # a plug has no truth value ('ctl.is_locked')
+print(said[3])                                                   # the truth value of a List of comparisons is ambiguous, as a numpy array's is
+print(a.tx.get() != 0, ctl.is_locked(), all(ctls.tx.get() > 0))  # True False True
+print(a.find_attr("speed", quiet=True) is None)                  # True
 ```
 
 ---
@@ -1549,11 +1549,11 @@ from rig import Components
 
 print(repr(cube.f), repr(cube.e[[4, 0]]))    # Components("|pCube1|pCube1Shape.f[*]") Components("|pCube1|pCube1Shape.e[0] e[4]")
 faces = cube.f[:3]
-print(faces.get_indices(), faces.get_count(), faces.get_names())                  # [0 1 2] 3 ['|pCube1|pCube1Shape.f[0:2]']
+print(faces.get_indices(), faces.get_count(), faces.get_names())                    # [0 1 2] 3 ['|pCube1|pCube1Shape.f[0:2]']
 print(faces.get_kind(), faces.get_shape().get_node_type(), str(faces.get_shape()))  # f mesh pCube1Shape
-print(faces.is_all(), cube.f.is_all())                                            # False True
-print(cube.e[[4, 0]] >> None, cube.f >> None)                                     # [0 4] [0 1 2 3 4 5]
-print(cube.f[[5, 2]] == cube.f[[2, 5]], bool(cube.f[6:]))                         # True False
+print(faces.is_all(), cube.f.is_all())                                              # False True
+print(cube.e[[4, 0]] >> None, cube.f >> None)                                       # [0 4] [0 1 2 3 4 5]
+print(cube.f[[5, 2]] == cube.f[[2, 5]], bool(cube.f[6:]))                           # True False
 ```
 
 `Components(node, kind, ids)` is the explicit carrier for every point kind
@@ -1565,7 +1565,7 @@ verts = Components(cube, "vtx", np.array([4, 0, 2, 2]))
 print(repr(verts), verts.get_count())                                          # Components("|pCube1|pCube1Shape.vtx[0] vtx[2] vtx[4]") 3
 print(repr(Components("pCube1.f[0:3]")), Components(shape, "uv").get_count())  # Components("|pCube1|pCube1Shape.f[0:3]") 14
 cmds.select(cube.f[[0, 1, 2, 5]].get_names())                                  # the names are selectable, compact tokens
-print(cmds.ls(selection=True))                                           # ['pCube1.f[0:2]', 'pCube1.f[5]']
+print(cmds.ls(selection=True))                                                 # ['pCube1.f[0:2]', 'pCube1.f[5]']
 ```
 
 A NURBS surface `cv` and a lattice `pt` index per axis, numpy style. A
@@ -1928,9 +1928,9 @@ ctrls = List(["p", "q", "r"])
 def offset(plug, amount):
     return plug + amount
 
-print(repr(offset(ctrls.tx, 1)))                 # List([Plug("add1.output"), Plug("add2.output"), Plug("add3.output")])
-print(repr(offset(ctrls.tx, [10, 20, 30])))      # List([Plug("add4.output"), Plug("add5.output"), Plug("add6.output")])
-print(repr(offset(List([ctrls.tx[0]]), 5)))      # Plug("add7.output")  -- one row, unwrapped
+print(repr(offset(ctrls.tx, 1)))             # List([Plug("add1.output"), Plug("add2.output"), Plug("add3.output")])
+print(repr(offset(ctrls.tx, [10, 20, 30])))  # List([Plug("add4.output"), Plug("add5.output"), Plug("add6.output")])
+print(repr(offset(List([ctrls.tx[0]]), 5)))  # Plug("add7.output")  -- one row, unwrapped
 try:
     offset(ctrls.tx, [1, 2])
 except ValueError as err:
@@ -1978,11 +1978,11 @@ from rig import vector as v, functions as f
 p, q, r = ctrls
 p.t << (10, 0, 0)
 q.t << (0, 10, 0)
-print(v.slerp.__doc__.strip().splitlines()[-1].strip())  # Layout ``(3),(3),()->(3)``: input1 (3), input2 (3), weight ().
-print(len(v.slerp(p.t, q.t, [0.25, 0.5, 0.75])))          # 3  -- three weights, three slerps
+print(v.slerp.__doc__.strip().splitlines()[-1].strip())                                # Layout ``(3),(3),()->(3)``: input1 (3), input2 (3), weight ().
+print(len(v.slerp(p.t, q.t, [0.25, 0.5, 0.75])))                                       # 3  -- three weights, three slerps
 print(type(v.slerp(p.t, q.t, [0.5])).__name__, type(v.slerp(p.t, q.t, 0.5)).__name__)  # List Plug  -- a list in, a List out
-print(len(v.lerp([p.t, q.t], [0, 0, 10], 0.5)))           # 2  -- a list of vectors is rows; [0, 0, 10] is one vector
-print(len(f.clamp([p.tx, q.tx], 0, 1)), type(f.clamp(p.t, [0, 0, 0], 1)).__name__)  # 2 Plug
+print(len(v.lerp([p.t, q.t], [0, 0, 10], 0.5)))                                        # 2  -- a list of vectors is rows; [0, 0, 10] is one vector
+print(len(f.clamp([p.tx, q.tx], 0, 1)), type(f.clamp(p.t, [0, 0, 0], 1)).__name__)     # 2 Plug
 try:
     v.slerp([p.t, q.t], r.t, [0.25, 0.5, 0.75])
 except ValueError as err:
@@ -2067,9 +2067,9 @@ def _twice_legacy(x):
     return node.outputX
 
 a.tx << 3
-print(twice(3), repr(twice(a.tx)), twice(a.tx) >> None)  # 6 Plug("twice1.output") 6.0
+print(twice(3), repr(twice(a.tx)), twice(a.tx) >> None)        # 6 Plug("twice1.output") 6.0
 print(repr(twice(a.t)), cmds.nodeType(twice(a.t).get_node()))  # Plug("output_plug1.value") network  -- one assembled output
-print(len(cmds.ls(type="multiply")))                     # 4  -- twice1 plus one per channel of a.t
+print(len(cmds.ls(type="multiply")))                           # 4  -- twice1 plus one per channel of a.t
 ```
 
 `set_options(maya_version=N)` retargets the whole DSL: every `NodeOp` and
@@ -2172,11 +2172,11 @@ src = Node.create("transform", name="src")
 src.t << (1, 2, 3)
 
 out = f.abs(src.tx)
-print(repr(out), kind(out))                     # Plug("abs1.output") absolute
-print(out >> None)                              # 1.0 -- the live value
-print(f.abs(-2.5))                              # 2.5 -- all-literal input folds to a float, no node
-print(str(f.abs(src.tx)) == str(out))           # True -- same call, same plug (memoised)
-print(repr(f.abs(List([src.tx, src.ty]))))      # List([Plug("abs1.output"), Plug("abs2.output")]) -- broadcast; abs1 reused
+print(repr(out), kind(out))                 # Plug("abs1.output") absolute
+print(out >> None)                          # 1.0 -- the live value
+print(f.abs(-2.5))                          # 2.5 -- all-literal input folds to a float, no node
+print(str(f.abs(src.tx)) == str(out))       # True -- same call, same plug (memoised)
+print(repr(f.abs(List([src.tx, src.ty]))))  # List([Plug("abs1.output"), Plug("abs2.output")]) -- broadcast; abs1 reused
 ```
 
 | Module | Import as | Holds |
@@ -2795,9 +2795,9 @@ comes back is a `quatToEuler`.
 tilt = Node.create("transform", name="tilt")
 tilt.r << (30, 45, 60)
 zyx = e.reorder(tilt.r, "xyz", "zyx")
-print(repr(zyx), kind(zyx), (zyx >> None).round(3))                                              # Plug("quatToEuler6.outputRotate") quatToEuler [-24.597  47.663  58.334]
-print(e.reorder(tilt.r, 0, 5).equals(zyx), e.reorder(zyx, 5, 0) >> None)                         # True [30. 45. 60.] -- the numbers are the same call; a round trip
-print(e.reorder(tilt.r, "XYZ", "ZYX").equals(zyx))                                                # True -- names ignore case, as on a plug
+print(repr(zyx), kind(zyx), (zyx >> None).round(3))                       # Plug("quatToEuler6.outputRotate") quatToEuler [-24.597  47.663  58.334]
+print(e.reorder(tilt.r, 0, 5).equals(zyx), e.reorder(zyx, 5, 0) >> None)  # True [30. 45. 60.] -- the numbers are the same call; a round trip
+print(e.reorder(tilt.r, "XYZ", "ZYX").equals(zyx))                        # True -- names ignore case, as on a plug
 try:
     e.reorder(tilt.r, "xy", "zyx")
 except TypeError as err:
@@ -2805,7 +2805,7 @@ except TypeError as err:
 tilt.ro << "zxy"
 print(tilt.ro >> None)             # 2
 tilt.ro << "XYZ"                   # the same loose match
-print(tilt.ro >> None)             # 0
+print(tilt.ro >> None)                                                                           # 0
 
 print(kind(e.to_matrix(tilt.r, rotate_order=tilt.ro)), m.rotation(e.to_matrix(tilt.r)) >> None)  # composeMatrix [30. 45. 60.]
 print(kind(e.to_quaternion(spin.r)), (e.to_quaternion(spin.r) >> None).round(4))                 # eulerToQuat [0.     0.     0.7071 0.7071]
@@ -2858,9 +2858,9 @@ gives one value per `x`.
 ```python
 print(ip.interp(2.5, [1, 2, 3], [3, 2, 0]))                          # 1.0 -- numbers fold to numpy's result
 xs.tx << 7.0
-print(ip.interp(xs.tx, [1, 2, 3], [3, 2, 0]) >> None)                # 0.0 -- held at fp[-1]
-print(ip.interp(xs.tx, [1, 2, 3], [3, 2, 0], right=-1.0) >> None)    # -1.0
-print(ip.interp(-185.0, [190, -190, 350, -350], [5, 10, 3, 4], period=360))   # 8.75 -- numpy's period example
+print(ip.interp(xs.tx, [1, 2, 3], [3, 2, 0]) >> None)                        # 0.0 -- held at fp[-1]
+print(ip.interp(xs.tx, [1, 2, 3], [3, 2, 0], right=-1.0) >> None)            # -1.0
+print(ip.interp(-185.0, [190, -190, 350, -350], [5, 10, 3, 4], period=360))  # 8.75 -- numpy's period example
 ```
 
 `method` is any callable with the shape `method(y0, y1, weight=w)`:
@@ -3070,8 +3070,8 @@ element and broadcast:
 
 ```python
 out = lerp(List([p0.t, p1.t]), List([p1.t, p0.t]), weight=0.5)
-print(repr(out), len(out))     # List([Plug("lerp_out2.value"), Plug("lerp_out3.value")]) 2
-print(len(lerp([p0.t, p1.t], [p1.t, p0.t], weight=0.5)))   # 2  -- the same two rows
+print(repr(out), len(out))                                # List([Plug("lerp_out2.value"), Plug("lerp_out3.value")]) 2
+print(len(lerp([p0.t, p1.t], [p1.t, p0.t], weight=0.5)))  # 2  -- the same two rows
 ```
 
 ---
@@ -3154,23 +3154,23 @@ its node; component plugs (`sph.vtx[:3]`) are members.
 
 ```python
 faces  = sph.f[:3]
-red    = Blinn.define("red")                    # found, or made now: red, redSG, materialInfo
-geo    = Layer.define("geometry")               # DisplayLayer("geometry")
-result = faces << Tag("lid") << Tag("rim")      # every membership << returns the LHS
-print(result is faces)                                          # True
-print(sph >> Tag("lid"))                                        # [0 1 2] -- a query is a plain value, like plug >> None
-print(sph >> Tag())                                             # [Tag('lid'), Tag('rim')]
+red    = Blinn.define("red")                # found, or made now: red, redSG, materialInfo
+geo    = Layer.define("geometry")           # DisplayLayer("geometry")
+result = faces << Tag("lid") << Tag("rim")  # every membership << returns the LHS
+print(result is faces)                                      # True
+print(sph >> Tag("lid"))                                    # [0 1 2] -- a query is a plain value, like plug >> None
+print(sph >> Tag())                                         # [Tag('lid'), Tag('rim')]
 
-print(sph << red << geo is sph)                                 # True -- a node on the left: its shapes wear red, it sits in 'geometry'
-print(sph in red, faces in red, sph in geo, sph.tx in geo)      # True True True True
-print((sph >> red).size, sph >> Layer(), Material.of(sph))      # 400 geometry [Blinn("red")]
+print(sph << red << geo is sph)                             # True -- a node on the left: its shapes wear red, it sits in 'geometry'
+print(sph in red, faces in red, sph in geo, sph.tx in geo)  # True True True True
+print((sph >> red).size, sph >> Layer(), Material.of(sph))  # 400 geometry [Blinn("red")]
 ```
 
 The removal, the method first, then its shorthand:
 
 ```python
-print(red.remove(sph.f[:2]))                    # Components("|sph|sphShape.f[0:1]") -- returns the left-hand side, as << does
-print(sph.f[:4] >> red)                         # [2 3]
+print(red.remove(sph.f[:2]))  # Components("|sph|sphShape.f[0:1]") -- returns the left-hand side, as << does
+print(sph.f[:4] >> red)       # [2 3]
 sph.f[2] << -red                                # the shorthand: the same removal
 print(sph.f[:4] >> red)                         # [3]
 ```
@@ -3231,8 +3231,8 @@ while `sph.vtx[:3]` is a `List` of element plugs. Surfaces index as
 `srf.cv[u, v]`, lattices as `lat.pt[s, t, u]`.
 
 ```python
-print(sph.f, sph.f.is_all(), sph.f[:3])   # Components("|sph|sphShape.f[*]") True Components("|sph|sphShape.f[0:2]")
-print(repr(sph.vtx), len(sph.vtx[:3]))  # Plug("sphShape.controlPoints") 3
+print(sph.f, sph.f.is_all(), sph.f[:3])  # Components("|sph|sphShape.f[*]") True Components("|sph|sphShape.f[0:2]")
+print(repr(sph.vtx), len(sph.vtx[:3]))   # Plug("sphShape.controlPoints") 3
 ```
 
 `Components` has no `__len__` and no `__iter__` on purpose: a `List`
@@ -3262,9 +3262,9 @@ sph.vtx[3:10] << Tag("cap")  # add is a union
 print(sph >> Tag("cap"))                        # [0 1 2 3 4 5 6 7 8 9]
 sph << Tag("empty")                             # node on the left: the tag itself, created empty
 print(sph >> Tag("empty"))                      # []
-sph.f[:3]    << Tag("lid")                      # a face tag; sph.e[[0, 4]] << Tag('ed') makes an edge tag
+sph.f[:3] << Tag("lid")                      # a face tag; sph.e[[0, 4]] << Tag('ed') makes an edge tag
 print(sph >> Tag("lid"))                        # [0 1 2]   ids in the tag's own category
-sph.vtx      << Tag("allv")                     # the bare handle is every vertex
+sph.vtx << Tag("allv")                     # the bare handle is every vertex
 print(len(sph >> Tag("allv")))                  # 382
 ```
 
@@ -3315,7 +3315,7 @@ sph.vtx[:4]  << Tag("aa")
 sph.vtx[2:6] << Tag("bb")
 sph.vtx[:3]  << Tag()                           # out of every editable VERTEX tag; the face tag is untouched
 print(sph >> Tag("aa"), sph >> Tag("bb"), sph >> Tag("lid"))   # [3] [3 4 5] [0 1 2]
-sph          << Tag()                           # delete every editable tag on the node
+sph << Tag()                           # delete every editable tag on the node
 print(Tag.of(sph))                              # []
 ```
 
@@ -3410,8 +3410,8 @@ a, b, c = (make(cmds.polySphere, n, ch=False) for n in "abc")
 cmds.connectAttr("aShape.outMesh", "bShape.inMesh")
 cmds.connectAttr("bShape.outMesh", "cShape.inMesh")   # a -> b -> c
 c.vtx[:2] << Tag("mid", at=b)                   # stored on bShape: b and c read it, a does not
-print(b >> Tag("mid"), c >> Tag("mid"))         # [0 1] [0 1]
-print(Tag("mid") in Tag.of(a))                  # False
+print(b >> Tag("mid"), c >> Tag("mid"))  # [0 1] [0 1]
+print(Tag("mid") in Tag.of(a))           # False
 tgt = make(cmds.polySphere, "tgt", ch=False)
 cmds.blendShape("tgt", "c")
 try:
@@ -3436,17 +3436,17 @@ cmds.file(new=True, force=True)
 cube  = make(cmds.polyCube, "cube", ch=False)
 other = make(cmds.polyCube, "other", ch=False)
 
-geometry = Layer.define("geometry")                             # found, or made (empty)
-ref      = Layer.define("ref", displayType=2, visibility=False) # made, or found: the attributes are set either way
+geometry = Layer.define("geometry")                              # found, or made (empty)
+ref      = Layer.define("ref", displayType=2, visibility=False)  # made, or found: the attributes are set either way
 print(Layer is DisplayLayer, repr(ref))                         # True DisplayLayer("ref")
-cube << geometry                                                # returns cube
-cube << ref                                                     # exclusive: cube leaves 'geometry'
-print(cube in geometry, cube in ref, cube.tx in ref)            # False True True -- in `in`, a plug stands for its node
-print(cube >> Layer(), other >> Layer())                        # ref None -- the one layer, or None
-print(Layer.of(cube), Layer.of(other))                          # [DisplayLayer("ref")] [] -- defaultLayer is no layer
-print(Layer.define("ref", visibility=True) == ref, ref.visibility >> None)   # True True -- found, and set
-Layer.define("ref", visibility=False, update=False)             # update=False: a found layer is left as it is
-print(ref.visibility >> None)                                   # True
+cube << geometry  # returns cube
+cube << ref       # exclusive: cube leaves 'geometry'
+print(cube in geometry, cube in ref, cube.tx in ref)                        # False True True -- in `in`, a plug stands for its node
+print(cube >> Layer(), other >> Layer())                                    # ref None -- the one layer, or None
+print(Layer.of(cube), Layer.of(other))                                      # [DisplayLayer("ref")] [] -- defaultLayer is no layer
+print(Layer.define("ref", visibility=True) == ref, ref.visibility >> None)  # True True -- found, and set
+Layer.define("ref", visibility=False, update=False)                         # update=False: a found layer is left as it is
+print(ref.visibility >> None)                                               # True
 rig_layer = Layer.define("rig")
 List([cube, other]) << rig_layer                                # one editDisplayLayerMembers call
 ```
@@ -3478,19 +3478,19 @@ handle: its attributes are plugs, `.rename()` keeps the node object,
 active rig container, and `Layer.create(name=...)` always makes a new one.
 
 ```python
-cube  << bg
-bg.remove(cube)                                 # back to defaultLayer (cube << -bg is the shorthand)
-print(cube >> Layer())                          # None
+cube << bg
+bg.remove(cube)         # back to defaultLayer (cube << -bg is the shorthand)
+print(cube >> Layer())  # None
 other << Layer()                                # the purge is defaultLayer too
-print(Layer.of(other))                          # []
+print(Layer.of(other))                 # []
 
-print(bg.visibility << True)                    # bg.visibility
-bg.rename("background")                         # the node object follows the name
-print(bg, cmds.objExists("bg"))                 # background False
-rig_layer.clear()                               # members to defaultLayer, the layer stays
-bg.delete()                                     # members to defaultLayer, the layer is gone
-print(cmds.ls(type="displayLayer"))             # ['defaultLayer', 'geometry', 'ref', 'rig']
-print(repr(Layer.create(name="rig")))           # DisplayLayer("rig1")
+print(bg.visibility << True)           # bg.visibility
+bg.rename("background")                # the node object follows the name
+print(bg, cmds.objExists("bg"))        # background False
+rig_layer.clear()                      # members to defaultLayer, the layer stays
+bg.delete()                            # members to defaultLayer, the layer is gone
+print(cmds.ls(type="displayLayer"))    # ['defaultLayer', 'geometry', 'ref', 'rig']
+print(repr(Layer.create(name="rig")))  # DisplayLayer("rig1")
 ```
 
 ---
@@ -3514,13 +3514,13 @@ cmds.file(new=True, force=True)
 cube  = make(cmds.polyCube, "cube", ch=False)
 other = make(cmds.polyCube, "other", ch=False)
 
-red = Blinn.define("red", color=(1, 0, 0))      # made now: red + redSG + materialInfo, color set
-print(repr(red), repr(red.get_engine()))        # Blinn("red") ShadingEngine("redSG")
-print(cube << red)                              # cube -- returns the LHS; assigns
-print(cmds.nodeType("red"), members("redSG"))   # blinn ['cubeShape']
-print(Blinn.define("red", color=(0, 0, 1)) == red, cmds.getAttr("red.color")[0])   # True (0.0, 0.0, 1.0) -- found, and its colour set
-Blinn.define("red", color=(1, 0, 0), update=False)                                  # update=False: a found shader is left as it is
-print(cmds.getAttr("red.color")[0])             # (0.0, 0.0, 1.0)
+red   = Blinn.define("red", color=(1, 0, 0))      # made now: red + redSG + materialInfo, color set
+print(repr(red), repr(red.get_engine()))                                          # Blinn("red") ShadingEngine("redSG")
+print(cube << red)                                                                # cube -- returns the LHS; assigns
+print(cmds.nodeType("red"), members("redSG"))                                     # blinn ['cubeShape']
+print(Blinn.define("red", color=(0, 0, 1)) == red, cmds.getAttr("red.color")[0])  # True (0.0, 0.0, 1.0) -- found, and its colour set
+Blinn.define("red", color=(1, 0, 0), update=False)                                # update=False: a found shader is left as it is
+print(cmds.getAttr("red.color")[0])                                               # (0.0, 0.0, 1.0)
 ```
 
 The material is the node: its attributes are plugs, and the attributes
@@ -3554,8 +3554,8 @@ looks = [Lambert.create(name="plane") for _ in range(2)]
 print(looks, [str(m.get_engine()) for m in looks])   # [Lambert("plane"), Lambert("plane1")] ['planeSG', 'plane1SG']
 
 with container("look"):
-    free   = Blinn.define("free")                          # stays out: a material is a scene asset
-    inside = Blinn.create(name="inside", container=True)   # opts in: the network joins 'look'
+    free   = Blinn.define("free")                         # stays out: a material is a scene asset
+    inside = Blinn.create(name="inside", container=True)  # opts in: the network joins 'look'
 print(cmds.container(query=True, findContainer=["free"]), cmds.container(query=True, findContainer=["inside"]))   # None look
 ```
 
@@ -3580,8 +3580,8 @@ does it for every engine; `Default()` reverts to `initialShadingGroup` and
 `Default().remove(x)` leaves it.
 
 ```python
-decal.remove(cube.f[[0]])                       # face 0 is green (cube.f[[0]] << -decal is the shorthand)
-print(members("decalSG"), Material.of(cube.f[0]))    # ['cube.f[1:2]'] []
+decal.remove(cube.f[[0]])                          # face 0 is green (cube.f[[0]] << -decal is the shorthand)
+print(members("decalSG"), Material.of(cube.f[0]))  # ['cube.f[1:2]'] []
 cube << Material()                              # green everywhere
 print(Material.of(cube))                        # []
 cube << Default()                               # initialShadingGroup again
@@ -3616,12 +3616,12 @@ memberships to object level and deletes orphan groupIds. Both are off the operat
 materialInfo); `cmds.delete("red")` deletes the shader alone.
 
 ```python
-print(Material.of(cube))                        # [ShadingEngine("initialShadingGroup"), Lambert("decal")]
-print(Default().get_material())                 # standardSurface1 -- Maya 2027: openPBR_shader1
+print(Material.of(cube))         # [ShadingEngine("initialShadingGroup"), Lambert("decal")]
+print(Default().get_material())  # standardSurface1 -- Maya 2027: openPBR_shader1
 for material, faces in cube.get_shape().get_material_bindings():
     print(material, faces)                      # decal [0 1 2] / standardSurface1 [3 4 5] -- Maya 2027: decal [0 1 2] / openPBR_shader1 [3 4 5]
 
-decal.delete()                                  # material + engine + materialInfo; members go green
+decal.delete()                 # material + engine + materialInfo; members go green
 print(Material.of(cube.f[0]))  # []
 print(ShadingEngine.repair())  # List([Mesh("cubeShape")]) -- the shapes re-homed
 print(cube >> Default())       # [0 1 2 3 4 5]
@@ -3684,8 +3684,8 @@ try:
     held.get_name()                             # its str answers: red__rigold (deleted)
 except RuntimeError as err:
     print(err)                                  # red__rigold already deleted!
-mat.astype(Blinn, diffuse=0.4)                  # attributes are checked against the target, then set in the same step
-print(repr(mat), round(cmds.getAttr("red.diffuse"), 2), cube in mat)   # Blinn("red") 0.4 True
+mat.astype(Blinn, diffuse=0.4)                                        # attributes are checked against the target, then set in the same step
+print(repr(mat), round(cmds.getAttr("red.diffuse"), 2), cube in mat)  # Blinn("red") 0.4 True
 ```
 
 The loss policy: transfer what the target can hold, **park** what it
@@ -3721,7 +3721,7 @@ scene, values lost); `strict=True` refuses anything lossy with the same
 text and writes nothing.
 
 ```python
-lossy.astype(Blinn)                             # no warning
+lossy.astype(Blinn)                                                                                         # no warning
 print(repr(lossy), round(cmds.getAttr("lossy.eccentricity"), 2))                                            # Blinn("lossy") 0.66
 print(cmds.listConnections("lossy.specularRollOff", plugs=True), cmds.listAttr("lossy", userDefined=True))  # ['ramp1.outAlpha'] None
 
@@ -3766,14 +3766,14 @@ again.
 ```python
 cmds.undoInfo(state=True, infinity=True)
 uuid = lossy.get_uuid()
-lossy.astype(Phong)                              # warns: parks again
-print(cmds.undoInfo(query=True, undoName=True))  # rig.Material.astype
-print(repr(lossy), round(lossy.diffuse >> None, 2))   # Phong("lossy") 0.33
+lossy.astype(Phong)                                                   # warns: parks again
+print(cmds.undoInfo(query=True, undoName=True))                       # rig.Material.astype
+print(repr(lossy), round(lossy.diffuse >> None, 2))                   # Phong("lossy") 0.33
 
 cmds.undo()
-print(cmds.nodeType("lossy"), repr(lossy), lossy.get_uuid() == uuid)   # blinn Blinn("lossy") True
+print(cmds.nodeType("lossy"), repr(lossy), lossy.get_uuid() == uuid)  # blinn Blinn("lossy") True
 cmds.redo()
-print(repr(lossy))                               # Phong("lossy")
+print(repr(lossy))                                                    # Phong("lossy")
 cmds.undo()
 ```
 
@@ -3859,16 +3859,16 @@ cmds.undoInfo(state=True, infinity=True)
 riders = List([Node.create("transform", name=n) for n in ("r1", "r2", "r3")])
 
 riders.t << [[1, 1, 1], [2, 2, 2], [3, 3, 3]]    # nine value sets, one statement
-cmds.undo()                                      # one step takes the nine back
-print(riders.tx >> None)                         # [0. 0. 0.]
+cmds.undo()               # one step takes the nine back
+print(riders.tx >> None)  # [0. 0. 0.]
 
 riders[2].tz << lock
 try:
     riders.t << [[1, 1, 1], [2, 2, 2], [3, 3, 3]]  # r3.tz is locked: raises at r3
 except InjectionError:
     print(riders.tx >> None)                     # [1. 2. 0.]  -- r1 and r2 were set before the error
-cmds.undo()                                      # one step: those six sets
-print(riders.tx >> None, cmds.getAttr("r3.tz", lock=True))   # [0. 0. 0.] True
+cmds.undo()                                                 # one step: those six sets
+print(riders.tx >> None, cmds.getAttr("r3.tz", lock=True))  # [0. 0. 0.] True
 ```
 
 **rig's undo plug-in.** A statement's step goes on the queue through
@@ -3982,10 +3982,10 @@ cube.rx << AnimCurve([0, 90], times=[0, 24])             # an animCurveTA, in de
 print(cmds.getAttr("pCube1.rx", time=12))                # 45.0
 t = cube.t << AnimCurve(np.arange(6.0).reshape(2, 3))    # (N, 3): one column per channel
 print(repr(t), len(AnimCurve.of(t)))                     # Plug("pCube1.translate") 3
-cube.s << AnimCurve([1, 2, 1])                           # (N,): the same keys on sx, sy, sz
-cube.t << [AnimCurve([5, 6]), skip, 0]                   # per channel: keys tx, keeps ty, sets tz
+cube.s << AnimCurve([1, 2, 1])          # (N,): the same keys on sx, sy, sz
+cube.t << [AnimCurve([5, 6]), skip, 0]  # per channel: keys tx, keeps ty, sets tz
 print(cmds.getAttr("pCube1.tz"), AnimCurve.of(cube.tz))  # 0.0 List([])
-cube << Enum("mode", en="off:on")
+cube      << Enum("mode", en="off:on")
 cube.mode << AnimCurve(["off", "on", "off"])             # field names; an enum steps
 print(cmds.keyTangent("pCube1_mode", query=True, outTangentType=True))   # ['step', 'step', 'step']
 ctrls = List([Node.create("transform", name=n) for n in ("c1", "c2")])
@@ -4010,9 +4010,9 @@ per-key option is one value, `(N,)` or `(N, C)`.
 ```python
 cube.sx << AnimCurve([0, 1, 0], times=[0, 5, 10], in_slopes=[np.nan, 0.5, np.nan],
                      out_slopes=[np.nan, -0.25, np.nan], infinity="cycle")
-print(cmds.keyTangent("pCube1_scaleX", query=True, inTangentType=True))   # ['linear', 'fixed', 'linear']
-print(cmds.keyTangent("pCube1_scaleX", query=True, index=(1, 1), lock=True))   # [False]
-print(cmds.getAttr("pCube1.sx", time=25))                # 1.0  -- cycled: frame 5
+print(cmds.keyTangent("pCube1_scaleX", query=True, inTangentType=True))       # ['linear', 'fixed', 'linear']
+print(cmds.keyTangent("pCube1_scaleX", query=True, index=(1, 1), lock=True))  # [False]
+print(cmds.getAttr("pCube1.sx", time=25))                                     # 1.0  -- cycled: frame 5
 ctrls[0].sz << AnimCurve([0, 1], weighted=True, out_weights=[3, np.nan])
 print(round(cmds.keyTangent("c1_scaleZ", query=True, outWeight=True)[0], 6))   # 3.0
 ```
@@ -4068,8 +4068,8 @@ drv = Node.create("transform", name="drv")
 ctl = Node.create("transform", name="ctl")
 cmds.parentConstraint("drv", "ctl")
 ctl.tx << AnimCurve([0, 10], times=[0, 10])
-print(AnimCurve.of(ctl.tx), cmds.ls(type="pairBlend"))   # List([AnimCurveTL("ctl_translateX")]) []
-print(cmds.listConnections("ctl.ty", source=True, destination=False))   # ['ctl_parentConstraint1']
+print(AnimCurve.of(ctl.tx), cmds.ls(type="pairBlend"))                 # List([AnimCurveTL("ctl_translateX")]) []
+print(cmds.listConnections("ctl.ty", source=True, destination=False))  # ['ctl_parentConstraint1']
 cube.tx << lock
 try:
     cube.tx << AnimCurve([7, 8], times=[0, 10])
@@ -4222,7 +4222,7 @@ print(result.call("names", 1))                   # ['L_shoulder_ctl']
 print(isinstance(result["ctrls"][0], rig.Node))  # True   rig is the session's rig
 print("armlib" in sys.modules)                   # False  the run's modules stay with the run
 
-write("armlib.py", "SUFFIX = '_CTL'\n")         # edit the helper: no reload
+write("armlib.py", "SUFFIX = '_CTL'\n")          # edit the helper: no reload
 second = rig.run(arm, {"side": "R"})
 print([str(c) for c in second["ctrls"]])         # ['R_shoulder_CTL', 'R_elbow_CTL']
 ```
@@ -4265,8 +4265,8 @@ except rig.RunExitError as err:                  # a RuntimeError
     print(err.code)                              # 3
 
 args = write("args.py", "import sys\nARGS = sys.argv[1:]\n")
-print(rig.run(args, argv=["--fast"])["ARGS"])    # ['--fast']
-print(rig.run(args, second)["side"])             # R      a Run passes its names on, not its modules
+print(rig.run(args, argv=["--fast"])["ARGS"])  # ['--fast']
+print(rig.run(args, second)["side"])           # R      a Run passes its names on, not its modules
 ```
 
 An error in the file propagates as it is, with `err.rig_run` (the run so
@@ -4325,7 +4325,7 @@ other variables; then `..` is walked. It comes out with forward slashes.
 | `~/../$NAME` | combined: `..` is walked after the expansion |
 
 ```python
-hello = write("hello.py", "greeting = 'hi'\n")
+hello                     = write("hello.py", "greeting = 'hi'\n")
 os.environ["RIG_SCRIPTS"] = os.path.dirname(hello)
 print(rig.run("$RIG_SCRIPTS/hello.py")["greeting"])       # hi
 os.environ["RIG_TOOLS"] = "${RIG_SCRIPTS}/sub/.."          # a variable holding a variable, and ..
@@ -4497,11 +4497,11 @@ from rig.nodetypes import BlendShape, Mesh, SkinCluster, Transform
 
 scene = Scene.load_fbx("hero.fbx")
 with rig.uuids():
-    Transform.create_hierarchy(scene.hierarchy)    # every node holds its data's uuid
-    Mesh.create(scene.meshes[0], scene.uvs[0])     # the shape under the node its parent_uuid names
-    SkinCluster.create(scene.skins[0])             # on that shape (its mesh_uuid), the joints by name
-    BlendShape.create(scene.morphs)                # one mesh's targets, on the shape of their mesh_uuid
-    rig.create_scene(scene2)                       # or a whole scene: create_scene(scene2, uuids=True)
+    Transform.create_hierarchy(scene.hierarchy)  # every node holds its data's uuid
+    Mesh.create(scene.meshes[0], scene.uvs[0])   # the shape under the node its parent_uuid names
+    SkinCluster.create(scene.skins[0])           # on that shape (its mesh_uuid), the joints by name
+    BlendShape.create(scene.morphs)              # one mesh's targets, on the shape of their mesh_uuid
+    rig.create_scene(scene2)                     # or a whole scene: create_scene(scene2, uuids=True)
 ```
 
 Left out, each with one warning naming the count: cameras and lights (rig
@@ -4528,8 +4528,8 @@ from maya import cmds
 from rig import Node, condition, functions as F, vector as V
 
 cmds.file(new=True, force=True)
-a = Node.create("transform", name="a")
-b = Node.create("transform", name="b")
+a   = Node.create("transform", name="a")
+b   = Node.create("transform", name="b")
 out = Node.create("transform", name="out")
 far = Node.create("transform", name="far")
 a.t << [1.5, -2, 3.25]
@@ -4538,12 +4538,12 @@ b.t << [0.5, 4, -1]
 with rig.fuse("demo"):
     u = (a.tx * 2 + b.ty) * F.rev(a.sx * 0.5)   # a Fused value: no node yet
     print(repr(u))           # Fused(scalar: (((a.translateX * 2) + b.translateY) * rev((a.scaleX * 0.5))))
-    out.tx << u                                   # one node now: demo
-    out.ty << condition(u > 3, a.ty, u)           # uses u: joins demo
-    far.t << V.normalize(a.t - b.t) * F.clamp(u, 0, 5)   # joins it too
+    out.tx << u                                          # one node now: demo
+    out.ty << condition(u > 3, a.ty, u)                  # uses u: joins demo
+    far.t  << V.normalize(a.t - b.t) * F.clamp(u, 0, 5)  # joins it too
 
-print(cmds.ls(type="rigExpression"))              # ['demo']
-print(cmds.getAttr("out.ty"), cmds.getAttr("far.ty"))   # -2.0 -2.830031906222678
+print(cmds.ls(type="rigExpression"))                   # ['demo']
+print(cmds.getAttr("out.ty"), cmds.getAttr("far.ty"))  # -2.0 -2.830031906222678
 print(cmds.getAttr("demo.notes").splitlines()[-1])
 # - `vectorOut[0] = (normalize((a.translate - b.translate)) * clamp(scalarOut[0], 0, 5))`
 ```
@@ -4632,7 +4632,7 @@ from rig import List
 lefts  = List(Node.create("transform", name=f"left{i}") for i in range(3))
 rights = List(Node.create("transform", name=f"right{i}") for i in range(3))
 mids   = List(Node.create("transform", name=f"mid{i}") for i in range(3))
-lefts.tx << [0, 1, 2]
+lefts.tx  << [0, 1, 2]
 rights.tx << [4, 5, 6]
 with rig.fuse("mid"):
     mids.t << (lefts.t + rights.t) * 0.5          # 3 rows, one node
@@ -4647,8 +4647,8 @@ with rig.fuse("ease"):
     w = tween.in_out_sine(F.clamp(a.tx / 4, 0, 1))    # the curve's own math, fused
     eased.t << interpolate.sequence(w, [0, 0.5, 1], [a.t, b.t, a.t * 2])
 
-print(cmds.ls("ease*", type="rigExpression"), cmds.ls(type="container"))   # ['ease'] []
-print([round(v, 4) for v in cmds.getAttr("eased.t")[0]])   # [0.8827, 1.7039, 0.6264]
+print(cmds.ls("ease*", type="rigExpression"), cmds.ls(type="container"))  # ['ease'] []
+print([round(v, 4) for v in cmds.getAttr("eased.t")[0]])                  # [0.8827, 1.7039, 0.6264]
 ```
 
 ```python
@@ -4662,8 +4662,8 @@ with rig.fuse("rider"):
     half = quaternion.pow(matrix.to_quaternion(m), 0.5)   # half the rotation
     rider << matrix.compose(rotate=half, translate=matrix.translation(m))
 
-print(cmds.ls("rider*", type="rigExpression"), cmds.ls(type="decomposeMatrix"), cmds.ls(type="unitConversion"))   # ['rider1'] [] []
-print([round(v, 4) for v in cmds.getAttr("rider.r")[0]])   # [13.7581, 22.4675, -3.2468] (rig's network's)
+print(cmds.ls("rider*", type="rigExpression"), cmds.ls(type="decomposeMatrix"), cmds.ls(type="unitConversion"))  # ['rider1'] [] []
+print([round(v, 4) for v in cmds.getAttr("rider.r")[0]])                                                         # [13.7581, 22.4675, -3.2468] (rig's network's)
 ```
 
 ```python
@@ -4852,8 +4852,8 @@ with rig.fuse("calc"):
     dst.t << rig.vector.normalize(src.t) * 2 + rig.matrix.translation(src.worldMatrix[0])
 print(cmds.ls("calc*", type="rigExpression"))     # ['calc']
 made = rig.unfuse("calc")
-print(sorted(cmds.nodeType(str(n)) for n in made))  # ['multiplyDivide', 'normalize', 'plusMinusAverage', 'translationFromMatrix']
-print([round(v, 4) for v in cmds.getAttr("dst.t")[0]])   # [1.5345, 3.069, 4.6036] (as fused)
+print(sorted(cmds.nodeType(str(n)) for n in made))      # ['multiplyDivide', 'normalize', 'plusMinusAverage', 'translationFromMatrix']
+print([round(v, 4) for v in cmds.getAttr("dst.t")[0]])  # [1.5345, 3.069, 4.6036] (as fused)
 ```
 
 * `rig.unfuse("calc", ...)` unfuses the nodes given; no argument,

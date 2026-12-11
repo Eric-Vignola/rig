@@ -185,8 +185,8 @@ class TestNames(_Case):
         self.assertIs(rig.membership.Layer, rig.nodetypes.DisplayLayer)
         # re-pinned (user decision 2026-10-22, the shade module retired): Default is
         # rig's and rig.membership's
-        self.assertIs(rig.Default, rig.membership.Default)
-        self.assertIs(rig.Tag, rig.membership.Tag)
+        self.assertIs(rig.Default,  rig.membership.Default)
+        self.assertIs(rig.Tag,      rig.membership.Tag)
         self.assertIs(rig.MeshAttr, rig.spec.MeshAttr)
 
     def test_no_node_class_or_declaration_takes_a_cgmath_geometry_name(self):
@@ -237,7 +237,7 @@ class TestNames(_Case):
         self.assertIsInstance(copy, Mesh)
         self.assertEqual(cmds.polyEvaluate(str(copy), vertex=True), 8)
         ctrl = Node.create("transform", name="ctrl")
-        ctrl << MeshAttr("shapeIn")
+        ctrl         << MeshAttr("shapeIn")
         ctrl.shapeIn << shape.outMesh
         self.assertEqual(cmds.getAttr("ctrl.shapeIn", type=True), "mesh")
         self.assertEqual(cmds.listConnections("ctrl.shapeIn", source=True, plugs=True), ["cubeShape.outMesh"])
@@ -270,10 +270,10 @@ class TestNames(_Case):
         """``ctrl << Mesh("shapeIn")`` names a mesh node now: the strict
         reference raises before ``<<`` runs, so old declaration code is caught."""
         ctrl = Node.create("transform", name="ctrl")
-        self.assertRefused(NodeNotFoundError, r"^no mesh named 'shapeIn'$", lambda: ctrl << Mesh("shapeIn"))
-        self.assertRefused(NodeNotFoundError, r"^no nurbsCurve named 'c'$", lambda: ctrl << NurbsCurve("c"))
+        self.assertRefused(NodeNotFoundError, r"^no mesh named 'shapeIn'$",   lambda: ctrl << Mesh("shapeIn"))
+        self.assertRefused(NodeNotFoundError, r"^no nurbsCurve named 'c'$",   lambda: ctrl << NurbsCurve("c"))
         self.assertRefused(NodeNotFoundError, r"^no nurbsSurface named 's'$", lambda: ctrl << NurbsSurface("s"))
-        self.assertRefused(TypeError, r"^Mesh\('shapeIn', \.\.\.\)", lambda: Mesh("shapeIn", dataType="mesh"))
+        self.assertRefused(TypeError,         r"^Mesh\('shapeIn', \.\.\.\)",  lambda: Mesh("shapeIn", dataType="mesh"))
         self.assertFalse(cmds.attributeQuery("shapeIn", node="ctrl", exists=True))
 
 
@@ -424,8 +424,8 @@ class TestTourW2(_Case):
         before = _transforms()
         again, ctls_again, riders_again = self.build()
         # the defined anchors are found; only the always-new riders are new
-        self.assertEqual((again, ctls_again), (root, ctls))
-        self.assertEqual(_transforms() - before, {"|rider4", "|rider5", "|rider6"})
+        self.assertEqual((again, ctls_again),            (root, ctls))
+        self.assertEqual(_transforms() - before,         {"|rider4", "|rider5", "|rider6"})
         self.assertEqual([str(r) for r in riders_again], ["rider4", "rider5", "rider6"])
         # found values are set again (the script is the source of truth); the
         # re-declared fk_ik keeps its wire
@@ -448,7 +448,7 @@ class TestTourW2(_Case):
             lambda: Transform.define("ctl"),
         )
         before = _scene()
-        left = Transform.define("ctl", parent="|rig|L_arm", tx=5, update=True)
+        left   = Transform.define("ctl", parent="|rig|L_arm", tx=5, update=True)
         self.assertEqual(_scene(), before)
         self.assertEqual((left.get_long_name(), cmds.getAttr("|rig|L_arm|ctl.tx")), ("|rig|L_arm|ctl", 5.0))
         self.assertEqual(Transform("L_arm|ctl"), left)
@@ -633,7 +633,7 @@ class TestTourW3(_Case):
         cube << red
         self.assertEqual((cube.tx in red, cube.tx in proxy), (True, False))
         # plug >> node still clones the attribute
-        cube << Float("w")
+        cube   << Float("w")
         cube.w >> other
         self.assertEqual(cmds.attributeQuery("w", node="geo1", attributeType=True), "double")
 
@@ -733,7 +733,7 @@ def _count_lookups(run):
     finally:
         for patch in patches:
             patch.stop()
-    counts = dict(zip(names, (m.call_count for m in mocks)))
+    counts            = dict(zip(names, (m.call_count for m in mocks)))
     counts["_lookup"] = lookup.call_count
     return result, counts
 
@@ -808,7 +808,7 @@ class TestTourW6(_Case):
 
     def test_a_subtype_is_the_most_derived_node(self):
         before = _scene()
-        j1 = Transform("j1")
+        j1     = Transform("j1")
         self.assertIs(type(j1), Joint)
         self.assertEqual((j1 == Node("j1"), Node("j1") == j1, hash(j1) == hash(Node("j1"))), (True, True, True))
         self.assertEqual(Transform.define("j1"), j1)
@@ -977,8 +977,8 @@ class TestTourW8(_Case):
     def test_the_user_decision_example(self):
         node = Node.create("transform", name="n")
         drv  = Node.create("transform", name="drv")
-        drv.tx << 7
-        node << Float("test", dv=5)
+        drv.tx    << 7
+        node      << Float("test", dv=5)
         node.test << drv.tx
         before = _scene()
         node << Float("test")
@@ -994,16 +994,16 @@ class TestTourW8(_Case):
     def test_a_redeclaration_keeps_the_wire(self):
         ctl = Node.create("transform", name="ctl")
         src = rn.multiplyDivide(name="src")
-        ctl << Float("w", min=0)
+        ctl   << Float("w", min=0)
         ctl.w << src.outputX
-        ctl << Float("w", max=5)
+        ctl   << Float("w", max=5)
         self.assertEqual(cmds.listConnections("ctl.w", source=True, plugs=True), ["src.outputX"])
         self.assertEqual(cmds.attributeQuery("w", node="ctl", range=True), [0.0, 5.0])
 
     def test_another_kind_raises_and_overwrite_replaces(self):
         ctl = Node.create("transform", name="ctl")
         src = rn.multiplyDivide(name="src")
-        ctl << Float("w", max=5)
+        ctl   << Float("w", max=5)
         ctl.w << src.outputX
         self.assertRefused(TypeError, r"^'ctl\.w' exists as a double, not an enum; overwrite=True replaces it$",
                            lambda: ctl << Enum("w", en="a:b"))

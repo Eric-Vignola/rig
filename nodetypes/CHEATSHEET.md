@@ -93,9 +93,9 @@ xf   = cube >> None                           # the same node
 print(repr(cube), xf is cube, Node(cube) is cube)  # Transform("cube") True True
 print(type(Node("cubeShape")).__name__)            # Mesh
 
-print(cube.get_shapes())                          # [Mesh("cubeShape")]
-print(cube.get_shape().get_materials())           # [StandardSurface("standardSurface1")] -- Maya 2027: [OpenPBRSurface("openPBR_shader1")]
-print(Node("cubeShape").get_material_bindings())  # standardSurface1 -- one material, the node itself; Maya 2027: openPBR_shader1
+print(cube.get_shapes())                           # [Mesh("cubeShape")]
+print(cube.get_shape().get_materials())            # [StandardSurface("standardSurface1")] -- Maya 2027: [OpenPBRSurface("openPBR_shader1")]
+print(Node("cubeShape").get_material_bindings())   # standardSurface1 -- one material, the node itself; Maya 2027: openPBR_shader1
 ```
 
 Attributes have two spellings. `node.<attr>` is a DSL `Plug`: an
@@ -107,9 +107,9 @@ is the object it was read from, and the two spellings of one plug are equal
 and one dict or set key.
 
 ```python
-print(repr(cube.t), repr(cube.find_attr("t")))  # Plug("cube.translate") Attribute("cube.translate")
-print(cube.t.get(), cube.find_attr("t").get())  # [0. 0. 0.] [(0.0, 0.0, 0.0)]
-print(Transform("cube") == cube, isinstance(cube.tx, Attribute))  # True True
+print(repr(cube.t), repr(cube.find_attr("t")))                                                                                                       # Plug("cube.translate") Attribute("cube.translate")
+print(cube.t.get(), cube.find_attr("t").get())                                                                                                       # [0. 0. 0.] [(0.0, 0.0, 0.0)]
+print(Transform("cube") == cube, isinstance(cube.tx, Attribute))                                                                                     # True True
 print(cube.tx.get_node() is cube, cube.find_attr("tx").get_node() is cube, cube.tx == cube.find_attr("tx"), {cube.tx: 1}.get(cube.find_attr("tx")))  # True True True 1
 ```
 
@@ -158,7 +158,7 @@ for name in ("cube", "cubeShape", "ballShape", "curveShape1", "locShape", "ffdLa
 # defaultLayer         displayLayer   -> DisplayLayer
 
 print(repr(Node("cube.tx")), repr(Attribute("cube.tx")))  # Transform("cube") Attribute("cube.translateX")
-print(Node(Node("cube").get_uuid()))   # cube -- a uuid resolves too
+print(Node(Node("cube").get_uuid()))                      # cube -- a uuid resolves too
 ```
 
 `Node.create(type, ...)` routes to the registered class's `create`
@@ -170,12 +170,12 @@ to `createNode` for the rest. `Node.find_all` lists any type.
 grp = Node.create("transform", name="grp")
 jnt = Node.create("joint", name="jnt2", parent=grp)
 md  = Node.create("multiplyDivide", name="md")
-print(repr(grp), repr(jnt), repr(md))                                                           # Transform("grp") Joint("jnt2") DGNode("md")
-print(jnt.get_parent())                                                                         # grp
+print(repr(grp), repr(jnt), repr(md))                                                       # Transform("grp") Joint("jnt2") DGNode("md")
+print(jnt.get_parent())                                                                     # grp
 
-print(Node.find_all("transform")[:2])                                                           # [Transform("ball"), Transform("crv")]
-print(len(Node.find_all("transform")) < len(Node.find_all("transform", exact_type=False)))      # True -- joints join in
-print(Node.find_all("multiplyDivide"))                                                          # [DGNode("md")] -- no class needed
+print(Node.find_all("transform")[:2])                                                       # [Transform("ball"), Transform("crv")]
+print(len(Node.find_all("transform")) < len(Node.find_all("transform", exact_type=False)))  # True -- joints join in
+print(Node.find_all("multiplyDivide"))                                                      # [DGNode("md")] -- no class needed
 try:
     Node.find_all("noSuchType")
 except ValueError as e:
@@ -197,8 +197,8 @@ and `NodeTypeError`.
 ```python
 from rig import AmbiguousNodeError, NodeNotFoundError, NodeTypeError
 
-print(repr(Transform("jnt")), repr(ObjectSet("initialShadingGroup")))   # Joint("jnt") ShadingEngine("initialShadingGroup")
-print(Transform("jnt") == Node("jnt"), Joint.exists("grp"), Transform.exists("nope"))   # True False False
+print(repr(Transform("jnt")), repr(ObjectSet("initialShadingGroup")))                  # Joint("jnt") ShadingEngine("initialShadingGroup")
+print(Transform("jnt") == Node("jnt"), Joint.exists("grp"), Transform.exists("nope"))  # True False False
 try:
     Joint("jnnt")
 except NodeNotFoundError as e:
@@ -224,10 +224,10 @@ does not exist or belongs to a file reference, another type at the key.
 
 ```python
 hub = Transform.define("hub", tx=1)                                   # missing: made at the world, tx set
-print(repr(hub), Transform.define("hub", tx=5) == hub, hub.tx.get())  # Transform("hub") True 5.0 -- found, and tx set
-Transform.define("hub", tx=7, update=False)                            # update=False: a found node is left as it is
-print(hub.tx.get(), repr(Transform.create(name="hub")))               # 5.0 Transform("hub1")
-print(repr(Joint.define("jnt2", parent="grp")), repr(Node.define("multiplyDivide", "md")))   # Joint("jnt2") DGNode("md")
+print(repr(hub), Transform.define("hub", tx=5) == hub, hub.tx.get())                        # Transform("hub") True 5.0 -- found, and tx set
+Transform.define("hub", tx=7, update=False)                                                 # update=False: a found node is left as it is
+print(hub.tx.get(), repr(Transform.create(name="hub")))                                     # 5.0 Transform("hub1")
+print(repr(Joint.define("jnt2", parent="grp")), repr(Node.define("multiplyDivide", "md")))  # Joint("jnt2") DGNode("md")
 try:
     Joint.define("jnt2")
 except AmbiguousNodeError as e:
@@ -252,10 +252,10 @@ class Control(Transform):
     CUSTOM_NODE_TYPE = "control"
 
 hand = Control.create(name="hand_ctl")
-print(repr(hand), hand.get_node_type(), cmds.getAttr("hand_ctl.__custom_node_type__"))  # Control("hand_ctl") control control
-print(repr(Node("hand_ctl")), repr(Node.create("control", name="foot_ctl")))           # Control("hand_ctl") Control("foot_ctl")
-print(Control.find_all())                                                              # [Control("foot_ctl"), Control("hand_ctl")]
-print(Transform.is_type("hand_ctl"), Transform.is_type("hand_ctl", exact_type=False))  # False True
+print(repr(hand), hand.get_node_type(), cmds.getAttr("hand_ctl.__custom_node_type__"))        # Control("hand_ctl") control control
+print(repr(Node("hand_ctl")), repr(Node.create("control", name="foot_ctl")))                  # Control("hand_ctl") Control("foot_ctl")
+print(Control.find_all())                                                                     # [Control("foot_ctl"), Control("hand_ctl")]
+print(Transform.is_type("hand_ctl"), Transform.is_type("hand_ctl", exact_type=False))         # False True
 print(Control.CUSTOM_NODE_TYPE, Control.NATIVE_NODE_TYPE, hasattr(hand, "CUSTOM_NODE_TYPE"))  # control transform False
 try:
     Control("persp")
@@ -292,7 +292,7 @@ DSL `Plug` of the same plug); `add_attr` / `rename_attr` / `delete_attr` wrap
 ```python
 print(repr(box.find_attr("tx")), box.find_attr("nope", quiet=True), box.has_attr("tx"))   # Attribute("asset:box.translateX") None True
 w = box.add_attr("weight", attributeType="double", keyable=True, min=0, max=1)
-print(repr(w), w.get_data_type(), w.is_dynamic(), w.get_default_value())         # Attribute("asset:box.weight") double True 0.0
+print(repr(w), w.get_data_type(), w.is_dynamic(), w.get_default_value())          # Attribute("asset:box.weight") double True 0.0
 print(repr(box.rename_attr("weight", "blend")), box.list_attr(userDefined=True))  # Attribute("asset:box.blend") [Attribute("asset:box.blend")]
 print(box.delete_attr("blend"), box.has_attr("blend"))                            # True False
 
@@ -350,7 +350,7 @@ try:
     box.rename("crate")
 except RuntimeError as e:
     print(e)                                  # cannot rename 'asset:box': it is locked; Node('asset:box').unlock() unlocks it. Nothing was changed
-box.tx.set(4)                                 # values still change
+box.tx.set(4)                                  # values still change
 print(box.unlock().is_locked(), box.tx.get())  # False 4.0
 ```
 
@@ -373,7 +373,7 @@ shape = cube.get_children(shapes=True)[0]
 
 print(cube.get_parent(), cube.get_parent(1), cube.get_parents(), grp.get_parent())  # grp None [Transform("grp")] None
 print(grp.get_children(), grp.get_children(allDescendents=True))                    # [Transform("cube")] [Mesh("cubeShape"), Transform("cube")]
-print(shape.is_shape(), cube.is_shape(), shape.get_mdagpath().fullPathName())     # True False |grp|cube|cubeShape
+print(shape.is_shape(), cube.is_shape(), shape.get_mdagpath().fullPathName())       # True False |grp|cube|cubeShape
 print(cube, cube.get_long_name())                                                   # cube |grp|cube
 
 cube.set_parent(None)                                                               # to world
@@ -393,8 +393,8 @@ first (tweak nodes skipped), read through the API, so it leaves no undo step:
 
 ```python
 cmds.cluster("cube")
-print(cube.get_deformers(), shape.get_deformers(node_type="cluster", first_only=True))  # [Deformer("cluster1")] cluster1
-print(repr(shape.get_injection_node()), shape.get_injection_node().intermediateObject.get())   # Mesh("cubeShapeOrig") True
+print(cube.get_deformers(), shape.get_deformers(node_type="cluster", first_only=True))        # [Deformer("cluster1")] cluster1
+print(repr(shape.get_injection_node()), shape.get_injection_node().intermediateObject.get())  # Mesh("cubeShapeOrig") True
 ```
 
 ---
@@ -414,12 +414,12 @@ cube = Node(cmds.polyCube(name="cube", ch=False)[0])
 mesh = cube.get_shape()
 
 a = cube.find_attr("tx")
-print(a, repr(a), a.get_name(), a.get_full_name(), a.get_node(), isinstance(a, str))              # cube.translateX Attribute("cube.translateX") translateX cube.translateX cube True
-print(repr(cube.tx), isinstance(cube.tx, Attribute))                                              # Plug("cube.translateX") True -- the DSL spelling
+print(a, repr(a), a.get_name(), a.get_full_name(), a.get_node(), isinstance(a, str))                   # cube.translateX Attribute("cube.translateX") translateX cube.translateX cube True
+print(repr(cube.tx), isinstance(cube.tx, Attribute))                                                   # Plug("cube.translateX") True -- the DSL spelling
 print(a.get_attribute_type(), a.get_data_type(), cube.t.get_data_type(), cube.matrix.get_data_type())  # doubleLinear doubleLinear double3 matrix
 
 cube.t.set(1, 2, 3)
-cube.t.set([4, 5, 6])                                                                             # a single sequence is unpacked for double3 & co
+cube.t.set([4, 5, 6])                                                                                  # a single sequence is unpacked for double3 & co
 cube.tx.set(7)
 t = cube.find_attr("t")
 print(t.get(), cube.t.get(), cube.tx.get())                                                       # [(7.0, 5.0, 6.0)] [7. 5. 6.] 7.0 -- the cmds.getAttr shape, the Plug's numpy
@@ -427,14 +427,14 @@ print(t.get_child_count(), repr(t.translateX), repr(t.child(1)), a.get_parent())
 print(cube.tx.get_default_value(), cube.t.get_default_value())                                    # 0.0 [0.0, 0.0, 0.0]
 
 print(cube.tx.is_locked(), cube.tx.is_keyable(), cube.tx.is_channel_box(), cube.tx.is_dynamic())  # False True False False
-cube.tx.lock()                             # setAttr -lock; returns the attribute, as plug << lock
-print(cube.tx.is_locked())                 # True
+cube.tx.lock()                                                                                    # setAttr -lock; returns the attribute, as plug << lock
+print(cube.tx.is_locked())                                                                        # True
 cube.tx.unlock()
 
-cmds.setAttr(cube.ty, 9)                                                                   # it is a str
+cmds.setAttr(cube.ty, 9)                                                                          # it is a str
 ty, tz = cube.find_attr("ty"), cube.find_attr("tz")
-print(cmds.getAttr(ty), ty == Attribute("cube.ty"), sorted([tz, a]))                       # 9.0 True [Attribute("cube.translateX"), Attribute("cube.translateZ")]
-print(cube.ty == ty, cube.ty.equals("cube.translateY"))                                    # True True -- one plug; sorted() of Plugs raises (an ordering has no truth value)
+print(cmds.getAttr(ty), ty == Attribute("cube.ty"), sorted([tz, a]))  # 9.0 True [Attribute("cube.translateX"), Attribute("cube.translateZ")]
+print(cube.ty == ty, cube.ty.equals("cube.translateY"))               # True True -- one plug; sorted() of Plugs raises (an ordering has no truth value)
 ```
 
 Connections:
@@ -465,7 +465,7 @@ Typed data: `set()` fills in `type=` for you, and a `stringArray` /
 weights = cube.add_attr("weights", dataType="doubleArray")
 weights.set([0, 1, 0, 0, 4])
 print(weights.get(), weights.is_typed(), weights.get_data_type())  # [0.0, 1.0, 0.0, 0.0, 4.0] True doubleArray
-print(weights.filter_array_values(0.0))                    # ([1, 4], [1.0, 4.0]) -- sparse ids and values
+print(weights.filter_array_values(0.0))                            # ([1, 4], [1.0, 4.0]) -- sparse ids and values
 
 pts = cube.add_attr("pts", dataType="pointArray")
 pts.set([[1, 2, 3, 1], [4, 5, 6, 1]])
@@ -475,11 +475,11 @@ names.set(["a", "b"])
 print(names.get())                                         # ['a', 'b']
 
 mode = cube.add_attr("mode", attributeType="enum", enumName="off:on:auto")
-mode.set("auto")                                           # or 2: an enum takes a field name too
-mode.set_default_value(1)                                  # dynamic attrs only
+mode.set("auto")                                                                                                    # or 2: an enum takes a field name too
+mode.set_default_value(1)                                                                                           # dynamic attrs only
 mode.add_category("rigging")
 print(mode.get(), mode.get_enums(), mode.get_default_value(), mode.get_categories(), mode.has_category("rigging"))  # 2 ['off', 'on', 'auto'] 1.0 ['rigging'] True
-print(cube.message.get_data_type(), cube.worldMatrix.is_multi(), cube.worldMatrix[0].get_data_type())             # message True matrix
+print(cube.message.get_data_type(), cube.worldMatrix.is_multi(), cube.worldMatrix[0].get_data_type())               # message True matrix
 ```
 
 Multis: `[i]` is a logical index (created on access), a slice or a list of
@@ -526,7 +526,7 @@ object space, under the transform's UUID (the data's `parent_uuid`).
 ```python
 data, uv_list = mesh.outMesh.get()                             # a Mesh's outMesh -> (MeshData, UVList)
 print(type(data).__name__, data.point_count, mesh.outMesh.get_data_type())  # MeshData 8 mesh
-print(type(mesh.inMesh.get_data_fn_set()).__name__)                   # MFnMeshData
+print(type(mesh.inMesh.get_data_fn_set()).__name__)                         # MFnMeshData
 ```
 
 ---
@@ -689,7 +689,7 @@ a name that names several nodes a `TypeError`.)
 ```python
 cmds.file(new=True, force=True)
 made = Transform.create_hierarchy(skeleton)
-print(repr(made), made[1].ty.get(), cmds.listRelatives("probe", shapes=True))   # List([Joint("root"), Joint("child"), Transform("probe")]) 5.0 ['probeShape']
+print(repr(made), made[1].ty.get(), cmds.listRelatives("probe", shapes=True))           # List([Joint("root"), Joint("child"), Transform("probe")]) 5.0 ['probeShape']
 print(repr(Transform.create_hierarchy(skeleton, parent=Transform.create(name="rig"))))  # List([Joint("rig|root"), Joint("rig|root|child"), Transform("rig|root|child|probe")])
 ```
 
@@ -805,8 +805,8 @@ arm.r.set(30, 0, 0)
 tip.t.set(0, 4, 0)
 
 bind = root.serialize_hierarchy(bindpose=True)
-print([x.name for x in bind], bind[0].rotate, bind[1].rotate)  # ['root', 'arm', 'tip'] [0. 0. 0.] [0. 0. 0.]
-print(bind[2].translate, root.r.get())                         # [0. 4. 0.] [ 0.  0. 45.]
+print([x.name for x in bind], bind[0].rotate, bind[1].rotate)    # ['root', 'arm', 'tip'] [0. 0. 0.] [0. 0. 0.]
+print(bind[2].translate, root.r.get())                           # [0. 4. 0.] [ 0.  0. 45.]
 print(root.serialize_hierarchy(bindpose="bindPose1")[0].rotate)  # [0. 0. 0.]
 
 cape = Node(cmds.polyCube(name="cape", ch=False)[0])
@@ -828,8 +828,8 @@ too); a member reparented since the pose was saved raises:
 ```python
 bind = root.serialize_hierarchy(bindpose="bindPose5")             # that dagPose
 bind = root.serialize_hierarchy(bindpose=Node("char:bindPose1"))  # a node, a namespace with it
-root.serialize_hierarchy(bindpose="grp")   # NodeTypeError: 'grp' is a transform, not a dagPose
-root.serialize_hierarchy(bindpose=None)    # TypeError: bindpose= takes False, True or a dagPose name, not None
+root.serialize_hierarchy(bindpose="grp")  # NodeTypeError: 'grp' is a transform, not a dagPose
+root.serialize_hierarchy(bindpose=None)   # TypeError: bindpose= takes False, True or a dagPose name, not None
 # a member moved: ValueError: 'bindPose1' holds 'arm' (posed under 'root', now under 'grp'): a pose member
 # is stored relative to the parent it had when the pose was saved, restore the parent or save a new pose
 ```
@@ -1017,12 +1017,12 @@ points = mesh.get_points()                                       # MPointArray, 
 print(type(points).__name__, np.array(points).shape, np.array(points)[0])   # MPointArray (8, 4) [-0.5 -0.5  0.5  1. ]
 lifted = np.array(points)[:, :3]
 lifted[:, 1] += 1
-mesh.set_points(lifted)                                                             # undoable
-print(np.array(mesh.get_points())[0, :3])                                           # [-0.5  0.5  0.5]
+mesh.set_points(lifted)                    # undoable
+print(np.array(mesh.get_points())[0, :3])  # [-0.5  0.5  0.5]
 cmds.undo()
-print(np.array(mesh.get_points())[0, :3])                                           # [-0.5 -0.5  0.5]
+print(np.array(mesh.get_points())[0, :3])  # [-0.5 -0.5  0.5]
 
-print(mesh.get_closest_point([0, 0, 5]))                                            # (maya.api.OpenMaya.MPoint(0, 0, 0.5, 1), 0) -- (point, face id)
+print(mesh.get_closest_point([0, 0, 5]))   # (maya.api.OpenMaya.MPoint(0, 0, 0.5, 1), 0) -- (point, face id)
 try:
     mesh.get_closest_point(Node("persp").t)                                         # a point is a value: .t.get()
 except TypeError as e:
@@ -1056,13 +1056,13 @@ the new shape in `initialShadingGroup`:
 ```python
 data, uv_list = mesh.serialize()                                 # object space, under cube's UUID; every UV set
 print(type(data).__name__, data.point_count, data.face_count, type(uv_list).__name__, uv_list[0].name)  # MeshData 8 6 UVList map1
-print(data.parent_uuid == cube.get_uuid(), data.uuid == mesh.get_uuid())  # True True -- the transform it sits under, and its own
+print(data.parent_uuid == cube.get_uuid(), data.uuid == mesh.get_uuid())                                # True True -- the transform it sits under, and its own
 print(data.normals, data.hard_edges.shape)                                                              # None (12, 2) -- no normal stored: the 12 hard edges, two vertices each
 # moved: the points stay and the transform they sit under moves; in world space the points move and none is named
 cube.t.set(0, 2, 0)
 local, world = mesh.serialize(uvs=False), mesh.serialize(uvs=False, world_space=True)
 print(local.points[0], local.parent_uuid == cube.get_uuid())  # [-0.5 -0.5  0.5] True
-print(world.points[0], world.parent_uuid)                      # [-0.5  1.5  0.5] None
+print(world.points[0], world.parent_uuid)                     # [-0.5  1.5  0.5] None
 cube.t.set(0, 0, 0)
 
 rebuilt = Mesh.create(data, uvs=uv_list, name="rebuilt")   # a twin beside cube
@@ -1210,10 +1210,10 @@ folder = tempfile.mkdtemp()
 paths  = mesh.save(os.path.join(folder, "cube.npz"), uvs=os.path.join(folder, "cube_uv.npz"))
 print([os.path.basename(p) for p in paths])                  # ['cube.npz', 'cube_uv.npz']
 copy = Mesh.load(*paths, name="copy")                        # creates, beside cube
-print(repr(copy), copy.get_uv_sets())                        # Mesh("copyShape") ('map1',)
-cmds.polySoftEdge("copy", angle=180, constructionHistory=False)   # softened ...
-copy.load(*paths)                                            # ... and updated in place from the files
-print(sum(not copy.get_fn_set().isEdgeSmooth(e) for e in range(12)))    # 12
+print(repr(copy), copy.get_uv_sets())                                 # Mesh("copyShape") ('map1',)
+cmds.polySoftEdge("copy", angle=180, constructionHistory=False)       # softened ...
+copy.load(*paths)                                                     # ... and updated in place from the files
+print(sum(not copy.get_fn_set().isEdgeSmooth(e) for e in range(12)))  # 12
 fast = Mesh.load(*paths, name="fast", normals=False)         # creates, the shading skipped
 print(sum(not fast.get_fn_set().isEdgeSmooth(e) for e in range(12)))    # 0
 frozen = Mesh.load(Mesh("box").save(os.path.join(folder, "box.npz")), world_space=True)  # copyB, from a file
@@ -1274,16 +1274,16 @@ corner `(0, 0, 0, 0)`) and `create` brings them back as `colorSet1`.
 ```python
 print(mesh.get_color_sets())                                     # []
 cset = mesh.add_color_set("tint", ColorSet.Representation.RGBA)   # Alpha, RGB or RGBA
-print(cset, cset.get_name(), cset.get_mesh(), cset.is_valid(), cset.get_representation())   # ColorSet<cubeShape.tint> tint cubeShape True Representation.RGBA
+print(cset, cset.get_name(), cset.get_mesh(), cset.is_valid(), cset.get_representation())  # ColorSet<cubeShape.tint> tint cubeShape True Representation.RGBA
 cset.set_data(np.tile([1.0, 0.0, 0.0, 1.0], (8, 1)))
-print(cset.get_data().shape, cset.get_data()[0])   # (8, 4) [1. 0. 0. 1.]
+print(cset.get_data().shape, cset.get_data()[0])                                           # (8, 4) [1. 0. 0. 1.]
 data = mesh.serialize(uvs=False)                   # the first colour set, as a MeshData holds colours
 print(data.colors.shape, data.color_indices.shape, data.colors[0])   # (1, 4) (24,) [1. 0. 0. 1.]
 twin = Mesh.create(data, name="twin")              # back as colorSet1, RGBA, one colour a face corner
 print([c.get_name() for c in twin.get_color_sets()], twin.get_color_sets()[0].get_data()[0])  # ['colorSet1'] [1. 0. 0. 1.]
 cmds.delete("twin")
 cset.delete()
-print(cset.is_valid(), mesh.get_color_sets())  # False []
+print(cset.is_valid(), mesh.get_color_sets())                                                 # False []
 try:
     cset.is_valid(failfast=True)               # a statement, as a node's
 except RuntimeError as e:
@@ -1383,7 +1383,7 @@ parameter range):
 
 ```python
 points = [(0, 0, 0), (1, 0, 1), (2, 0, 0), (3, 0, 1), (4, 0, 0)]
-arc = NurbsCurve.create(points, name="arc")                                       # a cubic with cmds.curve's knots
+arc    = NurbsCurve.create(points, name="arc")                                       # a cubic with cmds.curve's knots
 print(repr(arc), arc.get_parent(), arc.get_fn_set().degree, list(arc.get_fn_set().knots()))   # NurbsCurve("arcShape") arc 3 [0.0, 0.0, 0.0, 1.0, 2.0, 2.0, 2.0]
 zig = NurbsCurve.create(points, degree=1, kv=[0, 1, 2, 4, 8], name="zig")         # a degree and knots of your own
 print(zig.get_fn_set().degree, list(zig.get_fn_set().knots()))                          # 1 [0.0, 1.0, 2.0, 4.0, 8.0]
@@ -1508,9 +1508,9 @@ j2.t.set(0, 1, 0)
 cube = Node(cmds.polyCube(name="cube", ch=False, height=2)[0])
 
 skin = SkinCluster.create(cube, [j1, j2])                          # cmds.skinCluster(toSelectedBones=True), replaces any existing one
-print(repr(skin), skin.get_influence_objects(), skin.get_mesh())           # SkinCluster("cube_skincluster") [Joint("j1"), Joint("j2")] cubeShape
-print(skin.get_geometries(), skin.get_original_geometries())               # [Mesh("cubeShape")] [Mesh("cubeShapeOrig")]
-print(repr(Node("cube_skincluster")), cube.get_shape().get_deformers())    # SkinCluster("cube_skincluster") [SkinCluster("cube_skincluster")]
+print(repr(skin), skin.get_influence_objects(), skin.get_mesh())         # SkinCluster("cube_skincluster") [Joint("j1"), Joint("j2")] cubeShape
+print(skin.get_geometries(), skin.get_original_geometries())             # [Mesh("cubeShape")] [Mesh("cubeShapeOrig")]
+print(repr(Node("cube_skincluster")), cube.get_shape().get_deformers())  # SkinCluster("cube_skincluster") [SkinCluster("cube_skincluster")]
 
 weights = skin.get_weights()
 print(weights.shape, weights.sum(axis=1))                         # (8, 2) [1. 1. 1. 1. 1. 1. 1. 1.]
@@ -1549,8 +1549,8 @@ print(skin.get_weights()[0])                                   # [1. 0.]
 
 skin.delete()
 skin = SkinCluster.create(cube, data)                             # influences and weights from the data
-print(skin.get_influence_objects(), skin.serialize() == data)                                 # [Joint("j1"), Joint("j2")] True
-print(repr(Node.create("skinCluster", Node(cmds.polyCube(name="c2", ch=False)[0]), j1)))      # SkinCluster("c2_skincluster")
+print(skin.get_influence_objects(), skin.serialize() == data)                             # [Joint("j1"), Joint("j2")] True
+print(repr(Node.create("skinCluster", Node(cmds.polyCube(name="c2", ch=False)[0]), j1)))  # SkinCluster("c2_skincluster")
 ```
 
 `connect_bind_pre_matrix` wires each driver's `worldInverseMatrix` into the
@@ -1589,8 +1589,8 @@ import tempfile
 
 saved = skin.save(os.path.join(tempfile.mkdtemp(), "cube_skin.npz"))
 skin.set_weights(np.full((8, 2), 0.5))
-skin.load(saved)                                                # updated in place
-print(skin.get_weights()[7])                                    # [0. 1.]
+skin.load(saved)              # updated in place
+print(skin.get_weights()[7])  # [0. 1.]
 skin = SkinCluster.load(saved, cube)                            # creates: the cube's own skin replaced
 print(repr(skin), skin.get_weights()[7])                        # SkinCluster("cube_skincluster") [0. 1.]
 try:
@@ -1720,8 +1720,8 @@ import tempfile
 
 saved = morph.save(os.path.join(tempfile.mkdtemp(), "base_morph.npz"))
 morph.set_target_data("sad", (np.array([0]), np.array([[0, 5, 0]])))
-morph.load(saved)                                                 # the file's targets, in place
-print(morph.get_target_data("sad").indices)                       # [0 1]
+morph.load(saved)                            # the file's targets, in place
+print(morph.get_target_data("sad").indices)  # [0 1]
 again = BlendShape.load(saved, base, name="morph3")               # creates: a second blendShape on base
 print(again.get_targets(), sorted(cmds.ls(type="blendShape")))    # ['smile', 'sad'] ['morph2', 'morph3']
 try:
@@ -1817,9 +1817,9 @@ print(repr(sg), sg.get_material(), sg.get_material_info(), sg.get_face_members()
 print(ShadingEngine.for_material("red") == sg, ShadingEngine.for_material("standardSurface1", create=False))  # True initialShadingGroup -- Maya 2027: True None
 
 cube.f[0:2] << sg
-print(sg.get_face_members())                                                                                  # [(Mesh("cubeShape"), array([0, 1]))]
-print(Node("initialShadingGroup").get_face_members())                                                         # [(Mesh("cubeShape"), array([2, 3, 4, 5]))] -- Maya carved the rest
-print(cmds.sets("redSG", query=True), sg.get_members())                                                       # ['cube.f[0:1]'] []
+print(sg.get_face_members())                             # [(Mesh("cubeShape"), array([0, 1]))]
+print(Node("initialShadingGroup").get_face_members())    # [(Mesh("cubeShape"), array([2, 3, 4, 5]))] -- Maya carved the rest
+print(cmds.sets("redSG", query=True), sg.get_members())  # ['cube.f[0:1]'] []
 
 cube << sg                                                                                                    # the whole object
 print(sg.get_face_members(), cmds.sets("redSG", query=True), cmds.ls(type="groupId"))                         # [(Mesh("cubeShape"), None)] ['cubeShape'] []
@@ -1830,17 +1830,17 @@ whole object does:
 
 ```python
 blue = ShadingEngine.create(name="blueSG")                        # wired, but feeds from nothing yet
-print(blue.get_material())                                      # None
-blue.set_material("lambert1")                                   # a node (its outColor) or a plug string
-print(blue.get_material())                                      # lambert1
+print(blue.get_material())     # None
+blue.set_material("lambert1")  # a node (its outColor) or a plug string
+print(blue.get_material())     # lambert1
 
 cube.f[0:2] << blue
 print(sg.get_face_members(), blue.get_face_members())           # [(Mesh("cubeShape"), array([2, 3, 4, 5]))] [(Mesh("cubeShape"), array([0, 1]))]
 cube.f[0:2] << sg                                               # every face is in redSG again, still as faces
 print(cmds.sets("redSG", query=True))                           # ['cube.f[0:5]']
 cube << sg                                                      # the whole object: one entry
-print(cmds.sets("redSG", query=True))                           # ['cubeShape']
-print(mesh.get_material_bindings())                             # red
+print(cmds.sets("redSG", query=True))  # ['cubeShape']
+print(mesh.get_material_bindings())    # red
 ```
 
 The surface shaders are node classes, one per exact Maya type: `Lambert`,
@@ -1860,9 +1860,9 @@ from rig.bridges import nodes as rn
 from rig.nodetypes import Blinn, Lambert, Material
 
 gold = Blinn.define("gold", color=(1, 0.8, 0))                                 # made: gold, goldSG, its materialInfo
-print(repr(gold), repr(gold.get_engine()), Blinn.define("gold") == gold)      # Blinn("gold") ShadingEngine("goldSG") True
-print(repr(Blinn.create(name="gold")), repr(Node.create("blinn", name="b2").get_engine()))   # Blinn("gold1") ShadingEngine("b2SG")
-print(repr(Node("red")), repr(Material("gold")), repr(Material.create(type="anisotropic", name="ani")))   # Blinn("red") Blinn("gold") Material("ani")
+print(repr(gold), repr(gold.get_engine()), Blinn.define("gold") == gold)                                 # Blinn("gold") ShadingEngine("goldSG") True
+print(repr(Blinn.create(name="gold")), repr(Node.create("blinn", name="b2").get_engine()))               # Blinn("gold1") ShadingEngine("b2SG")
+print(repr(Node("red")), repr(Material("gold")), repr(Material.create(type="anisotropic", name="ani")))  # Blinn("red") Blinn("gold") Material("ani")
 bare = rn.blinn(name="bare")
 print(repr(bare), ShadingEngine.for_material("bare", create=False))           # Blinn("bare") None
 try:
@@ -1871,9 +1871,9 @@ except NodeTypeError as e:
     print(e)                                       # 'gold' is a blinn, not a lambert; Node('gold') is Blinn("gold"); Material('gold') takes any surface shader; Blinn('gold').astype(Lambert) converts it
 
 gold.rename("amber")
-print(gold, gold.get_engine())                     # amber amberSG
-gold.delete()                                      # amber, amberSG and its materialInfo
-print(cmds.ls("amber*"), gold.is_valid())          # [] False
+print(gold, gold.get_engine())             # amber amberSG
+gold.delete()                              # amber, amberSG and its materialInfo
+print(cmds.ls("amber*"), gold.is_valid())  # [] False
 ```
 
 ---
@@ -1943,9 +1943,9 @@ pick.input[1] << cube.matrix
 pick.input[2] << cube.get_shape().outMesh
 print(pick.input[0].get_data_type(), pick.input[1].get_data_type(), pick.output.get_data_type())  # doubleLinear matrix doubleLinear
 pick.selector.set(1)
-print(pick.output.get_data_type(), len(pick.find_attr("output").get()))         # matrix 16
+print(pick.output.get_data_type(), len(pick.find_attr("output").get()))                           # matrix 16
 pick.selector.set(2)
-print(pick.output.get_data_type(), type(pick.output.get()[0]).__name__)         # mesh MeshData -- traced back to the source shape
+print(pick.output.get_data_type(), type(pick.output.get()[0]).__name__)                           # mesh MeshData -- traced back to the source shape
 ```
 
 Its inputs are typed attributes that hold any data, as a `rig.Typed` one:
@@ -1954,8 +1954,8 @@ into channels), and a number as a value.
 
 ```python
 before = set(cmds.ls())
-pick.input[3] << cube.t                                                         # a double3, connected whole
-pick.input[3] << cube.worldMatrix                                               # rewired across kinds
+pick.input[3] << cube.t            # a double3, connected whole
+pick.input[3] << cube.worldMatrix  # rewired across kinds
 pick.input[4] << 2.0
 print(set(cmds.ls()) - before, cmds.listConnections("pick.input[3]", plugs=True), pick.input[4].get())   # set() ['cube.worldMatrix'] 2.0
 ```
@@ -2010,21 +2010,21 @@ cmds.file(save=True, type="mayaAscii", force=True)
 cmds.file(new=True, force=True)
 
 ref = Reference.create(path, namespace="hero")
-print(repr(ref), ref.get_namespace(), ref.get_file_path() == path)    # Reference("heroRN") hero True
-print(ref.get_nodes()[:2], Reference.find_by_path(path))  # [Transform("hero:cube"), Mesh("hero:cubeShape")] [Reference("heroRN")]
+print(repr(ref), ref.get_namespace(), ref.get_file_path() == path)  # Reference("heroRN") hero True
+print(ref.get_nodes()[:2], Reference.find_by_path(path))            # [Transform("hero:cube"), Mesh("hero:cubeShape")] [Reference("heroRN")]
 
 again = Reference.create(path, namespace="hero")                  # Maya makes it hero1, path {1}
 print(again.get_namespace(), again.get_file_path(copy_number=True).endswith("{1}"), again.get_file_path() == path)  # hero1 True True
 
-print(ref.is_locked(), ref.lock() is ref)                         # True True -- a reference node stays locked
+print(ref.is_locked(), ref.lock() is ref)                                                                           # True True -- a reference node stays locked
 try:
     Node("hero:cube").lock()
 except RuntimeError as e:
     print(str(e).split(" Maya")[0])                               # 'hero:cube' is referenced:
 Node("hero:cube").tx.lock()                                       # a plug lock is a reference edit
 
-ref.delete()                                                                                       # cmds.file(removeReference=True)
-print(cmds.objExists("hero:cube"), Reference.find_by_path(path))                                   # False [Reference("heroRN1")]
+ref.delete()                                                      # cmds.file(removeReference=True)
+print(cmds.objExists("hero:cube"), Reference.find_by_path(path))  # False [Reference("heroRN1")]
 ```
 
 ---
@@ -2062,8 +2062,8 @@ and `List`s.
 ```python
 cmds.file(new=True, force=True)
 made = Node(cmds.polyCube(name="pc", ch=False)[0])
-print(repr(made), type(made).__name__)                             # Transform("pc") Transform
-print([Node(x) for x in cmds.listRelatives("pc", shapes=True)])    # [Mesh("pcShape")]
+print(repr(made), type(made).__name__)                           # Transform("pc") Transform
+print([Node(x) for x in cmds.listRelatives("pc", shapes=True)])  # [Mesh("pcShape")]
 ```
 
 `Axis` names the mirror plane for `Mesh.mirror_map`, which takes cgmath's
@@ -2214,16 +2214,16 @@ print(lid.get_key_count(), cmds.undoInfo(query=True, undoName=True))  # 3 rig.de
 ```python
 spin = AnimCurveTL.create([0, 10], times=[0, 24], name="spin")
 keys = spin.get_keys()                                   # the keys as a value, UI units
-print(keys.values, keys.times, keys.out_tangents)        # [ 0. 10.] [ 0. 24.] ['linear' 'linear']
-print(spin.evaluate([0, 12, 24]), spin.evaluate(6))      # [ 0.  5. 10.] 2.5
-spin.set_keys([0, 3], times=[0, 10], out_slopes=[0.5, np.nan])   # one step
-print(cmds.undoInfo(query=True, undoName=True), round(spin.get_keys().out_slopes[0], 4))   # rig.AnimCurve.set_keys 0.5
+print(keys.values, keys.times, keys.out_tangents)                                         # [ 0. 10.] [ 0. 24.] ['linear' 'linear']
+print(spin.evaluate([0, 12, 24]), spin.evaluate(6))                                       # [ 0.  5. 10.] 2.5
+spin.set_keys([0, 3], times=[0, 10], out_slopes=[0.5, np.nan])                            # one step
+print(cmds.undoInfo(query=True, undoName=True), round(spin.get_keys().out_slopes[0], 4))  # rig.AnimCurve.set_keys 0.5
 
 cube = rc.polyCube(name="cube", constructionHistory=False)[0]
-cube.t << AnimCurve([0, 1])                              # three animCurveTL
-cube.v << blink.output                                   # share one curve: a plain connect
-print(AnimCurve.of(cube.t))                              # List([AnimCurveTL("cube_translateX"), AnimCurveTL("cube_translateY"), AnimCurveTL("cube_translateZ")])
-print(len(AnimCurve.of(cube)), AnimCurveTU.of(cube))     # 4 List([AnimCurveTU("blink")])
+cube.t << AnimCurve([0, 1])  # three animCurveTL
+cube.v << blink.output       # share one curve: a plain connect
+print(AnimCurve.of(cube.t))                           # List([AnimCurveTL("cube_translateX"), AnimCurveTL("cube_translateY"), AnimCurveTL("cube_translateZ")])
+print(len(AnimCurve.of(cube)), AnimCurveTU.of(cube))  # 4 List([AnimCurveTU("blink")])
 ```
 
 `set_keys` and a `define` that updates follow the rules of `plug <<
@@ -2242,8 +2242,8 @@ try:
 except InjectionError as err:
     print(str(err).split("Unlock first: ")[1].split(" (")[0])   # Plug('cube.translateX').unlock()
 cube.tx.unlock()
-blink.set_keys([1, 0, 1])                                # it keys cube.v, a bool: a step
-print(cmds.keyTangent("blink", query=True, outTangentType=True))   # ['step', 'step', 'step']
+blink.set_keys([1, 0, 1])                                         # it keys cube.v, a bool: a step
+print(cmds.keyTangent("blink", query=True, outTangentType=True))  # ['step', 'step', 'step']
 ```
 
 ---

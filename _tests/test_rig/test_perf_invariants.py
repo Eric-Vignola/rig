@@ -199,7 +199,7 @@ class TestCastDispatch(MayaTestCase):
         self.assertIs(type(Node(other)), Transform)
 
     def test_dispatch_equivalence_sweep(self):
-        names = self._sweep_scene()
+        names  = self._sweep_scene()
         inputs = []
         for name in names:
             mobj = _mobject(name)
@@ -344,7 +344,7 @@ def _node_state(node):
         # re-pinned (round 5 NW6): the node handle (API 2.0), in place of the
         # API 1.0 fn set and handle: of the same node, and valid
         "handle": (node._objhandle.hashCode(), node._objhandle.isValid()),
-        "attrs": node._attr_dict,
+        "attrs":  node._attr_dict,
     }
     if "_mdagpath" in vars(node):
         state["path"] = node._mdagpath.fullPathName()
@@ -434,7 +434,7 @@ class TestCheckedTypeConstruction(MayaTestCase):
             NATIVE_NODE_TYPE = "network"
             # re-pinned (user decision 2026-10-16, class data): a node class keeps
             # Python state under a '_' name
-            _inits           = 0
+            _inits = 0
 
             def __init__(self, node):
                 type(self)._inits += 1
@@ -643,8 +643,8 @@ class TestSetTypeArgument(MayaTestCase):
             net.cmpY.set(3.0)
             net.cmp.set(1.0, 2.0, 3.0)
             loc.tz << lock
-        self.assertEqual(_type_queries(probe), [])
-        self.assertEqual(cmds.getAttr("loc.tx"), 1.0)
+        self.assertEqual(_type_queries(probe),    [])
+        self.assertEqual(cmds.getAttr("loc.tx"),  1.0)
         self.assertEqual(cmds.getAttr("net.cmp"), [(1.0, 2.0, 3.0)])
         self.assertEqual(cmds.getAttr("net.dbl"), 2.5)
         self.assertTrue(cmds.getAttr("loc.tz", lock=True))
@@ -801,10 +801,10 @@ class TestStaticDataTypeCache(MayaTestCase):
                 expected = cmds.getAttr(f"{second}.{attr}", type=True)
                 self.assertEqual(self._data_type(f"{first}.{attr}"), (expected, 1))
                 self.assertEqual(self._data_type(f"{second}.{attr}"), (expected, 0))
-        self.assertEqual(self._data_type(f"{mult_a}.matrixIn"), ("compound", 1))
-        self.assertEqual(self._data_type(f"{mult_b}.matrixIn"), ("compound", 0))
-        self.assertEqual(self._data_type(f"{mult_a}.matrixSum"), ("matrix", 1))
-        self.assertEqual(self._data_type(f"{mult_b}.matrixSum"), ("matrix", 0))
+        self.assertEqual(self._data_type(f"{mult_a}.matrixIn"),    ("compound", 1))
+        self.assertEqual(self._data_type(f"{mult_b}.matrixIn"),    ("compound", 0))
+        self.assertEqual(self._data_type(f"{mult_a}.matrixSum"),   ("matrix", 1))
+        self.assertEqual(self._data_type(f"{mult_b}.matrixSum"),   ("matrix", 0))
         self.assertEqual(self._data_type(f"{mult_b}.matrixIn[0]"), ("matrix", 1))
         self.assertEqual(self._data_type(f"{mult_b}.matrixIn[0]"), ("matrix", 1))
 
@@ -874,10 +874,10 @@ class TestStaticDataTypeCache(MayaTestCase):
             with self.subTest(plug=name):
                 self.assertIsNotNone(Plug(name)._static_type_key())
                 expected = cmds.getAttr(name, type=True)
-                self.assertEqual(self._data_type(name), (expected, 1))
-                self.assertEqual(self._data_type(name), (expected, 0))
+                self.assertEqual(self._data_type(name),          (expected, 1))
+                self.assertEqual(self._data_type(name),          (expected, 0))
                 self.assertEqual(cmds.getAttr(other, type=True), expected)
-                self.assertEqual(self._data_type(other), (expected, 0))
+                self.assertEqual(self._data_type(other),         (expected, 0))
         self.assertIsNotNone(Plug(f"{pma}.input3D")._static_type_key())
         self.assertEqual(self._data_type("pma.input3D"), ("compound", 1))
         self.assertEqual(self._data_type("pma.input3D"), ("compound", 0))
@@ -901,9 +901,9 @@ class TestStaticDataTypeCache(MayaTestCase):
             with self.subTest(plug=first):
                 expected = cmds.getAttr(first, type=True)
                 self.assertEqual(cmds.getAttr(second, type=True), expected)
-                self.assertEqual(self._data_type(first), (expected, 1))
-                self.assertEqual(self._data_type(second), (expected, 0))
-                self.assertEqual(self._data_type(first), (expected, 0))
+                self.assertEqual(self._data_type(first),          (expected, 1))
+                self.assertEqual(self._data_type(second),         (expected, 0))
+                self.assertEqual(self._data_type(first),          (expected, 0))
         # the element key is not the root's
         self.assertNotEqual(
             Plug("mul.input")._static_type_key(), Plug("mul.input[0]")._static_type_key()
@@ -969,7 +969,7 @@ class TestStaticDataTypeCache(MayaTestCase):
                     )
                 # a state seen before answers with no query
                 ref, again = deformer(kind), deformer(kind)
-                sub = "weightList[6].weights[2]"
+                sub      = "weightList[6].weights[2]"
                 expected = cmds.getAttr(f"{ref}.{sub}", type=True)
                 self.assertEqual(self._data_type(f"{again}.{sub}"), (expected, 0))
                 self.assertEqual(
@@ -997,7 +997,7 @@ class TestStaticDataTypeCache(MayaTestCase):
         cmds.setAttr("net.dyn[0]", 1.0)
         cmds.polyCube(name="cube")
         cluster = cmds.cluster("cube")[0]
-        objset = cmds.sets(empty=True, name="objs")
+        objset  = cmds.sets(empty=True, name="objs")
         for name in (
             f"{mm}.matrixIn[0]",
             "pick.input[0]",
@@ -1160,8 +1160,8 @@ class TestStaticTypedRootCache(MayaTestCase):
     def test_typed_array_root_cache_hit(self):
         first  = Node.create("choice", name="first")
         second = Node.create("choice", name="second")
-        self.assertEqual(self._data_type(first.input), ("compound", 1))
-        self.assertEqual(self._data_type(second.input), ("compound", 0))
+        self.assertEqual(self._data_type(first.input),          ("compound", 1))
+        self.assertEqual(self._data_type(second.input),         ("compound", 0))
         self.assertEqual(self._data_type(Plug("second.input")), ("compound", 0))
         one = Node.create("transform", name="one")
         two = Node.create("transform", name="two")
@@ -1186,10 +1186,10 @@ class TestStaticTypedRootCache(MayaTestCase):
         pick = Node.create("choice", name="pick")
         dist = [Node.create("distanceBetween", name=f"dist{i}") for i in range(2)]
         info = [Node.create("curveInfo", name=f"info{i}") for i in range(2)]
-        cmds.connectAttr("loc.translate", "pick.input[0]")
+        cmds.connectAttr("loc.translate",      "pick.input[0]")
         cmds.connectAttr("loc.worldMatrix[0]", "pick.input[1]")
-        cmds.connectAttr("pick.output", "dist0.inMatrix1")
-        cmds.connectAttr("pick.output", "info0.inputCurve")
+        cmds.connectAttr("pick.output",        "dist0.inMatrix1")
+        cmds.connectAttr("pick.output",        "info0.inputCurve")
         plugs = [node.inMatrix1 for node in dist] + [node.inputCurve for node in info]
         for plug in plugs:
             self.assertIsNone(plug._static_type_key())
@@ -1203,7 +1203,7 @@ class TestStaticTypedRootCache(MayaTestCase):
         pick.selector.set(1)
         self.assertEqual(self._data_type(info[0].inputCurve), ("matrix", 1))
         self.assertEqual(self._data_type(info[1].inputCurve), ("nurbsCurve", 1))
-        self.assertEqual(loc.worldMatrix.get_data_type(), "matrix")
+        self.assertEqual(loc.worldMatrix.get_data_type(),     "matrix")
 
     def test_roots_that_report_their_data_are_not_shared(self):
         cmds.polyCube(name="cube")
@@ -1245,8 +1245,8 @@ class TestStaticTypedRootCache(MayaTestCase):
             with self.subTest(source=source):
                 cmds.connectAttr(source, f"pick.input[{index}]")
                 pick.selector.set(index)
-                self.assertEqual(self._data_type(pick.input), ("compound", 0))
-                self.assertEqual(self._data_type(Plug("pick.input")), ("compound", 0))
+                self.assertEqual(self._data_type(pick.input),           ("compound", 0))
+                self.assertEqual(self._data_type(Plug("pick.input")),   ("compound", 0))
                 self.assertEqual(cmds.getAttr("pick.input", type=True), "TdataCompound")
                 element = pick.input[index]
                 self.assertIsNone(element._static_type_key())
@@ -1730,9 +1730,9 @@ class TestPlugNodeReuse(MayaTestCase):
             ("transform", "tx", "translate"),
         ):
             with self.subTest(node_type=node_type):
-                name  = self._known_type(node_type)
-                node  = Node(name)
-                plugs = (getattr(node, attr), getattr(node, parent)[1])
+                name    = self._known_type(node_type)
+                node    = Node(name)
+                plugs   = (getattr(node, attr), getattr(node, parent)[1])
                 deleted = ("error", RuntimeError, f"{name} already deleted!")
                 cmds.delete(name)
                 # a held plug's owner is the deleted node, not a new cast
@@ -2045,8 +2045,8 @@ class TestConnectQuery(MayaTestCase):
     def _scene(self):
         cmds.file(new=True, force=True)
         cmds.undoInfo(state=True, infinity=True)
-        cmds.createNode("transform", name="a")
-        cmds.createNode("transform", name="b")
+        cmds.createNode("transform",        name="a")
+        cmds.createNode("transform",        name="b")
         cmds.createNode("plusMinusAverage", name="pma")
         cmds.addAttr("b", ln="foo", at="double")
         cmds.aliasAttr("bar", "b.foo")
@@ -2300,10 +2300,10 @@ class TestFallbackQueryReuse(MayaTestCase):
         for index in range(2):
             cmds.connectAttr(f"pick{index}.output", f"pick{index + 1}.input[0]")
         # each output queries once; only the innermost reaches DGNode's hook
-        self.assertEqual(self._data_type(picks[2].output), ("Tdata", 3))
-        self.assertEqual(self._requery(picks[2].output), ("Tdata", 4))
+        self.assertEqual(self._data_type(picks[2].output),   ("Tdata", 3))
+        self.assertEqual(self._requery(picks[2].output),     ("Tdata", 4))
         self.assertEqual(self._data_type(picks[2].input[0]), ("Tdata", 3))
-        self.assertEqual(self._requery(picks[2].input[0]), ("Tdata", 4))
+        self.assertEqual(self._requery(picks[2].input[0]),   ("Tdata", 4))
         Node.create("transform", name="src")
         cmds.connectAttr("src.worldMatrix[0]", "pick0.input[0]")
         self.assertEqual(
@@ -2403,17 +2403,17 @@ class TestFallbackQueryReuse(MayaTestCase):
         class _ConnectingNode(DGNode):
             _attr_data_type_fallback = _connecting_hook(base_hook)
 
-        plug = Plug("net1.generic")
+        plug                   = Plug("net1.generic")
         plug.__dict__["_node"] = _ConnectingNode("net1")
         self.assertEqual(self._data_type(plug), connected)
 
         # a hook set on one node instance, owned directly or through a Node
-        attr = _base.Attribute("net2.generic")
+        attr       = _base.Attribute("net2.generic")
         attr._node = Node("net2")
-        plug = _named(Plug("net3.generic"))
+        plug       = _named(Plug("net3.generic"))
         for owned, owner in ((attr, attr._node), (plug, plug.get_node())):
             with self.subTest(owner=type(owned).__name__):
-                hook     = _connecting_hook(base_hook)
+                hook = _connecting_hook(base_hook)
                 instance = mock.patch.object(
                     owner,
                     "_attr_data_type_fallback",
@@ -2425,7 +2425,7 @@ class TestFallbackQueryReuse(MayaTestCase):
                 self.assertNotIn("_attr_data_type_fallback", vars(owner))
 
         # unpatched, both kinds of owner reuse the query again
-        attr = _base.Attribute("net4.generic")
+        attr       = _base.Attribute("net4.generic")
         attr._node = Node("net4")
         self.assertEqual(self._data_type(attr), ("Tdata", 1))
         self.assertEqual(self._data_type(Plug("net5.generic")), ("Tdata", 1))
@@ -2532,14 +2532,14 @@ def _name_raises():
     cmds.addAttr("w", longName="name", dataType="string")
     node = object.__new__(_NameRaises)
     node.__dict__.update(Node(_mobject("w")).__dict__)
-    plug = Plug("w.tx")
+    plug                   = Plug("w.tx")
     plug.__dict__["_node"] = Node(node)
     return plug
 
 
 def _container_owner():
-    ctr  = cmds.container(name="ctr")
-    plug = Plug(f"{ctr}.blackBox")
+    ctr                    = cmds.container(name="ctr")
+    plug                   = Plug(f"{ctr}.blackBox")
     plug.__dict__["_node"] = Container(ctr)
     return plug
 
@@ -2555,7 +2555,7 @@ def _underworld():
     plane = cmds.nurbsPlane(name="plane")[0]
     cmds.curveOnSurface(plane, uv=[(0.1, 0.1), (0.5, 0.5), (0.9, 0.2)])
     surface = cmds.listRelatives(plane, shapes=True, fullPath=True)[0]
-    curve   = [
+    curve = [
         name
         for name in cmds.listRelatives(surface, allDescendents=True, fullPath=True)
         if cmds.nodeType(name) == "nurbsCurve"
@@ -2574,7 +2574,7 @@ def _instanced():
 def _half_built_node():
     """A plug whose node object was never constructed."""
     # re-pinned (round 4a M4, C8): no wrapper; a half-built DGNode instead
-    plug = Node("b").tx
+    plug                   = Node("b").tx
     plug.__dict__["_node"] = DGNode.__new__(DGNode)
     return plug
 
@@ -2717,9 +2717,9 @@ class TestChoiceOutputFromSource(MayaTestCase):
                 with self.subTest(source=source, driven=driven):
                     name = f"pick{index}{'d' if driven else 's'}"
                     Node.create("choice", name=name)
-                    cmds.connectAttr(source, f"{name}.input[0]")
+                    cmds.connectAttr(source,       f"{name}.input[0]")
                     cmds.connectAttr("md.outputY", f"{name}.input[1]")
-                    cmds.connectAttr("src.scale", f"{name}.input[2]")
+                    cmds.connectAttr("src.scale",  f"{name}.input[2]")
                     if driven:
                         cmds.connectAttr("drv.outputX", f"{name}.selector")
 
@@ -2749,7 +2749,7 @@ class TestChoiceOutputFromSource(MayaTestCase):
         chain = Node.create("choice", name="chain")
         cmds.connectAttr("src.translate", "pick.input[0]")
         cmds.connectAttr("src.dynDouble", "pick.input[1]")
-        cmds.connectAttr("pick.output", "chain.input[0]")
+        cmds.connectAttr("pick.output",   "chain.input[0]")
         _data_type_outcome(Plug("src.translate"))
         self.assertEqual(self._data_type(pick.output), ("double3", 0))
         for selector in (1, 5):   # a dynamic source, an unmade input
@@ -2777,9 +2777,9 @@ class TestChoiceOutputFromSource(MayaTestCase):
         Node.create("transform", name="src")
         cmds.createNode("multiplyDivide", name="drv")
         pick = Node.create("choice", name="pick")
-        cmds.connectAttr("src.translate", "pick.input[0]")
+        cmds.connectAttr("src.translate",  "pick.input[0]")
         cmds.connectAttr("src.translateX", "pick.input[1]")
-        cmds.connectAttr("drv.outputX", "pick.selector")
+        cmds.connectAttr("drv.outputX",    "pick.selector")
         for plug in ("src.translate", "src.translateX"):
             _data_type_outcome(Plug(plug))
         for value, expected in ((0, "double3"), (1, "doubleLinear"), (0, "double3")):
@@ -2897,7 +2897,7 @@ class TestChoiceSourceFill(MayaTestCase):
                 for name in ("s", "t"):
                     cmds.createNode(node_type, name=name)
                 source = f"s.{attr}"
-                pick = self._choice(source, "pick")
+                pick   = self._choice(source, "pick")
                 cmds.getAttr("pick.output")
                 key = Plug(source)._static_type_key()
                 self.assertIsNotNone(key)
@@ -2923,9 +2923,9 @@ class TestChoiceSourceFill(MayaTestCase):
         # the source exists (it is connected); the query adds no node, no
         # element, no undo entry, and evaluates nothing
         cmds.createNode("multiplyDivide", name="md")
-        cmds.createNode("transform", name="drv")
-        cmds.createNode("normalize", name="s")
-        cmds.createNode("curveInfo", name="ci")
+        cmds.createNode("transform",      name="drv")
+        cmds.createNode("normalize",      name="s")
+        cmds.createNode("curveInfo",      name="ci")
         cmds.connectAttr("drv.translate", "s.input")
         pick = self._choice("s.output", "pick")
         cmds.getAttr("pick.output")
@@ -3065,10 +3065,10 @@ class TestChoiceSourceFill(MayaTestCase):
                     _base._STATIC_DATA_TYPE.clear()
                     _base._ELEMENT_MADE.clear()
                     cmds.createNode("multiplyDivide", name="md")
-                    cmds.createNode(node_type, name="s")
-                    cmds.createNode(conversion, name="uc")
+                    cmds.createNode(node_type,        name="s")
+                    cmds.createNode(conversion,       name="uc")
                     cmds.connectAttr(f"s.{attr}", "uc.input")
-                    pick = self._choice("uc.output", "pick")
+                    pick   = self._choice("uc.output", "pick")
                     legacy = self._legacy("pick.output")
                     _base._STATIC_DATA_TYPE.clear()
                     if warm:
@@ -3091,7 +3091,7 @@ class TestChoiceSourceFill(MayaTestCase):
                 _base._STATIC_DATA_TYPE.clear()
                 cmds.createNode("multiplyDivide", name="md")
                 cmds.createNode("nurbsCurve", name="s")
-                pick = self._choice(f"s.{attr}", "pick")
+                pick   = self._choice(f"s.{attr}", "pick")
                 legacy = self._legacy("pick.output")
                 self.assertIs(legacy[0], RuntimeError)
                 _base._STATIC_DATA_TYPE.clear()
@@ -3124,12 +3124,12 @@ class TestFullNameReadsTheOwner(MayaTestCase):
             _delete_extension()
         for name in ("a", "b", "g1", "g2"):
             cmds.createNode("transform", name=name)
-        cmds.createNode("transform", name="dup", parent="g1")
-        cmds.createNode("transform", name="dup", parent="g2")
-        cmds.createNode("locator", name="locShape", parent="a")
+        cmds.createNode("transform", name="dup",      parent="g1")
+        cmds.createNode("transform", name="dup",      parent="g2")
+        cmds.createNode("locator",   name="locShape", parent="a")
         cmds.createNode("plusMinusAverage", name="pma")
-        cmds.createNode("choice", name="pick")
-        cmds.createNode("joint", name="jnt")
+        cmds.createNode("choice",           name="pick")
+        cmds.createNode("joint",            name="jnt")
         cmds.namespace(add="ns")
         cmds.createNode("transform", name="ns:n")
         cmds.addAttr("b", ln="foo", at="double")
@@ -3241,15 +3241,15 @@ class TestAnimCurveCost(MayaTestCase):
         from rig import List
         from rig._internal import anim_keys
 
-        a = Node.create("transform", name="a")
-        b = Node.create("transform", name="b")
+        a      = Node.create("transform", name="a")
+        b      = Node.create("transform", name="b")
         refuse = mock.Mock(side_effect=AssertionError("keys code ran"))
         with mock.patch.multiple(anim_keys, inject=refuse, inject_rows=refuse, fanout=refuse, _plan_plug=refuse):
-            a.tx << 5
-            a.ty << b.tx
-            a.t << [1, 2, 3]
-            a.r << b.r
-            a.tz << None
+            a.tx            << 5
+            a.ty            << b.tx
+            a.t             << [1, 2, 3]
+            a.r             << b.r
+            a.tz            << None
             List([a, b]).sx << 2
             List([a, b]).sy << [1, 2]
         self.assertEqual((cmds.getAttr("a.tx"), cmds.getAttr("b.sy")), (1, 2))
@@ -3272,7 +3272,7 @@ class TestAnimCurveCost(MayaTestCase):
         from rig import AnimCurve, List
 
         nodes = List(Node.create("transform", name=f"n{i}") for i in range(100))
-        data = np.random.default_rng(5).random((240, 3))
+        data  = np.random.default_rng(5).random((240, 3))
         start = time.perf_counter()
         nodes.t << AnimCurve(data)
         built = time.perf_counter() - start

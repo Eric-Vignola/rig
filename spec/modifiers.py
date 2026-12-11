@@ -120,12 +120,12 @@ class _DestroySpec(_AttrSpec):
         verbose:    bool  = False,
     ) -> None:
         # Bypass _AttrSpec's longName-based init -- we don't add an attr.
-        self.kargs:        dict = {}
-        self.size:         Optional[int] = None
-        self.overwrite:    bool = True
-        self.compound:     Optional[list] = None
+        self.kargs:          dict = {}
+        self.size:           Optional[int] = None
+        self.overwrite:      bool = True
+        self.compound:       Optional[list] = None
         self._compound_type: Optional[str] = None
-        self.notes:        Optional[str] = None
+        self.notes:          Optional[str] = None
         # Destroy-specific state.
         self.attr_names = tuple(attr_names)
         self.strict     = strict
@@ -168,12 +168,12 @@ class _DestroyMarker(_AttrSpec):
 
     def __init__(self) -> None:
         # Bypass _AttrSpec's longName-based init -- we're a sentinel.
-        self.kargs:        dict = {}
-        self.size:         Optional[int] = None
-        self.overwrite:    bool = True
-        self.compound:     Optional[list] = None
+        self.kargs:          dict = {}
+        self.size:           Optional[int] = None
+        self.overwrite:      bool = True
+        self.compound:       Optional[list] = None
         self._compound_type: Optional[str] = None
-        self.notes:        Optional[str] = None
+        self.notes:          Optional[str] = None
 
     def __call__(
         self,

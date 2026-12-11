@@ -73,14 +73,14 @@ class TestLayerConstruction(MayaTestCase):
         Maya calls; it now pins that the kind and removal tokens make no layer
         call and that a reference (Layer('x'): Layer is DisplayLayer, the lazy
         spec retired in round 4b NC6) writes nothing."""
-        layer  = Layer.define("x")
-        before = set(cmds.ls())
+        layer   = Layer.define("x")
+        before  = set(cmds.ls())
         refused = AssertionError("a token called a layer command")
         with mock.patch.object(cmds, "createDisplayLayer", side_effect=refused), \
              mock.patch.object(cmds, "editDisplayLayerMembers", side_effect=refused), \
              mock.patch.object(cmds, "listConnections", side_effect=refused):
             tokens = [Layer(), -layer, -Layer("x"), Layer("x"), Layer(DEFAULT)]
-        self.assertEqual(set(cmds.ls()), before)
+        self.assertEqual(set(cmds.ls()),  before)
         self.assertEqual(repr(tokens[0]), "DisplayLayer()")
         self.assertEqual(repr(tokens[1]), '-DisplayLayer("x")')
         self.assertEqual(repr(tokens[2]), '-DisplayLayer("x")')
@@ -92,9 +92,9 @@ class TestLayerConstruction(MayaTestCase):
         self.assertEqual(str(tokens[1]), "x")
         # a reference is the node itself
         self.assertIsInstance(tokens[3], DisplayLayer)
-        self.assertEqual(tokens[3], layer)
+        self.assertEqual(tokens[3],       layer)
         self.assertEqual(repr(tokens[3]), 'DisplayLayer("x")')
-        self.assertEqual(str(tokens[4]), DEFAULT)
+        self.assertEqual(str(tokens[4]),  DEFAULT)
         Layer.define("y")
         self.assertEqual(len({Layer("x"), Layer("x"), Layer("y")}), 2)
         self.assertNotEqual(Layer("x"), Layer("y"))
@@ -170,7 +170,7 @@ class TestLayerAdd(MayaTestCase):
         before    = set(cmds.ls())
         layer     = Layer.define("x")
         self.assertEqual(set(cmds.ls()) - before, {"x"})
-        result    = self.cube << layer
+        result = self.cube << layer
         self.assertIs(result, self.cube)
         self.assertEqual(set(cmds.ls()) - before, {"x"})
         self.assertEqual(cmds.nodeType("x"),      "displayLayer")
@@ -533,8 +533,8 @@ class TestLayerQuery(MayaTestCase):
         bool; it now pins 'in' / 'not in' answering it (user decision Q4 option
         A, all-members) and '>>' with a named layer refused (a layer holds
         whole objects and has no ids)."""
-        self.assertIs(self.cube in Layer("x"), True)
-        self.assertIs(self.other in Layer("x"), False)
+        self.assertIs(self.cube in Layer("x"),      True)
+        self.assertIs(self.other in Layer("x"),     False)
         self.assertIs(self.other not in Layer("x"), True)
         self.assertFalse(Layer.exists("y"))
         self.other << Layer.define("y")
@@ -543,9 +543,9 @@ class TestLayerQuery(MayaTestCase):
         # the shape is not in the layer its transform is in
         self.assertIs(Node(_shape(self.cube)) in Layer("x"), False)
         # the same node twice is one node; a list is all-members
-        self.assertIs(List([self.cube, self.cube]) in Layer("x"), True)
+        self.assertIs(List([self.cube, self.cube]) in Layer("x"),  True)
         self.assertIs(List([self.cube, self.other]) in Layer("x"), False)
-        self.assertIs([self.cube, self.cube.tx] in Layer("x"), True)
+        self.assertIs([self.cube, self.cube.tx] in Layer("x"),     True)
         before = set(cmds.ls())
         with self.assertRaisesRegex(TypeError, r"has no ids; ask with cube in DisplayLayer\("):
             self.cube >> Layer("x")
@@ -555,8 +555,8 @@ class TestLayerQuery(MayaTestCase):
         # re-pinned (round 4b NC6): the answers are the layer nodes
         found = self.cube >> Layer()
         self.assertIsInstance(found, DisplayLayer)
-        self.assertEqual(found,      Layer("x"))
-        self.assertEqual(str(found), "x")
+        self.assertEqual(found,       Layer("x"))
+        self.assertEqual(str(found),  "x")
         self.assertEqual(repr(found), 'DisplayLayer("x")')
         self.assertIsNone(self.other >> Layer())
         self.assertEqual(_names(Layer.of(self.cube)), ['DisplayLayer("x")'])

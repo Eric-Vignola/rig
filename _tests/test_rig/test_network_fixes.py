@@ -50,7 +50,7 @@ class _Case(MayaTestCase):
 
     def made(self, build):
         before = set(cmds.ls())
-        out = build()
+        out    = build()
         return out, sorted(cmds.nodeType(n) for n in set(cmds.ls()) - before)
 
 
@@ -104,7 +104,7 @@ class TestListsOfPlugs(_Case):
         self.assertFalse(cmds.listConnections(str(self.k.tx), source=True, destination=False))
 
     def test_a_list_selector_picks_per_row(self):
-        rows = List([self.v.tx, self.w.tx])
+        rows   = List([self.v.tx, self.w.tx])
         picked = F.choice([[1, 0, 0], [0, 1, 0], [0, 0, 1]], selector=rows)
         self.assertIsInstance(picked, List)
         self.put(self.v.tx, 0)

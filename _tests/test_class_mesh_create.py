@@ -64,11 +64,11 @@ def _where(data):
 
 def _uv_sets(map1):
     """``[custom, uv2]``: map1 renamed ``custom``, and a second, scaled set ``uv2``."""
-    custom = map1.copy()
+    custom      = map1.copy()
     custom.name = "custom"
-    uv2 = map1.copy()
-    uv2.name = "uv2"
-    uv2.points = uv2.points * 0.5 + 0.25
+    uv2         = map1.copy()
+    uv2.name    = "uv2"
+    uv2.points  = uv2.points * 0.5 + 0.25
     return [custom, uv2]
 
 
@@ -83,9 +83,9 @@ def _facet(name="facet"):
 
 def _grid(name="grid"):
     """A 3x3 plane whose centre face carries two holes, planar-mapped: the transform."""
-    t = cmds.polyPlane(name=name, sx=3, sy=3, w=3, h=3, constructionHistory=False)[0]
+    t     = cmds.polyPlane(name=name, sx=3, sy=3, w=3, h=3, constructionHistory=False)[0]
     shape = cmds.listRelatives(t, shapes=True, fullPath=True)[0]
-    sel = OpenMaya.MSelectionList()
+    sel   = OpenMaya.MSelectionList()
     sel.add(shape)
     loops = [(-0.4, -0.2), (-0.1, -0.2), (-0.1, 0.2), (-0.4, 0.2), (0.1, -0.2), (0.4, -0.2), (0.4, 0.2), (0.1, 0.2)]
     OpenMaya.MFnMesh(sel.getDagPath(0)).addHoles(4, [OpenMaya.MPoint(x, 0, z) for x, z in loops], [4, 4])
@@ -119,7 +119,7 @@ def _uv_placement(name, uv_set="map1"):
             out[(face, ids[off + k])] = (
                 (u[uv_ids[uv_off + k]], v[uv_ids[uv_off + k]]) if uv_counts[face] else None
             )
-        off += count
+        off    += count
         uv_off += uv_counts[face]
     return out
 
@@ -297,7 +297,7 @@ class TestMeshCreateUndo(_MeshCreateCase):
         cmds.delete(t)
         self.ready()
         before = self.scene_state(meshes=["bodyShape"])
-        mesh = Mesh.create(data, uvs=uvs)  # the name stored in the data
+        mesh   = Mesh.create(data, uvs=uvs)  # the name stored in the data
         self.assertEqual((str(mesh), cmds.ls(str(mesh.get_parent()))[0]), ("bodyShape", "body"))
         self.assertEqual(mesh_state("bodyShape"), source)
         # the transform the data sat under is gone: the data sits at identity (cgmath's shape model)
@@ -353,9 +353,9 @@ class TestMeshCreateUndo(_MeshCreateCase):
     def test_redo_returns_the_same_node(self):
         data, uvs = _cube_data()
         self.ready()
-        mesh = Mesh.create(data, uvs=uvs, name="m")
+        mesh   = Mesh.create(data, uvs=uvs, name="m")
         handle = OpenMaya.MObjectHandle(mesh.get_mobject())
-        uuid = cmds.ls("mShape", uuid=True)[0]
+        uuid   = cmds.ls("mShape", uuid=True)[0]
         points = [tuple(p) for p in mesh.get_points(world_space=False)]
         for _ in range(3):
             cmds.undo()
@@ -392,7 +392,7 @@ class TestMeshCreateUndo(_MeshCreateCase):
     def test_between_cmds_steps(self):
         data, uvs = _cube_data()
         self.ready()
-        names = dict(meshes=["mShape"])
+        names  = dict(meshes=["mShape"])
         states = [self.scene_state(**names)]
         cmds.setAttr("selprobe.translateX", 3.0)
         states.append(self.scene_state(**names))
@@ -417,7 +417,7 @@ class TestMeshCreateUndo(_MeshCreateCase):
                 if cmds.objExists(str(box)) else None
             Mesh.create(data, uvs=uvs, name="m")
         box_name = str(box)
-        built = self.scene_state(**names)
+        built    = self.scene_state(**names)
         self.assertEqual(sorted(cmds.container(box_name, query=True, nodeList=True)), ["m", "mShape"])
         self.undo_steps(1)
         self.assertFalse(cmds.objExists("m"))
@@ -470,17 +470,17 @@ class TestMeshCreateErrors(_MeshCreateCase):
                     data.counts = data.counts.copy()
                     data.counts[0] += 1
                 elif label == "index_negative":
-                    data.indices = data.indices.copy()
+                    data.indices    = data.indices.copy()
                     data.indices[3] = -1
                 elif label == "index_past_the_points":
-                    data.indices = data.indices.copy()
+                    data.indices    = data.indices.copy()
                     data.indices[3] = len(data.points)
                 elif label == "hole_counts":
                     data.hole_counts = data.hole_counts + 1
                 elif label == "hole_face":
                     data.hole_faces = data.hole_faces + 5
                 elif label == "hole_index":
-                    data.hole_indices = data.hole_indices.copy()
+                    data.hole_indices    = data.hole_indices.copy()
                     data.hole_indices[0] = len(data.points) + 3
                 elif label == "hole_arrays_missing":
                     data.hole_indices = None
@@ -494,9 +494,9 @@ class TestMeshCreateErrors(_MeshCreateCase):
         t = _facet()
         data, uvs = _serialized(t)
         cmds.delete(t)
-        uvs[0].counts = uvs[0].counts.copy()
+        uvs[0].counts    = uvs[0].counts.copy()
         uvs[0].counts[0] = 5
-        uvs[0].indices = uvs[0].indices[:5].copy()
+        uvs[0].indices   = uvs[0].indices[:5].copy()
         self.ready()
         self._bad(data, uvs)
         self.undo_steps(1)
@@ -506,7 +506,7 @@ class TestMeshCreateErrors(_MeshCreateCase):
         t = _grid()
         data, uvs = _serialized(t)
         cmds.delete(t)
-        data.hole_indices = np.asarray(data.hole_indices).copy()
+        data.hole_indices    = np.asarray(data.hole_indices).copy()
         data.hole_indices[0] = 0  # a corner of face 0, not of the holed face 4
         self.ready()
         self._bad(data, uvs)
@@ -541,13 +541,13 @@ class TestMeshCreateErrors(_MeshCreateCase):
         from rig.nodetypes import mesh as mesh_module
 
         data, (map1,) = _cube_data()
-        second = map1.copy()
+        second      = map1.copy()
         second.name = "uv2"
 
         def failing(fn, uv_set, uv_data, clear=True):
             raise RuntimeError("a UV write failed")
 
-        original = mesh_module._write_uv_set
+        original                  = mesh_module._write_uv_set
         mesh_module._write_uv_set = failing
         try:
             self.ready()
@@ -568,7 +568,7 @@ class TestMeshCreateErrors(_MeshCreateCase):
             with self.subTest(names):
                 uvs = []
                 for uv_name in names:
-                    uv = map1.copy()
+                    uv      = map1.copy()
                     uv.name = uv_name
                     uvs.append(uv)
                 self.ready()
@@ -590,7 +590,7 @@ class TestMeshCreateHoles(_MeshCreateCase):
     Orig shape and no tweaks."""
 
     def test_facet_hole_round_trip(self):
-        t = _facet()
+        t      = _facet()
         source = mesh_state(_shape(t))
         placed = _uv_placement(_shape(t))
         data, uvs = _serialized(t)
@@ -599,16 +599,16 @@ class TestMeshCreateHoles(_MeshCreateCase):
         self.assertEqual(source["holes"], FACET_SOURCE_HOLES)
         self.ready()
         mesh = Mesh.create(data, uvs=uvs, name="copy")
-        got = mesh_state(str(mesh))
-        self.assertEqual(got["points"], source["points"])
-        self.assertEqual(got["vertices"], FACET_SOURCE_VERTICES)  # as the source lists it
-        self.assertEqual(got["holes"], FACET_SOURCE_HOLES)
-        self.assertEqual(_uv_placement(str(mesh)), placed)  # each UV on its vertex
+        got  = mesh_state(str(mesh))
+        self.assertEqual(got["points"],            source["points"])
+        self.assertEqual(got["vertices"],          FACET_SOURCE_VERTICES)  # as the source lists it
+        self.assertEqual(got["holes"],             FACET_SOURCE_HOLES)
+        self.assertEqual(_uv_placement(str(mesh)), placed)                 # each UV on its vertex
         self.assert_no_history(mesh)
         self.assertEqual(cmds.ls(selection=True), ["selprobe"])
 
     def test_grid_two_holes_round_trip(self):
-        t = _grid()
+        t      = _grid()
         source = mesh_state(_shape(t))
         placed = _uv_placement(_shape(t))
         data, uvs = _serialized(t)
@@ -621,7 +621,7 @@ class TestMeshCreateHoles(_MeshCreateCase):
         got = mesh_state(str(mesh))
         self.assertEqual(got["points"], source["points"])
         self.assertEqual(got["vertices"], source["vertices"])  # nine faces, face 4 as listed
-        self.assertEqual(got["holes"], GRID_SOURCE_HOLES)  # two holes, not one merged hole
+        self.assertEqual(got["holes"], GRID_SOURCE_HOLES)      # two holes, not one merged hole
         self.assertEqual(got["uvs"], source["uvs"])
         self.assertEqual(_uv_placement(str(mesh)), placed)
         self.assert_no_history(mesh)
@@ -631,20 +631,20 @@ class TestMeshCreateHoles(_MeshCreateCase):
         data, _ = _serialized(t)
         cmds.delete(t)
         mesh = Mesh.create(data, name="copy")
-        got = mesh_state(str(mesh))
-        self.assertEqual(got["vertices"], FACET_SOURCE_VERTICES)
-        self.assertEqual(got["holes"], FACET_SOURCE_HOLES)
+        got  = mesh_state(str(mesh))
+        self.assertEqual(got["vertices"],        FACET_SOURCE_VERTICES)
+        self.assertEqual(got["holes"],           FACET_SOURCE_HOLES)
         self.assertEqual(got["uvs"]["map1"][:2], ((), ()))
         self.assert_no_history(mesh)
 
     def test_holed_undo_redo_keeps_the_uvs_on_their_vertices(self):
-        t = _grid()
+        t      = _grid()
         placed = _uv_placement(_shape(t))
         source = mesh_state(_shape(t))
         data, uvs = _serialized(t)
         cmds.delete(t)
         self.ready()
-        mesh = Mesh.create(data, uvs=uvs, name="m")
+        mesh   = Mesh.create(data, uvs=uvs, name="m")
         handle = OpenMaya.MObjectHandle(mesh.get_mobject())
         for _ in range(3):
             self.undo_steps(1)
@@ -677,7 +677,7 @@ class TestMeshCreateHoles(_MeshCreateCase):
         )
         self.ready()
         mesh = Mesh.create(plugged)
-        got = mesh_state(str(mesh))
+        got  = mesh_state(str(mesh))
         self.assertEqual(got["vertices"], ((4, 8), (0, 1, 2, 3, 4, 5, 6, 7, 8, 11, 10, 9)))
         self.assertEqual(got["holes"], ((1, (8, 11, 10, 9)),))
         self.assertEqual(got["points"][:4], tuple(got["points"][v] for v in (8, 11, 10, 9)))
@@ -693,10 +693,10 @@ class TestMeshCreateHoles(_MeshCreateCase):
             cmds.polyUVSet(t, create=True, uvSet=uv_set)
             cmds.polyProjection(f"{t}.{faces}", type="Planar", mapDirection="y", uvSetName=uv_set)
         cmds.delete(t, constructionHistory=True)
-        shape = _shape(t)
+        shape  = _shape(t)
         placed = {name: _uv_placement(shape, name) for name in ("map1", "uv2", "uv3")}
-        fn = Mesh(shape).get_fn_set()
-        face4 = list(fn.getPolygonVertices(4))
+        fn     = Mesh(shape).get_fn_set()
+        face4  = list(fn.getPolygonVertices(4))
         data, uvs = _serialized(t)
         # the id of the UV at each hole corner, as the mesh lists the holes
         hole_uvs = {name: [fn.getPolygonUVid(4, face4.index(v), name) for v in np.asarray(data.hole_indices).tolist()]
@@ -706,8 +706,8 @@ class TestMeshCreateHoles(_MeshCreateCase):
         self.assertIsNone(by_name["uv2"].hole_faces)  # no hole UVs on an unmapped face
         for name in ("map1", "uv3"):
             uv = by_name[name]
-            self.assertEqual(np.asarray(uv.hole_faces).tolist(), [4, 4])
-            self.assertEqual(np.asarray(uv.hole_counts).tolist(), [4, 4])
+            self.assertEqual(np.asarray(uv.hole_faces).tolist(),   [4, 4])
+            self.assertEqual(np.asarray(uv.hole_counts).tolist(),  [4, 4])
             self.assertEqual(np.asarray(uv.hole_indices).tolist(), hole_uvs[name])
         self.ready()
         mesh = Mesh.create(data, uvs=uvs, name="m")
@@ -717,7 +717,7 @@ class TestMeshCreateHoles(_MeshCreateCase):
     def test_hole_arrays_in_another_order_than_the_face(self):
         # the hole arrays list the grid's second hole first, each from another corner: the
         # face's own vertex list orders the loops, so the mesh and its UVs are the source's
-        t = _grid()
+        t      = _grid()
         source = mesh_state(_shape(t))
         placed = _uv_placement(_shape(t))
         data, uvs = _serialized(t)
@@ -725,9 +725,9 @@ class TestMeshCreateHoles(_MeshCreateCase):
         data.hole_indices = np.array([22, 23, 20, 21, 17, 18, 19, 16])
         self.ready()
         mesh = Mesh.create(data, uvs=uvs, name="m")
-        got = mesh_state(str(mesh))
-        self.assertEqual(got["vertices"], source["vertices"])
-        self.assertEqual(got["holes"], GRID_SOURCE_HOLES)
+        got  = mesh_state(str(mesh))
+        self.assertEqual(got["vertices"],          source["vertices"])
+        self.assertEqual(got["holes"],             GRID_SOURCE_HOLES)
         self.assertEqual(_uv_placement(str(mesh)), placed)
 
 
@@ -745,7 +745,7 @@ class TestMeshCreateHoles(_MeshCreateCase):
 
 def _fv_normals(shape):
     """Maya's normal of each face-vertex of `shape`, in its order, object space."""
-    fn = Mesh(shape).get_fn_set()
+    fn      = Mesh(shape).get_fn_set()
     normals = np.array([tuple(v) for v in fn.getNormals()])
     return normals[np.array(list(fn.getNormalIds()[1]), dtype=int)]
 
@@ -841,7 +841,7 @@ class TestMeshCreateShading(_MeshCreateCase):
         data, uvs, _, _, _ = self.source(cmds.polyCube(name="src", constructionHistory=False)[0])
         self.assertEqual(len(data.hard_edges), 12)
         data.hard_edges = None
-        mesh = Mesh.create(data, uvs=uvs, name="m")
+        mesh            = Mesh.create(data, uvs=uvs, name="m")
         self.assertEqual(_hard_edges(str(mesh)), set())
         self.assertEqual(_locked_rows(str(mesh)), set())
 
@@ -850,7 +850,7 @@ class TestMeshCreateShading(_MeshCreateCase):
         t = cmds.polyCube(name="src", constructionHistory=False)[0]
         cmds.xform(t, translation=(3, 1, 2), rotation=(20, 40, 10), scale=(1, 2, 0.5))
         shape = _shape(t)
-        fn = Mesh(shape).get_fn_set()
+        fn    = Mesh(shape).get_fn_set()
         world = np.array([tuple(v) for v in fn.getNormals(OpenMaya.MSpace.kWorld)])[
             np.array(list(fn.getNormalIds()[1]))
         ]
@@ -872,7 +872,7 @@ class TestMeshCreateShading(_MeshCreateCase):
 
     def test_the_round_trip_is_exact(self):
         data, uvs, *_ = self.source(_shaded_sphere())
-        mesh = Mesh.create(data, uvs=uvs, name="m")
+        mesh  = Mesh.create(data, uvs=uvs, name="m")
         again = mesh.serialize(world_space=False, uvs=False)
         np.testing.assert_allclose(
             np.asarray(again.normals)[np.asarray(again.normal_indices)],
@@ -895,10 +895,10 @@ class TestMeshCreateShading(_MeshCreateCase):
         # the same normals listed in another order (data another tool wrote): compared face-vertex
         # by face-vertex, the locked normal is found, and the normals' ids are read for it
         data, uvs, normals, hard, locked = self.source(_shaded_sphere())
-        order = np.random.default_rng(3).permutation(len(data.normals))
-        renumber = np.empty_like(order)
-        renumber[order] = np.arange(len(order))
-        data.normals = np.asarray(data.normals)[order]
+        order               = np.random.default_rng(3).permutation(len(data.normals))
+        renumber            = np.empty_like(order)
+        renumber[order]     = np.arange(len(order))
+        data.normals        = np.asarray(data.normals)[order]
         data.normal_indices = renumber[np.asarray(data.normal_indices)]
         with mock.patch.object(mesh_module, "_normal_ids_now", wraps=mesh_module._normal_ids_now) as read:
             mesh = Mesh.create(data, uvs=uvs, name="m")
@@ -960,7 +960,7 @@ class TestMeshCreateShadingCost(MayaTestCase):
             times = []
             for _ in range(runs):
                 start = time.perf_counter()
-                mesh = Mesh.create(source, uvs=uvs)
+                mesh  = Mesh.create(source, uvs=uvs)
                 times.append(time.perf_counter() - start)
                 cmds.delete(mesh.get_parent().get_long_name())
             return min(times)

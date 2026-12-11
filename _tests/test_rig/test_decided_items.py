@@ -78,10 +78,10 @@ class TestTypoRefusal(MayaTestCase):
                     self.assertIsInstance(caught.__cause__, KeyError)
                 self.assertIs(error.with_traceback(None), error)
         # the real fields
-        error = NodeTypeError("grp", "joint", "transform")
+        error      = NodeTypeError("grp", "joint", "transform")
         error.hint = "use Transform"
         self.assertEqual(str(error), "'grp' is a transform, not a joint; use Transform")
-        found = NodeNotFoundError("nope")
+        found      = NodeNotFoundError("nope")
         found.name = "other"
         self.assertEqual(found.name, "other")
         # a copy (pickle) sets its fields back through the same check
@@ -97,7 +97,7 @@ class TestTypoRefusal(MayaTestCase):
             spec.nmae = 1
         spec.notes = "a note"  # a real field
         self.assertEqual(spec.notes, "a note")
-        spec = destroy("speed")
+        spec        = destroy("speed")
         spec.strict = True
         self.assertIs(spec.strict, True)
         with self.assertRaisesRegex(AttributeError, _TYPO):
@@ -121,8 +121,8 @@ class TestAssignIsPrivate(MayaTestCase):
     TEST_START_NEW_SCENE = True
 
     def test_assign_names_the_operator(self):
-        cube = Node(cmds.polyCube(name="cube", constructionHistory=False)[0])
-        sg   = ShadingEngine.for_material(Blinn.define("red"))
+        cube   = Node(cmds.polyCube(name="cube", constructionHistory=False)[0])
+        sg     = ShadingEngine.for_material(Blinn.define("red"))
         before = cmds.sets(str(sg), query=True)
         with self.assertRaisesRegex(
             TypeError, r'^sg\.assign is not rig\'s form: write cube\.f\[0:2\] << ShadingEngine\("redSG"\)'

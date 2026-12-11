@@ -108,8 +108,8 @@ runs. The data attribute is `ctrl << MeshAttr("shapeIn")`.
 
 ```python
 from rig.nodetypes import Mesh as MeshNode
-print(hasattr(rig, "Mesh"), rig.MeshAttr is MeshNode, rig.Matrix is rig.matrix)   # False False False
-print(type(rig.AnimCurve([0, 1])).__name__, isinstance(rig.AnimCurve([0, 1]), rig.AnimCurve))   # _Keys False
+print(hasattr(rig, "Mesh"), rig.MeshAttr is MeshNode, rig.Matrix is rig.matrix)                # False False False
+print(type(rig.AnimCurve([0, 1])).__name__, isinstance(rig.AnimCurve([0, 1]), rig.AnimCurve))  # _Keys False
 ```
 
 ---
@@ -184,11 +184,11 @@ build can run again in the same scene.
 
 ```python
 knob = Node.create("transform", name="knob")
-ctrl << Float("mix", dv=0.5) << 0.75
+ctrl     << Float("mix", dv=0.5) << 0.75
 ctrl.mix << knob.tx
-knob.tx << 0.3
-ctrl << Float("mix")                                     # the same declaration: nothing changes
-ctrl << Float("mix", min=-5, max=5)                      # the range is applied; the value and the wire are kept
+knob.tx  << 0.3
+ctrl     << Float("mix")                 # the same declaration: nothing changes
+ctrl     << Float("mix", min=-5, max=5)  # the range is applied; the value and the wire are kept
 print(ctrl.mix >> None, cmds.attributeQuery("mix", node="ctrl", range=True), ctrl.mix.get_inputs())   # 0.3 [-5.0, 5.0] List([Plug("knob.translateX")])
 ```
 
@@ -365,12 +365,12 @@ nodeA = Node.create("network", name="nodeA")
 objA  = Node.create("transform", name="objA")
 objA.t << [1, 2, 3]
 mix = nodeA << Typed("mixedInputArray", multi=True)   # -> Plug("nodeA.mixedInputArray")
-mix[0] << objA.wm            # matrix
-mix[1] << objA.message       # message
-mix[2] << objA.tx            # a number
-mix[3] << objA.t             # double3, connected whole, never per channel
-print([mix[i].get_data_type() for i in range(4)])    # ['matrix', 'Tdata', 'typed', 'double3']
-print(mix[3].get_inputs(), mix[2] >> None)           # List([Plug("objA.translate")]) 1.0
+mix[0] << objA.wm       # matrix
+mix[1] << objA.message  # message
+mix[2] << objA.tx       # a number
+mix[3] << objA.t        # double3, connected whole, never per channel
+print([mix[i].get_data_type() for i in range(4)])  # ['matrix', 'Tdata', 'typed', 'double3']
+print(mix[3].get_inputs(), mix[2] >> None)         # List([Plug("objA.translate")]) 1.0
 ```
 
 The rule holds for every attribute of that kind, the user's and Maya's

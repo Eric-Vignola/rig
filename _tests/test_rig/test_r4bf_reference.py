@@ -97,12 +97,12 @@ class TestSameNodes(MayaTestCase):
         class _F3DG(DGNode):
             pass
 
-        self.addCleanup(_forget, "r4bfReferenceCtl")
+        self.addCleanup(_forget,        "r4bfReferenceCtl")
         self.addCleanup(cmds.namespace, setNamespace=":")
         self.addCleanup(cmds.namespace, relativeNames=False)
         self.extra_classes = [_F3Ctl, _F3Wrapper, _F3DG]
-        cmds.createNode("joint", name="j1")
-        cmds.createNode("joint", name="spine")
+        cmds.createNode("joint",     name="j1")
+        cmds.createNode("joint",     name="spine")
         cmds.createNode("transform", name="grp")
         cmds.shadingNode("blinn", asShader=True, name="red")
         cmds.shadingNode("anisotropic", asShader=True, name="ani")
@@ -116,10 +116,10 @@ class TestSameNodes(MayaTestCase):
         cmds.createDisplayLayer(name="L", empty=True)
         cmds.sets(name="s1", empty=True)
         cmds.createNode("multiplyDivide", name="md")
-        cmds.createNode("network", name="net")
-        cmds.createNode("locator", name="locShape")
-        cmds.createNode("mesh", name="emptyShape")  # its MFnMesh refuses it
-        cmds.createNode("transform", name="x")
+        cmds.createNode("network",        name="net")
+        cmds.createNode("locator",        name="locShape")
+        cmds.createNode("mesh",           name="emptyShape")  # its MFnMesh refuses it
+        cmds.createNode("transform",      name="x")
         cmds.namespace(add="char")
         cmds.createNode("joint", name="char:root")
         cmds.createNode("transform", name="char:x")
@@ -162,7 +162,7 @@ class TestSameNodes(MayaTestCase):
             self.assertEqual(wrong, [], order)
 
     def test_every_class_and_name_gives_the_constructors_node(self):
-        names = list(self.NAMES) + cmds.ls(["grp", "j1", "md", "char:root"], uuid=True)
+        names  = list(self.NAMES) + cmds.ls(["grp", "j1", "md", "char:root"], uuid=True)
         before = set(cmds.ls())
         for namespace, relative in self.modes():
             with self.subTest(namespace=namespace, relative=relative):
@@ -266,7 +266,7 @@ class TestTheShortcut(MayaTestCase):
         Node("t1")
         checked = _base._construct_checked_type
         with mock.patch.object(_base, "_construct_checked_type", wraps=checked) as spy:
-            by_name = Transform("t2")
+            by_name    = Transform("t2")
             by_mobject = Node(_mobject("t2"))
         (name_args, _), (mobject_args, _) = spy.call_args_list
         self.assertEqual(name_args[:2], (Transform, "t2"))
@@ -281,7 +281,7 @@ class TestTheShortcut(MayaTestCase):
             NATIVE_NODE_TYPE = "network"
             # re-pinned (user decision 2026-10-16, class data): a node class keeps
             # Python state under a '_' name
-            _inits           = 0
+            _inits = 0
 
             def __init__(self, node):
                 type(self)._inits += 1

@@ -91,7 +91,7 @@ class TestAChildOfAWholeWire(_Case):
         """``g.tx << d.ty``: the same split; ty and tz keep following c."""
         def body():
             c, g = _wired()
-            d = _cube("d")
+            d      = _cube("d")
             state0 = self.scene_state()
             g.tx << d.ty
             self.check_split(g)
@@ -113,8 +113,8 @@ class TestAChildOfAWholeWire(_Case):
             self.assertEqual(_inputs("g.tx"), [])
             self.assertEqual(cmds.getAttr("g.tx"), 2.0)
             g.ty << None
-            self.assertEqual(_inputs("g.ty"), [])
-            self.assertEqual(_inputs("g.tz"), ["c.translateZ"])
+            self.assertEqual(_inputs("g.ty"),        [])
+            self.assertEqual(_inputs("g.tz"),        ["c.translateZ"])
             self.assertEqual(cmds.getAttr("g.t")[0], (2.0, 5.0, 6.0))
             self.undo_steps(2)
             self.assert_state_equal(self.scene_state(), state0, "one undo per statement")
@@ -133,8 +133,8 @@ class TestAChildOfAWholeWire(_Case):
             self.assert_state_equal(self.scene_state(), state0, "undo")
             g.t << [AnimCurve([1, 2]), skip, 0]
             self.check_split(g, keep=("ty",))
-            self.assertEqual(_inputs("g.tx"), ["g_translateX.output"])
-            self.assertEqual(_inputs("g.tz"), [])
+            self.assertEqual(_inputs("g.tx"),      ["g_translateX.output"])
+            self.assertEqual(_inputs("g.tz"),      [])
             self.assertEqual(cmds.getAttr("g.tz"), 0.0)
             self.undo_steps(1)
             self.assert_state_equal(self.scene_state(), state0, "undo keys")
@@ -160,12 +160,12 @@ class TestAChildOfAWholeWire(_Case):
             c = _cube("c")
             cmds.setAttr("c.t", 4, 5, 6)
             n = Node.create("network", name="n")
-            n << Vector("w", multi=True)
+            n      << Vector("w", multi=True)
             n.w[0] << c.t
             cmds.flushUndo()
             n.w[0].wX << 3
-            self.assertEqual(_inputs("n.w[0]"), [])
-            self.assertEqual(_inputs("n.w[0].wY"), ["c.translateY"])
+            self.assertEqual(_inputs("n.w[0]"),         [])
+            self.assertEqual(_inputs("n.w[0].wY"),      ["c.translateY"])
             self.assertEqual(cmds.getAttr("n.w[0]")[0], (3.0, 5.0, 6.0))
         self.each_route(body)
 
@@ -208,9 +208,9 @@ class TestAValueOnAWholeWiredCompound(_Case):
                     self.new_scene()
                     c, g = _wired()
                     state0 = self.scene_state()
-                    self.assertEqual(str(g.t << rhs), "g.translate")
-                    self.assertEqual(_inputs("g.t"), [])
-                    self.assertEqual(_inputs("g.tx"), [])
+                    self.assertEqual(str(g.t << rhs),        "g.translate")
+                    self.assertEqual(_inputs("g.t"),         [])
+                    self.assertEqual(_inputs("g.tx"),        [])
                     self.assertEqual(cmds.getAttr("g.t")[0], want)
                     self.undo_steps(1)
                     self.assert_state_equal(self.scene_state(), state0, "one undo")
@@ -222,7 +222,7 @@ class TestAValueOnAWholeWiredCompound(_Case):
         def body():
             c = _cube("c")
             n = Node.create("network", name="n")
-            n << Vector("w", multi=True)
+            n      << Vector("w", multi=True)
             n.w[0] << c.t
             n.w[0] << [1, 2, 3]
             self.assertEqual(_inputs("n.w[0]"), [])
@@ -274,8 +274,8 @@ class TestOneUndoStep(_Case):
         """``slot << None`` on a Typed slot that held a matrix: one step, the connection and
         the data back together."""
         def body():
-            c = _cube("c")
-            n = Node.create("network", name="n")
+            c   = _cube("c")
+            n   = Node.create("network", name="n")
             mix = n << Typed("mix", multi=True)
             mix[0] << c.wm
             self.assertEqual(_steps(lambda: mix[0] << None), 1)

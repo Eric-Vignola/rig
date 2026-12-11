@@ -202,9 +202,9 @@ class TestNoOp(_Case):
         tx, ty = ctl.tx, ctl.ty
         tx.lock()
         cmds.flushUndo()
-        self.assertIs(tx.lock(), tx)
-        self.assertIs(tx << lock, tx)
-        self.assertIs(ty.unlock(), ty)
+        self.assertIs(tx.lock(),    tx)
+        self.assertIs(tx << lock,   tx)
+        self.assertIs(ty.unlock(),  ty)
         self.assertIs(ty << unlock, ty)
         self.assertTrue(_empty())
 
@@ -497,7 +497,7 @@ class TestRigVerbsOnALockedNode(_Case):
         ctl = self.ctl
         self.assertEqual(ctl << Float("w", max=10), Plug("ctl.w"))
         self.assertEqual(cmds.addAttr("ctl.w", query=True, maxValue=True), 10)
-        ctl.w << 0.3
+        ctl.w  << 0.3
         ctl.tx << self.grp.ty
         self.assertEqual(cmds.listConnections("ctl.tx", plugs=True), ["grp.translateY"])
         ctl.tx << None
@@ -552,7 +552,7 @@ class TestReRun(_Case):
     def test_a_node_lock_reruns(self):
         def build():
             ctl = Transform.define("ctl")
-            ctl << Float("w")
+            ctl   << Float("w")
             ctl.w << 0.5
             return ctl
 

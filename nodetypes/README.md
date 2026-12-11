@@ -929,9 +929,9 @@ builds as it was:
 <!-- notest -->
 ```python
 with rig.uuids():
-    Transform.create_hierarchy(scene.hierarchy)   # every node holds its data's uuid
-    Mesh.create(scene.meshes[0], scene.uvs[0])    # the shape under the node its parent_uuid names
-    SkinCluster.create(scene.skins[0])            # on that shape, by its mesh_uuid; the joints by name
+    Transform.create_hierarchy(scene.hierarchy)  # every node holds its data's uuid
+    Mesh.create(scene.meshes[0], scene.uvs[0])   # the shape under the node its parent_uuid names
+    SkinCluster.create(scene.skins[0])           # on that shape, by its mesh_uuid; the joints by name
 ```
 
 **A `Renderable` builds its mesh where its node is.** A cgmath `Scene` (the

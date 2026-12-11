@@ -118,8 +118,8 @@ class TestColorSetReadsThroughMethods(MayaTestCase):
     def test_every_member_is_a_method(self):
         self.assertEqual(_properties(ColorSet), [])
         self.assertEqual(self.red.get_name(), "red")
-        self.assertIs(self.red.get_mesh(), self.mesh)
-        self.assertIs(self.red.is_valid(), True)
+        self.assertIs(self.red.get_mesh(),           self.mesh)
+        self.assertIs(self.red.is_valid(),           True)
         self.assertIs(self.red.get_representation(), ColorSet.Representation.RGBA)
         np.testing.assert_allclose(self.red.get_data()[0], [1.0, 0.0, 0.0, 1.0])
         self.assertEqual(self.red.get_data().shape, (8, 4))
@@ -237,10 +237,10 @@ class TestMembershipTokens(MayaTestCase):
             with self.subTest(token=repr(token)):
                 with self.assertRaisesRegex(AttributeError, r"a token has no name attribute: str\(token\) is its name"):
                     token.name
-        self.assertEqual(str(-self.layer), "lay")
+        self.assertEqual(str(-self.layer),  "lay")
         self.assertEqual(repr(-self.layer), '-DisplayLayer("lay")')
-        self.assertEqual(str(-self.red), "red")
-        self.assertEqual(repr(-self.red), '-Blinn("red")')
+        self.assertEqual(str(-self.red),    "red")
+        self.assertEqual(repr(-self.red),   '-Blinn("red")')
 
     def test_a_tag_keeps_its_name(self):
         self.assertEqual(Tag(" ab ").name, "ab")
@@ -401,7 +401,7 @@ class TestValuesFrozenWhereItBites(MayaTestCase):
                     with self.assertRaisesRegex(ValueError, "read-only"):
                         arr[0] = 99.0
                     self.assertNotEqual(getattr(value, name)[0], 99.0)
-                    mine = arr.copy()
+                    mine    = arr.copy()
                     mine[0] = 99.0
                     self.assertEqual(mine[0], 99.0)
 

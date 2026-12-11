@@ -412,7 +412,7 @@ class TestMeshMaps(MayaTestCase):
 
     def test_add_map_leaves_the_callers_category_list_alone(self):
         """add_map used to append PaintableMap to the list it was given."""
-        test_mesh = self.open_scene_and_get_test_mesh(self._scene_test_object_name)
+        test_mesh  = self.open_scene_and_get_test_mesh(self._scene_test_object_name)
         categories = [self._map_test_category]
         test_mesh.add_map(self._map_01_name, category=categories)
         test_mesh.add_map(self._map_01_name, category=categories, force=True)
@@ -508,9 +508,9 @@ class TestMeshMapTransfer(MayaTestCase):
 
         with mock.patch.object(mesh_api.Mesh, "serialize_uv", serialize_uv):
             values, tag, influences = self._transfer_all(src, dst)
-            self.assertEqual(reads, [])
-            self.assertEqual(values, src.get_map_values("XFER_UV"))
-            self.assertEqual(tag, [0, 1, 5])
+            self.assertEqual(reads,      [])
+            self.assertEqual(values,     src.get_map_values("XFER_UV"))
+            self.assertEqual(tag,        [0, 1, 5])
             self.assertEqual(influences, ["xfer_uv_j"])
             self._transfer_all(src, dst, mode=ResampleMode.UV)
             self.assertEqual(sorted(set(reads)), ["dstShape", "srcShape"])
@@ -526,8 +526,8 @@ class TestMeshMapTransfer(MayaTestCase):
         # (the property ban: uv_sets is the method get_uv_sets)
         with mock.patch.object(mesh_api.Mesh, "get_uv_sets", lambda self: ()):
             values, tag, influences = self._transfer_all(src, dst)
-            self.assertEqual(values, src.get_map_values("XFER_UV"))
-            self.assertEqual(tag, [0, 1, 5])
+            self.assertEqual(values,     src.get_map_values("XFER_UV"))
+            self.assertEqual(tag,        [0, 1, 5])
             self.assertEqual(influences, ["xfer_uv_j"])
             with self.assertRaisesRegex(RuntimeError, "UV data not supplied"):
                 src.transfer_maps("XFER_UV", dst, mode=ResampleMode.UV)

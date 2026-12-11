@@ -183,8 +183,8 @@ class TestMaterialNodes(_Case):
         )
         self.assertRefused(NodeTypeError, "'b' is a blinn, not a lambert", lambda: Lambert("b"))
         self.assertEqual(repr(Material("b")), 'Blinn("b")')
-        self.assertRefused(NodeTypeError, "'shiny' is a phong, not a blinn", lambda: Blinn.define("shiny"))
-        self.assertRefused(NodeTypeError, "'b' is a blinn, not a transform", lambda: Transform("b"))
+        self.assertRefused(NodeTypeError, "'shiny' is a phong, not a blinn",     lambda: Blinn.define("shiny"))
+        self.assertRefused(NodeTypeError, "'b' is a blinn, not a transform",     lambda: Transform("b"))
         self.assertRefused(NodeTypeError, "'b' is a blinn, not a shadingEngine", lambda: ShadingEngine("b"))
         self.assertRefused(NodeTypeError, "'initialShadingGroup' is a shadingEngine, not a surface shader",
                            lambda: Material(ISG))
@@ -195,12 +195,12 @@ class TestMaterialNodes(_Case):
         red    = Blinn.define("red")
         sg     = red.get_engine()
         before = _scene()
-        self.assertEqual(repr(Blinn()), "Blinn()")
+        self.assertEqual(repr(Blinn()),    "Blinn()")
         self.assertEqual(repr(Material()), "Material()")
-        self.assertEqual(repr(-red), '-Blinn("red")')
-        self.assertEqual(repr(-sg), '-ShadingEngine("redSG")')
+        self.assertEqual(repr(-red),       '-Blinn("red")')
+        self.assertEqual(repr(-sg),        '-ShadingEngine("redSG")')
         self.assertEqual(repr(-Default()), f"-{DEFAULT}")
-        self.assertEqual(str(-red), "red")
+        self.assertEqual(str(-red),        "red")
         # re-pinned (user decision 2026-10-16): removes / purges are private; a token's name is str(token), it has no .name
         self.assertTrue((-red)._remove and Material()._purges)
         for call, pattern in (
@@ -315,7 +315,7 @@ class TestNodeRhs(_Case):
         cmds.undo()
         self.assertEqual(_members("redSG"), [])
         self.assertEqual(sorted(_members(ISG)), ["cubeShape", "otherShape"])
-        self.cube << self.red
+        self.cube       << self.red
         self.cube.f[:2] << -self.red
         self.assertEqual(cmds.undoInfo(query=True, undoName=True), "rig.material")
         cmds.undo()
@@ -432,7 +432,7 @@ class TestNodeRhs(_Case):
         # the engine: the answer '<<' takes back (red would go to redSG)
         self.assertEqual(Material.of(self.cube.f[2]), [alt])
         self.assertEqual(Material.of(self.cube.f[0]), [red])
-        self.assertEqual(Blinn.of(self.cube.f[2]), [red])
+        self.assertEqual(Blinn.of(self.cube.f[2]),    [red])
         self.cube.f[2:4] << -alt
         self.assertEqual(_members("altSG"), [])
         # with no engine named <shader>SG the shader raises before any write
@@ -520,15 +520,15 @@ class TestMaterialIn(_Case):
         self.other = _cube("other")
 
     def test_every_face_or_the_whole_object(self):
-        red = self.red
+        red    = self.red
         before = _scene()
         self.assertNotIn(self.cube, red)
         self.assertIn(self.cube, Default())
         self.assertEqual(_scene(), before)
         self.cube << red
-        self.assertIn(self.cube, red)
-        self.assertIn(self.cube.f[:3], red)
-        self.assertIn(self.cube.tx, red)          # a plug stands for its node
+        self.assertIn(self.cube,         red)
+        self.assertIn(self.cube.f[:3],   red)
+        self.assertIn(self.cube.tx,      red)          # a plug stands for its node
         self.assertIn(Node("cubeShape"), red)
         self.assertNotIn(self.cube, Default())
         self.cube.f[:2] << -red
@@ -608,8 +608,8 @@ class TestConversionReturnsNode(_Case):
         new = self.red.astype(Phong)
         self.assertIs(type(new), Phong)
         self.assertEqual(repr(new), 'Phong("red")')
-        self.assertEqual(new, Node("red"))
-        self.assertEqual(new, Phong("red"))
+        self.assertEqual(new,       Node("red"))
+        self.assertEqual(new,       Phong("red"))
         self.assertIn(self.cube, new)
         self.assertEqual(cmds.getAttr("red.color")[0], (1.0, 0.0, 0.0))
         lam = Material("red").astype("lambert")         # a name, a type name
@@ -689,7 +689,7 @@ class TestConversionReturnsNode(_Case):
         cmds.flushUndo()
         before = _scene()
         self.assertIs(self.red.astype(Blinn), self.red)
-        self.assertEqual(cmds.undoInfo(query=True, undoName=True), "")  # nothing to write
+        self.assertEqual(cmds.undoInfo(query=True, undoName=True), "")    # nothing to write
         self.assertIs(self.red.astype("blinn", color=(0, 1, 0), update=False), self.red)
         self.assertEqual(cmds.getAttr("red.color")[0], (1.0, 0.0, 0.0))
         self.assertEqual(cmds.undoInfo(query=True, undoName=True), "")
@@ -716,8 +716,8 @@ class TestConvertedHandle(_Case):
 
     def test_the_held_node_names_the_conversion(self):
         red   = self.red
-        held  = Blinn("red")      # another object of the old node
-        plug  = red.color         # a plug taken before
+        held  = Blinn("red")  # another object of the old node
+        plug  = red.color     # a plug taken before
         token = -held
         new   = red.astype(Phong)
         self.assertIs(new, red)
@@ -745,7 +745,7 @@ class TestConvertedHandle(_Case):
         self.assertIn(self.cube, Phong("red"))
 
     def test_an_undo_revives_the_old_node_and_kills_the_new(self):
-        red   = self.red
+        red = self.red
         red.astype(Phong)
         taken = red.color         # the new node's plug
         cmds.undo()

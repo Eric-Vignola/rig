@@ -128,8 +128,8 @@ class TestLazyRetype(MayaTestCase):
                     NodeTypeError, r"^'red' is a blinn, not a phong; .*Blinn\('red'\)\.astype\(Phong\) converts it$"
                 ):
                     call()
-        self.assertEqual(warn.call_count, 0)
-        self.assertEqual(set(cmds.ls()), before)
+        self.assertEqual(warn.call_count,      0)
+        self.assertEqual(set(cmds.ls()),       before)
         self.assertEqual(cmds.nodeType("red"), "blinn")
         self.assertIs(type(red), Blinn)
         self.assertTrue(red.is_valid())
@@ -1035,6 +1035,6 @@ class TestConversion(MayaTestCase):
         x = Blinn.define("x")
         self.assertEqual(Blinn("x"), x)
         self.assertEqual(hash(Blinn("x")), hash(x))
-        self.assertNotEqual(x, Blinn.define("y"))
+        self.assertNotEqual(x,  Blinn.define("y"))
         self.assertNotEqual(-x, x)
-        self.assertNotEqual(x, "x")
+        self.assertNotEqual(x,  "x")

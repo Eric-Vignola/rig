@@ -87,8 +87,8 @@ class Enum(_AttrSpec):
         (user decision 2026-10-16), so it applies the same way every time."""
         if self._dv_name is not None and (self.overwrite or not wrap_node.has_attr(self.kargs["longName"])):
             key, value = self._dv_name
-            resolved            = copy.copy(self)
-            resolved.kargs      = dict(self.kargs)
+            resolved       = copy.copy(self)
+            resolved.kargs = dict(self.kargs)
             resolved.kargs[key] = _default_of(
                 _parse_enum_names(self.kargs["en"]), value, f"Enum {self.kargs['longName']!r} {key}"
             )
@@ -174,7 +174,7 @@ def _check_unique(where: str, joined: str) -> None:
     the first field of a value, silently."""
     from rig.nodetypes._base import _parse_enum_names
 
-    names: dict = {}
+    names:  dict = {}
     values: dict = {}
     for field, value in _parse_enum_names(joined):
         if field in names:

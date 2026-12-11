@@ -64,10 +64,10 @@ class TestLatticePartialIndex(MayaTestCase):
 
     def setUp(self):
         super().setUp()
-        cube = cmds.polyCube(name="ru_cube", ch=False)[0]
-        lattice = cmds.lattice(cube, divisions=(3, 4, 5))[1]
+        cube       = cmds.polyCube(name="ru_cube", ch=False)[0]
+        lattice    = cmds.lattice(cube, divisions=(3, 4, 5))[1]
         self.shape = cmds.listRelatives(lattice, shapes=True)[0]
-        self.node = Node(self.shape)
+        self.node  = Node(self.shape)
 
     # -- the refusal -- #
 
@@ -129,8 +129,8 @@ class TestLatticePartialIndex(MayaTestCase):
 
     def test_slices_are_unchanged(self):
         slab = self.node.pt[0, :, :]
-        self.assertEqual(len(slab), 20)
-        self.assertEqual(str(slab[0]), f"{self.shape}.pt[0][0][0]")
+        self.assertEqual(len(slab),     20)
+        self.assertEqual(str(slab[0]),  f"{self.shape}.pt[0][0][0]")
         self.assertEqual(str(slab[-1]), f"{self.shape}.pt[0][3][4]")
         # a slice pads the missing trailing axis, as numpy does
         self.assertEqual([str(p) for p in self.node.pt[0, :]], [str(p) for p in slab])
@@ -153,8 +153,8 @@ class TestLatticePartialIndex(MayaTestCase):
 
     def test_surface_cv_is_unchanged(self):
         surface = cmds.listRelatives(cmds.nurbsPlane(name="ru_plane")[0], shapes=True)[0]
-        cv = Node(surface).cv
-        row = cv[1]
+        cv      = Node(surface).cv
+        row     = cv[1]
         self.assertIsInstance(row, List)
         self.assertEqual([str(p) for p in row], [f"{surface}.cv[1][{v}]" for v in range(4)])
         self.assertEqual(str(cv[1][2]), f"{surface}.cv[1][2]")
@@ -242,7 +242,7 @@ class TestEnumFieldNames(UndoWalk, MayaTestCase):
                 self.assertEqual(cmds.getAttr("ru_cond.operation"), value)
 
     def test_sparse_custom_enum(self):
-        self.t << Enum("mode", en="a=5:b=10")
+        self.t      << Enum("mode", en="a=5:b=10")
         self.t.mode << "b"
         self.assertEqual(cmds.getAttr("ru_t.mode"), 10)
         self.t.mode << "a"
@@ -291,9 +291,9 @@ class TestEnumFieldNames(UndoWalk, MayaTestCase):
     def test_wrong_name_raises_naming_the_fields(self):
         self.t.ro << 4
         forms = {
-            "<<": lambda: self.t.ro << "bad",
-            "=": lambda: setattr(self.t, "ro", "bad"),
-            "set": lambda: self.t.find_attr("ro").set("bad"),
+            "<<":         lambda: self.t.ro << "bad",
+            "=":          lambda: setattr(self.t, "ro", "bad"),
+            "set":        lambda: self.t.find_attr("ro").set("bad"),
             "number str": lambda: self.t.find_attr("ro").set("2"),
         }
         for form, call in forms.items():
@@ -477,10 +477,10 @@ class TestEnumFieldNames(UndoWalk, MayaTestCase):
     def test_operator_refusals_still_hold(self):
         before = set(cmds.ls(long=True))
         operations = {
-            "+": lambda: self.t.ro + "zxy",
-            "==": lambda: self.t.ro == "zxy",
-            "<": lambda: self.t.ro < "zxy",
-            "*": lambda: "zxy" * self.t.ro,
+            "+":      lambda: self.t.ro + "zxy",
+            "==":     lambda: self.t.ro == "zxy",
+            "<":      lambda: self.t.ro < "zxy",
+            "*":      lambda: "zxy" * self.t.ro,
             "List +": lambda: List([self.t]).ro + "zxy",
         }
         for label, call in operations.items():
@@ -523,19 +523,19 @@ class TestEnumNamesReview(MayaTestCase):
     def test_an_empty_or_blank_name_is_no_field(self):
         self.t.ro << 3
         md = Node(cmds.createNode("multiplyDivide", name="ru_md"))
-        md.operation << 2
-        self.t << Enum("sparse", en="a=5:b=10")
+        md.operation  << 2
+        self.t        << Enum("sparse", en="a=5:b=10")
         self.t.sparse << "b"
         nodes = List([Node(cmds.createNode("transform", name=f"ru_l{i}")) for i in range(2)])
         nodes.ro << 4
         forms = {
-            "<<": lambda: self.t.ro << "",
-            "=": lambda: setattr(self.t, "ro", ""),
-            "set": lambda: self.t.find_attr("ro").set(""),
-            "blank": lambda: self.t.ro << "   ",
-            "sparse": lambda: self.t.sparse << "",
+            "<<":        lambda: self.t.ro << "",
+            "=":         lambda: setattr(self.t, "ro", ""),
+            "set":       lambda: self.t.find_attr("ro").set(""),
+            "blank":     lambda: self.t.ro << "   ",
+            "sparse":    lambda: self.t.sparse << "",
             "operation": lambda: md.operation << "",
-            "List row": lambda: nodes.ro << ["", "zyx"],
+            "List row":  lambda: nodes.ro << ["", "zyx"],
         }
         for form, call in forms.items():
             with self.subTest(form=form):
@@ -573,7 +573,7 @@ class TestEnumNamesReview(MayaTestCase):
             with self.subTest(name=name):
                 self.t.signed << name
                 self.assertEqual(cmds.getAttr("ru_t.signed"), value)
-        self.t << Enum("aim", en="x:y:z")
+        self.t     << Enum("aim", en="x:y:z")
         self.t.aim << 2
         with self.assertRaises(TypeError):
             self.t.aim << "-x"
@@ -600,7 +600,7 @@ class TestEnumNamesReview(MayaTestCase):
         self.assertEqual(cmds.getAttr("ru_cond.operation"), 2)
         self.t.nodeState << "waiting-normal"
         self.assertEqual(cmds.getAttr("ru_t.nodeState"), 8)
-        self.t << Enum("sgn", en="positive:negative")
+        self.t     << Enum("sgn", en="positive:negative")
         self.t.sgn << "nega-tive"
         self.assertEqual(cmds.getAttr("ru_t.sgn"), 1)
 
@@ -617,8 +617,8 @@ class TestEnumNamesReview(MayaTestCase):
     def test_a_list_into_a_compound_sets_nothing_on_a_wrong_name(self):
         self._pair()
         forms = {
-            "<<": lambda: self.t.pair << ["y", "bad"],
-            "=": lambda: setattr(self.t, "pair", ["y", "bad"]),
+            "<<":      lambda: self.t.pair << ["y", "bad"],
+            "=":       lambda: setattr(self.t, "pair", ["y", "bad"]),
             "ndarray": lambda: self.t.pair << np.array(["y", "bad"]),
         }
         for form, call in forms.items():
@@ -657,10 +657,10 @@ class TestEnumNamesReview(MayaTestCase):
 
         before = values()
         forms = {
-            "t << [5, 'abc', 7]": (lambda: self.t.t << [5, "abc", 7], "ru_t.translate.translateY"),
-            "t = [5, 'abc', 7]": (lambda: setattr(self.t, "t", [5, "abc", 7]), "ru_t.translate.translateY"),
-            "r << (1, 2, 'x')": (lambda: self.t.r << (1, 2, "x"), "ru_t.rotate.rotateZ"),
-            "cpd << [0, 'abc']": (lambda: self.t.cpd << [0, "abc"], "ru_t.cpd.cf"),
+            "t << [5, 'abc', 7]":      (lambda: self.t.t << [5, "abc", 7], "ru_t.translate.translateY"),
+            "t = [5, 'abc', 7]":       (lambda: setattr(self.t, "t", [5, "abc", 7]), "ru_t.translate.translateY"),
+            "r << (1, 2, 'x')":        (lambda: self.t.r << (1, 2, "x"), "ru_t.rotate.rotateZ"),
+            "cpd << [0, 'abc']":       (lambda: self.t.cpd << [0, "abc"], "ru_t.cpd.cf"),
             "List([ro, tx]) << 'zxy'": (lambda: List([self.t.ro, self.t.tx]) << "zxy", "List row 1, ru_t.translateX"),
         }
         for form, (call, where) in forms.items():
@@ -673,8 +673,8 @@ class TestEnumNamesReview(MayaTestCase):
                 self.assertEqual(values(), before)
         # a str for a string leaf, an enum name and a number together still set
         cmds.addAttr("ru_t", longName="scp", attributeType="compound", numberOfChildren=2)
-        cmds.addAttr("ru_t", longName="sn", dataType="string", parent="scp")
-        cmds.addAttr("ru_t", longName="sd", attributeType="double", parent="scp")
+        cmds.addAttr("ru_t", longName="sn",  dataType="string",        parent="scp")
+        cmds.addAttr("ru_t", longName="sd",  attributeType="double",   parent="scp")
         self.t.scp << ["hello", 2.0]
         self.t.cpd << ["p", 3]
         self.assertEqual((cmds.getAttr("ru_t.sn"), cmds.getAttr("ru_t.sd")), ("hello", 2.0))
@@ -751,7 +751,7 @@ class TestEnumNamesReview(MayaTestCase):
         from rig import Layer
         from rig.nodetypes import Lambert
 
-        cube = Node(cmds.polyCube(name="ru_cube", ch=False)[0])
+        cube   = Node(cmds.polyCube(name="ru_cube", ch=False)[0])
         layers = set(cmds.ls(type="displayLayer"))
         with self.assertRaisesRegex(
             TypeError, r"^displayLayer\.displayType: 'refrence' is not one of its enum fields"

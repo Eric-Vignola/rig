@@ -23,9 +23,9 @@ from rig._internal.memoize import memoize
 from rig.nodetypes import _base
 from rig._tests._base import MayaTestCase, own_interpreter
 
-MEMO  = memoize_module.__name__
-BASE  = _base.__name__
-TOP   = MEMO.split(".")[0]
+MEMO = memoize_module.__name__
+BASE = _base.__name__
+TOP  = MEMO.split(".")[0]
 
 
 def _holders(module=memoize_module):
@@ -104,9 +104,9 @@ class TestNewSceneClearsTheCaches(MayaTestCase):
     TEST_START_NEW_SCENE = True
 
     def _build(self):
-        memo = _UserMemo(self)
-        a    = Node(cmds.createNode("transform", name="a"))
-        b    = Node(cmds.createNode("transform", name="b"))
+        memo  = _UserMemo(self)
+        a     = Node(cmds.createNode("transform", name="a"))
+        b     = Node(cmds.createNode("transform", name="b"))
         built = [constant(42.0), a.tx + b.tx, memo.label("hand"), memo.clock()]
         self.assertTrue(all(_holds(value) for value in built))
         memo.kept = [e for e in _entries() if e.value is built[2] or e.value is built[3]]

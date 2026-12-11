@@ -36,8 +36,8 @@ RGB   = ColorSet.Representation.RGB
 ALPHA = ColorSet.Representation.Alpha
 
 # the kinds of mesh the walks run on (see make_mesh)
-MESH_KINDS    = ("free", "tweaked", "history", "skinned")
-HISTORY_FREE  = ("free", "tweaked")
+MESH_KINDS   = ("free", "tweaked", "history", "skinned")
+HISTORY_FREE = ("free", "tweaked")
 
 
 def make_mesh(kind="free", name="c"):
@@ -81,15 +81,15 @@ def uv_data(mesh, uv_set="map1", name=None, scale=1.0):
 
 def per_face_vertex_uvs(mesh, name="map1"):
     """A UVData with one UV per face-vertex of `mesh` (24 on a cube)."""
-    data   = uv_data(mesh, "map1", name)
-    n      = int(np.asarray(data.counts).sum())
+    data         = uv_data(mesh, "map1", name)
+    n            = int(np.asarray(data.counts).sum())
     data.points  = np.column_stack((np.linspace(0.0, 1.0, n), np.linspace(1.0, 0.0, n)))
     data.indices = np.arange(n)
     return data
 
 
 def no_uvs(mesh, name="map1"):
-    data = uv_data(mesh, "map1", name)
+    data         = uv_data(mesh, "map1", name)
     data.points  = np.zeros((0, 2))
     data.indices = np.zeros(0, dtype=int)
     data.counts  = np.zeros(0, dtype=int)
@@ -280,12 +280,12 @@ class TestSetPointsUndo(_UndoCase):
         self.assertTrue(cmds.undoInfo(query=True, undoQueueEmpty=True))
 
     def test_an_mpointarray_and_mesh_data_are_taken(self):
-        cube   = make_mesh()
-        points = OpenMaya.MPointArray(lifted(cube).tolist())
-        data   = cube.serialize(world_space=False, uvs=False)
+        cube        = make_mesh()
+        points      = OpenMaya.MPointArray(lifted(cube).tolist())
+        data        = cube.serialize(world_space=False, uvs=False)
         data.points = np.asarray(data.points) * 3.0
         cmds.flushUndo()
-        states = self.walk(cube, [lambda: cube.set_points(points), lambda: cube.set_points(data)])
+        states    = self.walk(cube, [lambda: cube.set_points(points), lambda: cube.set_points(data)])
         points[0] = OpenMaya.MPoint(9, 9, 9)  # the caller's array, changed afterwards
         self.undo_steps(2)
         self.redo_steps(2)
@@ -350,8 +350,8 @@ class TestSetUVDataUndo(_UndoCase):
         for kind in HISTORY_FREE:
             with self.subTest(kind):
                 cmds.file(new=True, force=True)
-                cube      = make_mesh(kind)
-                fourteen  = uv_data(cube)
+                cube     = make_mesh(kind)
+                fourteen = uv_data(cube)
                 cmds.flushUndo()
                 self.walk(cube, [
                     lambda: cube.set_uv_data(per_face_vertex_uvs(cube), "map1"),  # 14 -> 24
@@ -384,19 +384,19 @@ class TestSetUVDataUndo(_UndoCase):
         cube.add_uv_set("uv2")
         cmds.flushUndo()
         cases = {}
-        bad = uv_data(cube)
-        bad.indices = np.array(bad.indices).copy()
-        bad.indices[0] = 99
+        bad   = uv_data(cube)
+        bad.indices                    = np.array(bad.indices).copy()
+        bad.indices[0]                 = 99
         cases["an index out of range"] = (bad, "map1", RuntimeError)
-        bad = uv_data(cube)
+        bad        = uv_data(cube)
         bad.counts = np.array(bad.counts)[:-1]
         cases["one count per face"] = (bad, "map1", RuntimeError)
         bad = uv_data(cube)
-        bad.indices = np.array(bad.indices)[:-1]
-        cases["counts adding up"] = (bad, "map1", RuntimeError)
-        cases["a missing set"] = (uv_data(cube, "map1", "nope"), "nope", RuntimeError)
+        bad.indices                  = np.array(bad.indices)[:-1]
+        cases["counts adding up"]    = (bad, "map1", RuntimeError)
+        cases["a missing set"]       = (uv_data(cube, "map1", "nope"), "nope", RuntimeError)
         cases["the new name exists"] = (uv_data(cube, "map1", "map1"), "uv2", RuntimeError)
-        bad = uv_data(cube)
+        bad      = uv_data(cube)
         bad.name = None
         cases["a name that is not a str"] = (bad, "map1", TypeError)
         for label, (data, uv_set, error) in cases.items():
@@ -406,10 +406,10 @@ class TestSetUVDataUndo(_UndoCase):
     def test_a_write_that_fails_half_way_puts_the_old_uvs_back(self):
         cube = make_mesh()
         cmds.flushUndo()
-        bad = uv_data(cube, scale=0.5)
-        bad.indices = np.array(bad.indices).copy()
-        bad.indices[0] = 99
-        original = mesh_module._check_uv_data
+        bad                        = uv_data(cube, scale=0.5)
+        bad.indices                = np.array(bad.indices).copy()
+        bad.indices[0]             = 99
+        original                   = mesh_module._check_uv_data
         mesh_module._check_uv_data = lambda *args: None
         try:
             self.assert_refused(cube, lambda: cube.set_uv_data(bad, "map1"), RuntimeError)
@@ -442,9 +442,9 @@ class TestSetUVDataUndoWithHistory(_UndoCase):
         self.undo_steps(1)
         u, v, counts, ids = mesh_state(cube.get_long_name())["uvs"]["map1"]
         u0, v0, counts0, ids0 = before["uvs"]["map1"]
-        self.assertEqual((counts, ids), (counts0, ids0))         # the old assignment
+        self.assertEqual((counts, ids), (counts0, ids0))          # the old assignment
         self.assertEqual((u[: len(u0)], v[: len(v0)]), (u0, v0))  # the old UVs
-        self.assertEqual(len(u), 24)                             # 10 extra, unassigned
+        self.assertEqual(len(u), 24)                              # 10 extra, unassigned
         self.redo_steps(1)
         self.assertEqual(self.state(cube), after)
 
@@ -503,11 +503,11 @@ class TestUVSetUndo(_UndoCase):
         cube = make_mesh()
         cube.add_uv_set("uv2")
         cmds.flushUndo()
-        self.assert_refused(cube, lambda: cube.add_uv_set("map1"), RuntimeError, r"^UV set map1 already exists\.$")
-        self.assert_refused(cube, lambda: cube.rename_uv_set("x", "nope"), RuntimeError, "does not exist")
+        self.assert_refused(cube, lambda: cube.add_uv_set("map1"),           RuntimeError, r"^UV set map1 already exists\.$")
+        self.assert_refused(cube, lambda: cube.rename_uv_set("x", "nope"),   RuntimeError, "does not exist")
         self.assert_refused(cube, lambda: cube.rename_uv_set("uv2", "map1"), RuntimeError, "already exists")
-        self.assert_refused(cube, lambda: cube.delete_uv_set("nope"), RuntimeError, "does not exist")
-        self.assert_refused(cube, lambda: cube.delete_uv_set("map1"), RuntimeError, "default uv set")
+        self.assert_refused(cube, lambda: cube.delete_uv_set("nope"),        RuntimeError, "does not exist")
+        self.assert_refused(cube, lambda: cube.delete_uv_set("map1"),        RuntimeError, "default uv set")
         cube.rename_uv_set("uv2", "uv2")  # the same name: nothing to do, nothing queued
         self.assertTrue(cmds.undoInfo(query=True, undoQueueEmpty=True))
 
@@ -726,7 +726,7 @@ class TestColorSetUndo(_UndoCase):
         for kind in ("free", "history", "skinned"):
             with self.subTest(kind):
                 mesh = self.build(kind)
-                cs = mesh.add_color_set("cs1", RGBA)
+                cs   = mesh.add_color_set("cs1", RGBA)
                 cs.set_data(colours(mesh, [1.0, 0.0, 0.0, 1.0]))
                 ColorSet(mesh, "part").delete()
                 self.undo_steps(1)  # one on the redo queue
@@ -985,7 +985,7 @@ class TestMeshEditsTogether(_UndoCase):
                 cmds.flushUndo()
 
     def test_inside_a_user_undo_chunk(self):
-        mesh   = make_mesh()
+        mesh = make_mesh()
         cmds.flushUndo()
         before = self.state(mesh)
         with rig.undo_chunk("rig.test.mesh"):
@@ -1003,7 +1003,7 @@ class TestMeshEditsTogether(_UndoCase):
             self.assertEqual(self.state(mesh), after, f"cycle {cycle} redo")
 
     def test_an_error_inside_a_chunk(self):
-        mesh   = make_mesh()
+        mesh = make_mesh()
         cmds.flushUndo()
         before = self.state(mesh)
         with self.assertRaises(ValueError):

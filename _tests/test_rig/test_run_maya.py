@@ -49,7 +49,7 @@ class TestShared(_Folder):
             ROOT = rig.Node(cmds.createNode("transform", name="root"))
         """)
         modules = {n: m for n, m in sys.modules.items() if n.partition(".")[0] == "rig"}
-        result = rig.run(path)
+        result  = rig.run(path)
         self.assertIsInstance(result["ROOT"], rig.Node)
         self.assertEqual((result.shared.get("rig"), result.owned, result.modules), ("rig", set(), {}))
         self.assertTrue(all(sys.modules[n] is m for n, m in modules.items()))
@@ -80,7 +80,7 @@ class TestUndo(UndoWalk, _Folder):
             text = fh.read()
         line = "    rail.stretch         << 0\n"
         self.assertEqual(text.count(line), 1)
-        path = _write(self.folder, "rail_spine_typo.py", text.replace(line, "    rail.stretch << stretch_rati0\n"))
+        path   = _write(self.folder, "rail_spine_typo.py", text.replace(line, "    rail.stretch << stretch_rati0\n"))
         before = self.scene_state()
         with self.assertRaisesRegex(NameError, "stretch_rati0") as caught:
             rig.run(path)

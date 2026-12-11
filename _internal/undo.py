@@ -52,7 +52,7 @@ class _Chunk(_Declared):
     reentrant calls each open and close their own chunk.
     """
 
-    __slots__ = ("name",)
+    __slots__   = ("name",)
     _SHOWN_NAME = "undo_chunk"
 
     def __init__(self, name: str | None) -> None:

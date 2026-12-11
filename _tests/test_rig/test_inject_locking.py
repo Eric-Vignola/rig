@@ -409,8 +409,8 @@ class TestInjectCompoundFactsReused(MayaTestCase):
             n.t << drv.t
         with self.assertRaises(InjectionError):
             n.t << 5
-        self.assertEqual(_incoming("c1.translate"), [])
-        self.assertEqual(_incoming("c1.translateX"), ["drv.translateX"])
+        self.assertEqual(_incoming("c1.translate"),     [])
+        self.assertEqual(_incoming("c1.translateX"),    ["drv.translateX"])
         self.assertEqual(cmds.getAttr("c1.translateZ"), 0.0)
 
     def test_auto_index_compound_multi_recomputes_facts(self):
@@ -446,7 +446,7 @@ class TestDisconnectLockWalkSkipped(MayaTestCase):
     TEST_START_NEW_SCENE = True
 
     def _lock_queries(self):
-        real = cmds.getAttr
+        real  = cmds.getAttr
         calls = []
 
         def _spy(*args, **kwargs):
@@ -516,7 +516,7 @@ class TestDisconnectLockWalkSkipped(MayaTestCase):
         cmds.setAttr("pma.input1D", lock=True)
         cmds.setAttr("t.cm", lock=True)
         pma.input1D[1] << None
-        t.cm[0].cmx << None
+        t.cm[0].cmx    << None
         self.assertEqual(_incoming("pma.input1D[1]"), [])
         self.assertEqual(_incoming("t.cm[0].cmx"), [])
         self.assertTrue(cmds.getAttr("pma.input1D", lock=True))

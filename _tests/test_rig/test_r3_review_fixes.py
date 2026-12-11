@@ -183,7 +183,7 @@ class TestPlugKeysOfFreedNodes(MayaTestCase):
             cmds.file(new=True, force=True)
             cmds.file(path, reference=True, namespace="ref")
             table = {Node(f"ref:{name}").tx: name for name in names}
-            ref = cmds.referenceQuery(path, referenceNode=True)
+            ref   = cmds.referenceQuery(path, referenceNode=True)
             cmds.file(unloadReference=ref)
             cmds.file(loadReference=ref)
             for name in names:
@@ -228,7 +228,7 @@ class TestTypedAttributeAndPlugKeys(MayaTestCase):
         cmds.createNode("transform", name="a")
         cmds.createNode("transform", name="b")
         cmds.connectAttr("a.tx", "b.tx")
-        before = sorted(cmds.ls())
+        before   = sorted(cmds.ls())
         typed_tx = Node("a").find_attr("tx")
         typed_wm = Node("a").find_attr("worldMatrix")[0]
         self.assertEqual({typed_tx: 1}.get(Node("a").tx), 1)
@@ -299,7 +299,7 @@ class TestFindAttrCacheOfInstancedElements(MayaTestCase):
         _instanced_locator()
         for path in ("|T1|S", "|T2|S"):
             with self.subTest(path=path):
-                node = Node(path)
+                node    = Node(path)
                 element = node.find_attr("worldMatrix[1]")
                 self.assertTrue(element.get_mplug().isElement)
                 self.assertEqual(element.get_mplug().logicalIndex(), 1)
@@ -336,14 +336,14 @@ class TestComponentPlugOwner(MayaTestCase):
 
     def test_handle_rows_elements_and_children_share_the_node(self):
         node = Node(_surface())
-        self.assertIs(node.cv.get_node(), node)
+        self.assertIs(node.cv.get_node(),       node)
         self.assertIs(node.cv[1, 2].get_node(), node)
         self.assertIs(node.cv[1][2].get_node(), node)
         self.assertTrue(all(p.get_node() is node for p in node.cv[1]))
         self.assertIs(node.cv[1, 2].xValue.get_node(), node)
         self.assertIs(node.cv[1, 2].child(0).get_node(), node)
         lattice = cmds.lattice(cmds.polyCube(name="box", ch=False)[0], name="ffd")[1]
-        pts = Node(cmds.listRelatives(lattice, shapes=True)[0])
+        pts     = Node(cmds.listRelatives(lattice, shapes=True)[0])
         self.assertIs(pts.pt.get_node(), pts)
         self.assertIs(pts.pt[1, 0, 1].get_node(), pts)
 
@@ -375,7 +375,7 @@ class TestTypedChildrenShareTheOwner(MayaTestCase):
         cmds.addAttr("|T1|S", longName="arr", attributeType="double", multi=True)
         cmds.setAttr("|T1|S.arr[3]", 1.0)
         node = Node("|T2|S")
-        lp = node.find_attr("localPosition")
+        lp   = node.find_attr("localPosition")
         for label, attr, name in (
             ("child(0)", lp.child(0), "T2|S.localPositionX"),
             ("child by name", lp.localPositionY, "T2|S.localPositionY"),
@@ -462,22 +462,22 @@ class TestHeldAcrossAFreeRaise(MayaTestCase):
         surface = Node(f"{prefix}npShape")
         typed   = Node(f"{prefix}pma").find_attr("input3D")
         return {
-            "cv handle":         surface.cv,
-            "cv row":            surface.cv[1][0],
-            "cv element":        surface.cv[2][1],
-            "cv element child":  surface.cv[1, 2].xValue,
-            "typed element":     typed[1],
-            "typed child":       typed[1].input3Dx,
-            "typed get_parent":  Node(f"{prefix}held").find_attr("tx").get_parent(),
-            "typed attr":        Node(f"{prefix}held").find_attr("ty"),
+            "cv handle":        surface.cv,
+            "cv row":           surface.cv[1][0],
+            "cv element":       surface.cv[2][1],
+            "cv element child": surface.cv[1, 2].xValue,
+            "typed element":    typed[1],
+            "typed child":      typed[1].input3Dx,
+            "typed get_parent": Node(f"{prefix}held").find_attr("tx").get_parent(),
+            "typed attr":       Node(f"{prefix}held").find_attr("ty"),
         }
 
     def _assert_freed(self, held):
         from rig import lift, List
 
         # (re-pinned, user decision 6C 2026-10-17: str() is the marked name; rig's private name reader raises)
-        common = {"str": _name_of, "get": lambda p: p.get(), "Plug": Plug}
-        plug_ops = {"plus 1": lambda p: p + 1, "xValue << 5": lambda p: p.xValue << 5}
+        common    = {"str": _name_of, "get": lambda p: p.get(), "Plug": Plug}
+        plug_ops  = {"plus 1": lambda p: p + 1, "xValue << 5": lambda p: p.xValue << 5}
         typed_ops = {"lift": lift, "List": lambda p: List([p])}
         for name, attr in held.items():
             ops = dict(common)
@@ -629,7 +629,7 @@ class TestMemoOfARebuiltAttribute(MayaTestCase):
 
         return {
             "@memoize abs": lambda plug: functions.abs(plug),
-            "NodeOp +": lambda plug: plug + 1,
+            "NodeOp +":     lambda plug: plug + 1,
             "random.value": lambda plug: rrandom.value(plug, seed=3),
         }
 
@@ -645,7 +645,7 @@ class TestMemoOfARebuiltAttribute(MayaTestCase):
 
     def test_deleted_and_added_again(self):
         for undo in (True, False):
-            name = "foo" if undo else "fooOff"
+            name   = "foo" if undo else "fooOff"
             firsts = self._readd(name, undo)
             for label, call in self._calls().items():
                 with self.subTest(call=label, undo=undo):
@@ -700,7 +700,7 @@ class TestTextOperandsBeyondStr(MayaTestCase):
         import numpy as np
         from rig import functions, vector
 
-        t = Node(cmds.createNode("transform", name="t"))
+        t      = Node(cmds.createNode("transform", name="t"))
         before = sorted(cmds.ls())
         for label, call in (
             ("== bytes", lambda: t.tx == b"cube.ty"),
@@ -720,7 +720,7 @@ class TestTextOperandsBeyondStr(MayaTestCase):
     def test_sequence_method_must_be_callable(self):
         from rig import interpolate
 
-        t = Node(cmds.createNode("transform", name="t"))
+        t      = Node(cmds.createNode("transform", name="t"))
         before = sorted(cmds.ls())
         for method in ("lerp", None):
             with self.subTest(method=method):

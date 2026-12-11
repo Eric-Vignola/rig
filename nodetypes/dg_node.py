@@ -146,7 +146,7 @@ def _multi_child_walk(plug: OpenMaya.MPlug) -> tuple:
             return False, element
 
 
-_NORMAL_ATTR = OpenMaya.MFnDependencyNode.kNormalAttr
+_NORMAL_ATTR    = OpenMaya.MFnDependencyNode.kNormalAttr
 _EXTENSION_ATTR = OpenMaya.MFnDependencyNode.kExtensionAttr
 
 # The rig DSL layer: ``rig._internal.plug`` sets these when it loads, since it
@@ -296,9 +296,9 @@ def _positional_name(
     a str that looks like a file (``"body.obj"``) is told to use it instead."""
     if len(inputs) != 1 or type(inputs[0]) is not str:
         return None
-    name   = inputs[0]
-    call   = cls.__name__
-    takes  = (
+    name = inputs[0]
+    call = cls.__name__
+    takes = (
         f"a positional argument is the {built_from} a {noun} is built from"
         if built_from else "it takes no positional argument"
     )
@@ -309,7 +309,7 @@ def _positional_name(
             return TypeError(
                 f"{call}.create({name!r}): a file is read by {call}.load({name!r}); {takes}"
             )
-    forms  = f"{call}.create({needs}name={name!r}{extra}) makes one"
+    forms = f"{call}.create({needs}name={name!r}{extra}) makes one"
     if not getattr(cls, "_DEFINE_REFUSED", None):
         forms += f", {call}.define({name!r}{extra}) finds or makes it"
     return TypeError(f"{call}.create({name!r}): the name is a keyword: {forms}; {takes}")
@@ -477,8 +477,8 @@ def _define(
     aware:  bool,
     joins:  bool | None,
     typed:  bool,
-    hint:   Any = None,
-    plain:  Any = False,
+    hint:   Any         = None,
+    plain:  Any         = False,
 ) -> Any:
     """The body of every ``define`` (``Cls.define``, ``Node.define``): find the
     node at the key, or make it there, never a second node under a name the
@@ -511,10 +511,10 @@ def _define(
         space = f":{space}" if space else ":"
     else:
         space, leaf = _current_namespace(), name
-    made_name = f"{space}:{leaf}" if space != ":" else f":{leaf}"
-    prefix    = hook.prefix(aware, typed)
-    key_leaf  = f"{prefix}_{leaf}" if prefix else leaf
-    absolute  = f"{space}:{key_leaf}" if space != ":" else f":{key_leaf}"
+    made_name   = f"{space}:{leaf}" if space != ":" else f":{leaf}"
+    prefix      = hook.prefix(aware, typed)
+    key_leaf    = f"{prefix}_{leaf}" if prefix else leaf
+    absolute    = f"{space}:{key_leaf}" if space != ":" else f":{key_leaf}"
     parent_node = None
     if parent is not None:
         from rig.nodetypes.dag_node import DAGNode
@@ -608,7 +608,7 @@ def _define(
             else:
                 # the define of that key only when it would find the node (a
                 # node of another type there would raise)
-                up      = other_node.get_parent() if dag and who == refer else None
+                up = other_node.get_parent() if dag and who == refer else None
                 message = (
                     f"{call}: {name!r} exists at {other}; {who}({name!r}) refers to it"
                     + (f", and {spell(f'{name!r}, parent={_name_of(up)!r}')} keys it there" if up is not None else "")
@@ -628,7 +628,7 @@ def _define(
         # made is deleted (never cmds.undo(): with the queue off it raises and
         # keeps the node, with it on it names the user's previous step)
         if not _is_at(node, spelling):
-            made  = type(node).get_long_name(node)
+            made = type(node).get_long_name(node)
             # not the hyperLayout a scope's container makes with its first
             # member: deleting it deletes the container
             alive = [n for n in created if cmds.objExists(n) and cmds.nodeType(n) != "hyperLayout"]
@@ -933,8 +933,8 @@ def _deleted_name(node: Any) -> str:
     freed one cannot
     be read, so it is the name `_name` last read (every node object reads it
     when it is built or cast by a name), else its class name."""
-    d    = node.__dict__
-    name = None
+    d      = node.__dict__
+    name   = None
     handle = d.get("_objhandle")
     if handle is not None and handle.isAlive():
         try:
@@ -1226,7 +1226,7 @@ class DGNode(Node):
         attr_d = attr.__dict__
         owner  = attr_d["_node"]
         # with the handle of its attribute, for a dynamic attr
-        attrh  = attr_d.get("_attrh")
+        attrh = attr_d.get("_attrh")
         if attr_name in _MULTIDIM:
             # NURBS-surface ``cv`` / lattice ``pt``: ``node.cv[u, v]`` resolves
             # like the ``Plug("shape.cv[u][v]")`` string path (it took the
@@ -1693,8 +1693,8 @@ class DGNode(Node):
     def create(
         cls,
         *inputs:   Any,
-        name:      str | None = None,
-        parent:    Any        = None,
+        name:      str  | None = None,
+        parent:    Any         = None,
         container: bool | None = None,
         **kwargs:  Any,
     ) -> "DGNode":
@@ -1765,7 +1765,7 @@ class DGNode(Node):
                 cls,
             )
         flags = cls._CREATE_FLAGS
-        make = getattr(cls._create, "__func__", None)
+        make  = getattr(cls._create, "__func__", None)
         if inputs and (make in _PLAIN_CREATES or make in _NO_INPUT_CREATES):
             # a class built from data as well (``Transform.create(transform_data)``,
             # user decision 2026-10-16) takes its data there, with its own checks
@@ -2013,7 +2013,7 @@ class DGNode(Node):
                 raise AttributeError(f"{_name_of(attr)} doesn't belong to {_name_of(self)}.")
             if type(attr) is not Attribute:
                 attr_d = attr.__dict__
-                typed  = _new_attr(
+                typed = _new_attr(
                     Attribute, attr_d["_mplug"], attr_d["_handle"], attr_d.get("_attrh")
                 )
                 typed.__dict__["_node"] = attr_d["_node"]
@@ -2429,7 +2429,7 @@ def _keeps_query(node_cls: type) -> bool:
 # (`_dg_named_owner`) through these, bound once DGNode exists, before any patch
 # of them can
 _base_module._KEEPS_QUERY = _keeps_query
-_base_module._DG_NAMING   = (
+_base_module._DG_NAMING = (
     DGNode.__dict__["_name"],
     DGNode.__dict__["__str__"],
     _CHECK_VALID,

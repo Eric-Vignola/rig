@@ -66,7 +66,7 @@ class TestRedeclare(MayaTestCase):
 
     def test_user_decision_example(self):
         node, drv = self.node, self.drv
-        node << Float("test", dv=5)
+        node      << Float("test", dv=5)
         node.test << drv.tx
         plug = node << Float("test")
         self.assertIs(plug.get_node(), node)
@@ -76,8 +76,8 @@ class TestRedeclare(MayaTestCase):
         self.assertEqual(_q("rd.test", "defaultValue"), 5)
         node << Float("test", max=10)
         self.assertEqual(_q("rd.test", "maxValue"), 10)
-        self.assertEqual(cmds.getAttr("rd.test"), 7)
-        self.assertEqual(_inputs("rd.test"), ["drv.translateX"])
+        self.assertEqual(cmds.getAttr("rd.test"),   7)
+        self.assertEqual(_inputs("rd.test"),        ["drv.translateX"])
 
     # -- no settings: nothing changes -- #
 
@@ -85,15 +85,15 @@ class TestRedeclare(MayaTestCase):
         self.node << Float("w", min=-1, max=4, nn="Weight", k=False, hidden=True, dv=2)
         cmds.setAttr("rd.w", 3)
         before = _state("rd.w")
-        plug = self.node << Float("w")
+        plug   = self.node << Float("w")
         self.assertEqual(_state("rd.w"), before)
         self.assertFalse(cmds.getAttr(str(plug), keyable=True))
 
     def test_keyable_default_is_not_a_setting(self):
         # rig's keyable=True is not re-applied: a hidden or non-keyable attr stays so
-        self.node << Float("quiet", k=False)
+        self.node << Float("quiet",  k=False)
         self.node << Float("secret", hidden=True)
-        self.node << Float("quiet", min=0)
+        self.node << Float("quiet",  min=0)
         self.node << Float("secret", max=3)
         self.assertFalse(cmds.getAttr("rd.quiet", keyable=True))
         self.assertTrue(_q("rd.secret", "hidden"))
@@ -126,8 +126,8 @@ class TestRedeclare(MayaTestCase):
                 node = Node.create("transform", name="rd")
                 drv  = Node.create("transform", name="drv")
                 cmds.setAttr("drv.tx", 7)
-                node << Float("w", min=0, max=10) << 2.5
-                node << Float("d", min=0, max=10)
+                node   << Float("w", min=0, max=10) << 2.5
+                node   << Float("d", min=0, max=10)
                 node.d << drv.tx
                 for name, value in (("w", 2.5), ("d", 7)):
                     plug = node << Float(name, **kwargs)
@@ -186,8 +186,8 @@ class TestRedeclare(MayaTestCase):
         cmds.file(rename=path)
         cmds.file(save=True, type="mayaAscii", force=True)
         cmds.file(path, open=True, force=True)
-        self.assertEqual(cmds.getAttr("rd.w"), 5)
-        self.assertEqual(cmds.getAttr("rd.rr"), 5)
+        self.assertEqual(cmds.getAttr("rd.w"),       5)
+        self.assertEqual(cmds.getAttr("rd.rr"),      5)
         self.assertEqual(_q("rd.w", "defaultValue"), 3)
 
     def test_a_range_that_cannot_hold_is_refused_before_any_edit(self):
@@ -215,7 +215,7 @@ class TestRedeclare(MayaTestCase):
         self.assertEqual(cmds.getAttr("rd.w"), 2)
 
     def test_a_setting_addattr_cannot_edit_must_match(self):
-        self.node << Float("w", sn="ww") << 3
+        self.node   << Float("w", sn="ww") << 3
         self.node.w << self.drv.tx
         before = _state("rd.w")
         # the same: nothing to do
@@ -277,7 +277,7 @@ class TestRedeclare(MayaTestCase):
         self.node << Vector("vec", defaultValue=[1, 2, 3], min=0, max=10)
         cmds.setAttr("rd.vecX", 4)
         self.node.vecY << self.drv.tx
-        self.node << Vector("vec", defaultValue=[7, 8, 9], max=20, niceName="Vee", k=False)
+        self.node      << Vector("vec", defaultValue=[7, 8, 9], max=20, niceName="Vee", k=False)
         self.assertEqual([_q(f"rd.vec{c}", "defaultValue") for c in "XYZ"], [7, 8, 9])
         self.assertEqual([_q(f"rd.vec{c}", "maxValue") for c in "XYZ"], [20, 20, 20])
         self.assertEqual([_q(f"rd.vec{c}", "minValue") for c in "XYZ"], [0, 0, 0])
@@ -293,7 +293,7 @@ class TestRedeclare(MayaTestCase):
         self.assertEqual([_q(f"rd.vec{c}", "defaultValue") for c in "XYZ"], [7, 8, 9])
 
     def test_multi_keeps_its_elements(self):
-        self.node << Float("arr", multi=True, size=3, dv=2.0)
+        self.node        << Float("arr", multi=True, size=3, dv=2.0)
         self.node.arr[1] << 6
         self.node.arr[4] << self.drv.tx
         plug = self.node << Float("arr", multi=True, size=8, max=5, nn="Array")
@@ -311,9 +311,9 @@ class TestRedeclare(MayaTestCase):
     def test_multi_compound_children_are_edited(self):
         # its children are named through element 0 (never made): ranges edit,
         # the default is fixed, as a multi's
-        self.node << Vector("vm", multi=True)
+        self.node       << Vector("vm", multi=True)
         self.node.vm[2] << [1, 2, 3]
-        self.node << Vector("vm", multi=True, min=-1, nn="Vees")
+        self.node       << Vector("vm", multi=True, min=-1, nn="Vees")
         self.assertEqual(cmds.attributeQuery("vmX", node="rd", minimum=True), [-1])
         self.assertEqual(_q("rd.vm", "niceName"), "Vees")
         self.node << Vector("vm", multi=True, defaultValue=[0, 0, 0])
@@ -345,9 +345,9 @@ class TestRedeclare(MayaTestCase):
         self.assertFalse(cmds.attributeQuery("tx", node="rd", minExists=True))
 
     def test_another_kind_is_refused_before_any_edit(self):
-        self.node << Float("w", max=3) << 2
+        self.node   << Float("w", max=3) << 2
         self.node.w << self.drv.tx
-        self.node << Euler("rot")
+        self.node   << Euler("rot")
         before = _state("rd.w")
         for spec, text in (
             (Enum("w", en="a:b"),               "exists as a double, not an enum"),
@@ -363,7 +363,7 @@ class TestRedeclare(MayaTestCase):
         self.assertEqual(_state("rd.w"), before)
 
     def test_overwrite_true_replaces_and_false_is_the_default(self):
-        self.node << Float("w", min=0, max=10) << 4
+        self.node   << Float("w", min=0, max=10) << 4
         self.node.w << self.drv.tx
         # overwrite=False written out: the settings apply, the value and wire stay
         self.node << Float("w", max=20, overwrite=False)
@@ -384,7 +384,7 @@ class TestRedeclare(MayaTestCase):
     def test_a_plug_or_a_list_on_the_left_follows_the_rule(self):
         other = Node.create("transform", name="rd2")
         for node in (self.node, other):
-            node << Float("w", max=3)
+            node   << Float("w", max=3)
             node.w << self.drv.tx
         self.node.tx << Float("w", max=10)
         self.assertEqual(_q("rd.w", "maxValue"), 10)
@@ -394,7 +394,7 @@ class TestRedeclare(MayaTestCase):
             self.assertEqual(_inputs(f"{name}.w"), ["drv.translateX"])
 
     def test_output_spec_rerun_and_a_writable_attr(self):
-        out = self.node >> Float("out")
+        out   = self.node >> Float("out")
         again = self.node >> Float("out", nn="Result")
         self.assertEqual(str(again), str(out))
         self.assertFalse(_q("rd.out", "writable"))
@@ -405,7 +405,7 @@ class TestRedeclare(MayaTestCase):
 
     def test_plug_clone_onto_a_taken_name_still_never_overwrites(self):
         self.node << Float("w") << 3
-        self.drv << Float("w")
+        self.drv  << Float("w")
         with self.assertRaisesRegex(TypeError, "never overwrites"):
             self.drv.tx >> "rd.w"
         with self.assertRaisesRegex(TypeError, "never overwrites"):
@@ -440,7 +440,7 @@ class TestRedeclare(MayaTestCase):
     # -- edges: undo, locked, namespaces, a referenced node -- #
 
     def test_undo_restores_the_settings_and_keeps_value_and_wire(self):
-        self.node << Float("w", min=0, max=10, nn="Before")
+        self.node   << Float("w", min=0, max=10, nn="Before")
         self.node.w << self.drv.tx
         cmds.undoInfo(state=True, infinity=True)
         cmds.undoInfo(openChunk=True)
@@ -474,7 +474,7 @@ class TestRedeclare(MayaTestCase):
         cmds.file(save=True, type="mayaAscii", force=True)
         cmds.file(new=True, force=True)
         cmds.file(path, reference=True, namespace="ref")
-        ref = Node("ref:rd")
+        ref  = Node("ref:rd")
         plug = ref << Float("w", max=9)
         self.assertEqual(str(plug), "ref:rd.w")
         self.assertEqual((_q("ref:rd.w", "maxValue"), cmds.getAttr("ref:rd.w")), (9, 2))

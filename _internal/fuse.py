@@ -110,8 +110,8 @@ OP = dict(LOAD_S=1, LOAD_V=2, LOAD_A=3, CONST_S=4, CONST_V=5, SPLAT=6, COMP=7, M
 # the kinds of fused values: s a scalar, a a scalar written as an angle (angleOut), v a
 # vector, e an euler (a vector of degrees, written as a rotation: eulerOut), q a
 # quaternion, m a matrix. Their register file, output attribute, input slot and load
-FILE = {"s": 0, "a": 0, "v": 0, "e": 0, "q": 1, "m": 2}
-OUT_ATTR = {"s": "scalarOut", "v": "vectorOut", "q": "quatOut", "m": "matrixOut", "e": "eulerOut", "a": "angleOut"}
+FILE      = {"s": 0, "a": 0, "v": 0, "e": 0, "q": 1, "m": 2}
+OUT_ATTR  = {"s": "scalarOut", "v": "vectorOut", "q": "quatOut", "m": "matrixOut", "e": "eulerOut", "a": "angleOut"}
 OUT_KINDS = ("s", "v", "q", "m", "e", "a")          # the program's order
 # each output's raw twin: the same value as the program computed it, a nan or an inf too,
 # where the output itself is never one (rig.cpp's guard 3). A fused node reads another's
@@ -119,13 +119,13 @@ OUT_KINDS = ("s", "v", "q", "m", "e", "a")          # the program's order
 # by the output
 RAW_ATTR = {"scalarOut": "scalarRaw", "vectorOut": "vectorRaw", "quatOut": "quatRaw", "matrixOut": "matrixRaw",
             "eulerOut": "eulerRaw", "angleOut": "angleRaw"}
-_LOAD = {"s": "LOAD_S", "v": "LOAD_V", "a": "LOAD_A", "e": "LOAD_E", "q": "LOAD_Q", "m": "LOAD_M"}
+_LOAD     = {"s": "LOAD_S", "v": "LOAD_V", "a": "LOAD_A", "e": "LOAD_E", "q": "LOAD_Q", "m": "LOAD_M"}
 MATH_TYPE = {"s": "scalar", "a": "scalar", "v": "vector", "e": "euler", "q": "quaternion", "m": "matrix"}
 SCALARS, VECTORS = frozenset("sa"), frozenset("ve")
 # the ops of Q_BIN, Q_UN, M_BIN (the c / b operand)
-Q_BIN_OPS = ("add", "sub", "mul")
-Q_UN_OPS = ("neg", "conjugate", "inverse", "normal")
-M_BIN_OPS = ("mul", "add")
+Q_BIN_OPS  = ("add", "sub", "mul")
+Q_UN_OPS   = ("neg", "conjugate", "inverse", "normal")
+M_BIN_OPS  = ("mul", "add")
 IDENTITY_M = (1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0)
 IDENTITY_Q = (0.0, 0.0, 0.0, 1.0)
 BIN = ["add", "sub", "mul", "div", "pow", "mod", "floordiv", "min", "max", "lt", "le", "gt", "ge", "eq", "ne",
@@ -146,16 +146,16 @@ MAX_INSTRUCTIONS = 10000
 # slower than Maya's own node in EM serial and no faster anywhere, with the node's
 # unitConversions too, and the native node reads as rig's network does. A node of more
 # than _ONE_OP_INSTRUCTIONS computing instructions is not tried (one decomposition is five)
-ONE_OP_RULE = True
-ONE_OP_NODES = 1
+ONE_OP_RULE          = True
+ONE_OP_NODES         = 1
 _ONE_OP_INSTRUCTIONS = 8
-PLUGIN      = "rig"              # rig.mll: every node type rig builds
+PLUGIN               = "rig"              # rig.mll: every node type rig builds
 # rig's own builds of its plug-in, one folder per Maya version: <rig>/plugins/<version>/
 # (rig.mll on Windows, rig.bundle on macOS, rig.so on Linux), and what writes them here
-_PLUGIN_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "plugins")
-_PLUGIN_EXT = {"win32": ".mll", "darwin": ".bundle"}.get(sys.platform, ".so")
+_PLUGIN_DIR   = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "plugins")
+_PLUGIN_EXT   = {"win32": ".mll", "darwin": ".bundle"}.get(sys.platform, ".so")
 _BUILD_SCRIPT = {"win32": "plugins/build.bat", "darwin": "plugins/build.sh"}.get(sys.platform)
-NODE_TYPE   = "rigExpression"
+NODE_TYPE     = "rigExpression"
 # rig.mll's lowest version this program format runs on (version 2: matrices and quaternions;
 # 1.2: Q_ARC, angleBetween's turn, TIME, rig.functions.frame(), and RAND, rig.random), and
 # whose results are the ones documented (1.3: asin / acos clamp, normalize of a zero vector
@@ -163,7 +163,7 @@ NODE_TYPE   = "rigExpression"
 MIN_VERSION = (1, 3)
 
 
-_ITERATOR = collections.abc.Iterator
+_ITERATOR   = collections.abc.Iterator
 
 # ------------------------------------------------------------------- the state
 class _State:
@@ -178,38 +178,38 @@ class _State:
                  "leaves", "dirty", "last", "inlined", "warned_target", "tracing", "outputs", "frames", "ended")
 
     def __init__(self) -> None:
-        self.on      = False
-        self.alive   = 0
+        self.on    = False
+        self.alive = 0
         # rig functions whose bodies run on fused values just now (`_trace`): while it is
         # not 0, rig makes no container, publishes nothing, and building a node drops it
         self.tracing = 0
         self.depth   = 0
         self.names   = []
         # the open blocks, innermost last: each the list of its nodes' records (`_place`)
-        self.blocks  = []
+        self.blocks = []
         # whether each open scope fuses, innermost last: a block (True as it opens), a
         # rig.run / rig.exec (as what runs it); set_options(fuse=...) sets the innermost
-        self.frames  = []
+        self.frames = []
         # {expression key: (owner, attr, index, the value (weakly), its top container)}: the
         # outputs of the nodes of the blocks that ended (`_keep_ended`: an `_Ended`), and the
         # values the one-op rule made rig's network (`_one_op_rule`: a `_Rebuilt`). Read
         # after `owners` (`_ended`); emptied with the scene (`forget_scene`)
-        self.ended   = {}
-        self.option  = False
-        self.plugin  = None
-        self.warned  = False
+        self.ended         = {}
+        self.option        = False
+        self.plugin        = None
+        self.warned        = False
         self.warned_target = False
-        self.owners  = {}
+        self.owners        = {}
         # {hash(plug): the fused value it outputs}: a node's output read again in the
         # blocks is its expression (`_leaf`), so it can join the node that computes it
         self.outputs = {}
         self.serial  = 0
         # {hash(plug): its leaf, or False when it does not fuse}, for the open blocks
-        self.leaves  = {}
+        self.leaves = {}
         # {serial: record} whose Notes are written when the outermost block ends
-        self.dirty   = {}
+        self.dirty = {}
         # the record made or extended last (`_place`)
-        self.last    = None
+        self.last = None
         # {expression key: the record that first computed it inside its program}
         self.inlined = {}
 
@@ -221,7 +221,7 @@ def _refresh() -> None:
     # fusing: as the innermost open scope says (a block, a run), else as the option. A
     # block's state is kept while it is open, also when its code turned fusing off
     wanted = FUSE.frames[-1] if FUSE.frames else FUSE.option
-    kept = FUSE.depth > 0 or FUSE.option
+    kept   = FUSE.depth > 0 or FUSE.option
     if wanted and (FUSE.plugin is not False or cmds.pluginInfo(PLUGIN, query=True, loaded=True)):
         # asked of Maya each time fusing starts, not remembered: the plug-in can be unloaded
         # by hand between two blocks (it is loaded again), or loaded by hand after a lookup
@@ -363,10 +363,10 @@ class Fused:
     of a fused value raises TypeError, as a plug's does (the ``==`` / ``!=`` of two plugs
     keeps rig's rule: whether they are the same plug)."""
 
-    __slots__ = ("kind", "op", "args", "extra", "key", "truth", "live", "__weakref__")
-    __hash__ = object.__hash__
-    __array_ufunc__ = None     # numpy defers to this class's reflected operators
-    __iter__ = None            # not iterable (a vector's channels are .x / .y / .z)
+    __slots__       = ("kind", "op", "args", "extra", "key", "truth", "live", "__weakref__")
+    __hash__        = object.__hash__
+    __array_ufunc__ = None  # numpy defers to this class's reflected operators
+    __iter__        = None  # not iterable (a vector's channels are .x / .y / .z)
 
     def __init__(self, kind: str, op: str, args: tuple = (), extra: object = None, key: object = None,
                  ident: "int | None" = None) -> None:
@@ -382,9 +382,9 @@ class Fused:
             ident = _KEYS.get(shape)
             if ident is None:
                 ident = _KEYS[shape] = next(_IDS)
-        self.key   = ident
+        self.key = ident
         # it reads a plug (a value made of numbers only is never shared, see `_shared`)
-        self.live  = op.startswith("in_") or any(a.live for a in args)
+        self.live = op.startswith("in_") or any(a.live for a in args)
 
     def __del__(self) -> None:
         try:
@@ -565,10 +565,10 @@ def _leaf(plug) -> "Fused | None":
         if computed is not None and _owner(computed) is not None:
             return computed
     # a dynamic attribute deleted and added again is another attribute: another leaf
-    mplug = plug.__dict__.get("_mplug")
+    mplug   = plug.__dict__.get("_mplug")
     dynamic = mplug is not None and mplug.isDynamic
-    h = (hash(plug), om.MObjectHandle(mplug.attribute()).hashCode() if dynamic else 0)
-    known = FUSE.leaves.get(h)
+    h       = (hash(plug), om.MObjectHandle(mplug.attribute()).hashCode() if dynamic else 0)
+    known   = FUSE.leaves.get(h)
     if known is not None:
         if known is False:
             return None
@@ -583,7 +583,7 @@ def _leaf(plug) -> "Fused | None":
     leaf = False
     if kind == "scalar":
         angle = type(plug)._raw_get_data_type(plug) == "doubleAngle"
-        leaf = Fused("s", "in_a" if angle else "in_s", extra=plug, key=(*h, str(plug)))
+        leaf  = Fused("s", "in_a" if angle else "in_s", extra=plug, key=(*h, str(plug)))
     elif kind in _LEAF_KINDS:
         # (a matrix array, worldMatrix: connected as it is, as rig connects it, Maya
         # takes its first element)
@@ -783,9 +783,9 @@ def _identity_q() -> Fused:
 
 def _compose(rotation: Fused, scale=None, shear=None, translate=None) -> Fused:
     """S * SH * R * T (composeMatrix): a rotation matrix, the rest vectors (or None)"""
-    s = scale if scale is not None else _constants("v", (1.0, 1.0, 1.0))
+    s  = scale if scale is not None else _constants("v", (1.0, 1.0, 1.0))
     sh = shear if shear is not None else _constants("v", (0.0, 0.0, 0.0))
-    t = translate if translate is not None else _constants("v", (0.0, 0.0, 0.0))
+    t  = translate if translate is not None else _constants("v", (0.0, 0.0, 0.0))
     return _mq("compose", rotation, s, sh, t)
 
 
@@ -811,7 +811,7 @@ def operator(dunder: str, left, others: tuple):
         if name in ("eq", "ne") and a.op.startswith("in_") and b.op.startswith("in_"):
             if _bind()[2](a.extra, b.extra):
                 return NotImplemented        # one plug: rig folds it to True / False
-            result = _bin(name, a, b)
+            result       = _bin(name, a, b)
             result.truth = name == "ne"      # rig's rule: two plugs are not the same plug
             return result
         return _bin(name, a, b)
@@ -920,7 +920,7 @@ def _scalars_of(tokens) -> list:
 def _f_reduce(name: str):
     def form(tokens):
         parts = _scalars_of(tokens)
-        out = parts[0]
+        out   = parts[0]
         for p in parts[1:]:
             out = _bin(name, out, p)
         return out
@@ -929,7 +929,7 @@ def _f_reduce(name: str):
 
 def _f_avg(tokens):
     parts = _scalars_of(tokens)
-    out = parts[0]
+    out   = parts[0]
     for p in parts[1:]:
         out = _bin("add", out, p)
     return _bin("div", out, _constant(len(parts)))
@@ -1034,7 +1034,7 @@ def _rows(values: list):
 def _f_cumsum(tokens):
     """``cumsum(tokens)``: the running sums, ``token + the sum before`` as rig's network adds"""
     parts = _tokens(tokens, "cumsum")
-    out = [parts[0]]
+    out   = [parts[0]]
     for p in parts[1:]:
         out.append(_bin("add", p, out[-1]))
     return _rows(out)
@@ -1211,8 +1211,8 @@ def _f_slerp(input1, input2, weight=0.5):
     if a.kind not in VECTORS or b.kind not in VECTORS or w.kind not in SCALARS:
         raise _Refused("slerp: two vectors and a scalar weight")
     theta = _bin("atan2d", _vectors("length", "s", _vectors("cross", "v", a, b)), _vectors("dot", "s", a, b))
-    sine = _un("sind", theta)
-    rest = _un("rev", w)
+    sine  = _un("sind", theta)
+    rest  = _un("rev", w)
     spherical = _bin("div", _bin("add", _bin("mul", a, _un("sind", _bin("mul", rest, theta))),
                                  _bin("mul", b, _un("sind", _bin("mul", w, theta)))), sine)
     linear = _bin("add", _bin("mul", a, rest), _bin("mul", b, w))
@@ -1230,8 +1230,8 @@ def _f_smoothstep(input1, input2, weight=0.5, normalize=False):
         raise _Refused("normalize is a plug")
     a, b, w = _operands(input1, input2, weight)
     span = _bin("sub", b, a)
-    x = _clamp(_bin("div", _bin("sub", w, a), span), _constant(0.0), _constant(1.0))
-    out = _bin("mul", _bin("mul", x, x), _bin("sub", _constant(3.0), _bin("mul", _constant(2.0), x)))
+    x    = _clamp(_bin("div", _bin("sub", w, a), span), _constant(0.0), _constant(1.0))
+    out  = _bin("mul", _bin("mul", x, x), _bin("sub", _constant(3.0), _bin("mul", _constant(2.0), x)))
     return _bin("add", _bin("mul", out, span), a) if normalize else out
 
 
@@ -1433,7 +1433,7 @@ def _f_m_add(*tokens, weights=None):
     if len(ws) != len(parts):
         raise _Refused("add: a weight per matrix")
     terms = [_mq("mscale", p, _weight(w)) for p, w in zip(parts, ws)]
-    out = terms[0]
+    out   = terms[0]
     for t in terms[1:]:
         out = _mq("mbin", out, t, extra="add")
     return out
@@ -1643,9 +1643,9 @@ FORMS = {
     "rig.functions.less_than": _f_bin("lt"), "rig.functions.greater_or_equal": _f_bin("ge"),
     "rig.functions.less_or_equal": _f_bin("le"), "rig.functions.logical_and": _f_bin("and"),
     "rig.functions.logical_or": _f_bin("or"), "rig.functions.logical_xor": _f_bin("xor"),
-    "rig.functions.logical_not": lambda input1: _un("not", *_operands(input1)),
+    "rig.functions.logical_not":          lambda input1: _un("not", *_operands(input1)),
     "rig._internal.math_nodes.condition": _f_condition,
-    "rig._internal.math_nodes.constant": _f_constant,
+    "rig._internal.math_nodes.constant":  _f_constant,
     "rig.vector.lerp": lambda input1, input2, weight=0.5: _f_lerp(input1, input2, weight),
     "rig.vector.dist": lambda vector1, vector2: _f_dist(vector1, vector2),
     "rig.vector.normalize": lambda vector_in: _f_normalize(vector_in),
@@ -1671,7 +1671,7 @@ def listed(args: tuple, kwargs: dict) -> tuple:
     """``(args, kwargs)`` with every iterator read into a list (`rig._internal.operands`
     reads one so: a generator is a list of its values)"""
     if any(isinstance(v, _ITERATOR) for v in args) or any(isinstance(v, _ITERATOR) for v in kwargs.values()):
-        args = tuple(list(v) if isinstance(v, _ITERATOR) else v for v in args)
+        args   = tuple(list(v) if isinstance(v, _ITERATOR) else v for v in args)
         kwargs = {k: list(v) if isinstance(v, _ITERATOR) else v for k, v in kwargs.items()}
     return args, kwargs
 
@@ -1681,7 +1681,7 @@ def call(key: str, args: tuple, kwargs: dict):
     NotImplemented when it does not fuse or its operands do not. A vectorized function
     given a List fuses row by row (`_broadcast`), and so does a dispatch verb given rows,
     in a List or a plain sequence."""
-    form = FORMS.get(key)
+    form   = FORMS.get(key)
     traced = RAW.get(key) if form is None else None
     if form is None and traced is None:
         return NotImplemented
@@ -1768,7 +1768,7 @@ def _broadcast(form, traced, args: tuple, kwargs: dict, layout=None):
     fused = [v for v in results if type(v) is Fused]
     if not fused:
         return NotImplemented            # numbers only: rig folds them
-    plugs = iter(materialize_all(fused))
+    plugs   = iter(materialize_all(fused))
     results = [next(plugs) if type(v) is Fused else v for v in results]
     if layout is not None:
         return _values_list(results)          # a list in, a List out, even of one (as vectorize)
@@ -1805,7 +1805,7 @@ def list_operator(dunder: str, items, others: tuple):
     if not values:
         return NotImplemented
     plugs = materialize_all(values)
-    test = spec[0] in ("eq", "ne", "lt", "le", "gt", "ge")
+    test  = spec[0] in ("eq", "ne", "lt", "le", "gt", "ge")
     return (_list._tests_list if test else _list._values_list)(plugs)
 
 
@@ -1846,7 +1846,7 @@ def register(key: str, func) -> None:
     while True:
         if getattr(func, "_rig_vectorized", False):
             vectorized = getattr(func, "_rig_favor_index", None) is None
-            layout = getattr(func, "_rig_layout", None)
+            layout     = getattr(func, "_rig_layout", None)
             if layout is not None:
                 LAYOUTS[key] = layout
         inner = getattr(func, "__wrapped__", None)
@@ -1976,7 +1976,7 @@ def shorthand(value, dest) -> bool:
     from rig._internal import shorthand as sh
     from rig._internal.container import ContainerOptions
     from rig._internal.types import _is_control_point, _is_transform
-    k = value.kind
+    k    = value.kind
     plug = type(dest) in _bind()[0]
     if not plug:
         # a bare node (`rig._internal.node._node_lshift`): a matrix into a transform only
@@ -2042,7 +2042,7 @@ def _matrix_into_transform(m: Fused, dest) -> bool:
     matrix, or the one ``dest`` names)"""
     from rig._internal import shorthand as sh
     attr = sh._attr_path(dest)
-    ro = sh._safe_attr(dest, "ro")
+    ro   = sh._safe_attr(dest, "ro")
     if ro is None:
         ro = sh._safe_attr(sh._node_of(dest), "ro")
     d = _mq("dec_t", m, _order(ro))
@@ -2145,17 +2145,17 @@ def materialize_all(values: list, into=None) -> list:
             owned.append(i)
     dests = refuses = None
     if pending or owned:
-        dests = _destinations(into) if into is not None else []
+        dests   = _destinations(into) if into is not None else []
         refuses = _refusing(dests)
     copies = []
     for i in owned:
-        v = values[i]
+        v     = values[i]
         owner = ended.get(i)
         if owner is None:
             if refuses is not None and refuses(_owner(v)[0]):
                 copies.append(i)
         elif refuses is not None and not refuses(owner[0]):
-            out[i] = owner[0].output(owner[1], owner[2])
+            out[i]                     = owner[0].output(owner[1], owner[2])
             FUSE.outputs[hash(out[i])] = v
         elif v.key not in seen:
             seen.add(v.key)
@@ -2167,7 +2167,7 @@ def materialize_all(values: list, into=None) -> list:
     for i, v in enumerate(values):
         if out[i] is None:
             record, attr, index = _owner(v)
-            out[i] = record.output(attr, index)
+            out[i]                     = record.output(attr, index)
             FUSE.outputs[hash(out[i])] = v
     return out
 
@@ -2188,24 +2188,24 @@ class _Record:
     def __init__(self, scope) -> None:
         _RECORDS.add(self)
         FUSE.serial += 1
-        self.serial   = FUSE.serial
-        self.scope    = scope
-        self.top      = _top()          # (the outermost container: `_ended`'s scope)
-        self.node     = None
-        self.handle   = None
-        self.outs     = {k: [] for k in OUT_KINDS}   # the output expressions by kind (their slots)
-        self.inputs   = {k: [] for k in _SLOT_ATTR}
-        self.in_index = {}
-        self.plugs    = {}
-        self.size     = 0
-        self.reg         = {}         # {expression key: its register, in its kind's file}
-        self.nreg        = [0, 0, 0]  # the registers of each file: R3, R4, R16
-        self.body        = []         # the instructions, 5 ints each
+        self.serial      = FUSE.serial
+        self.scope       = scope
+        self.top         = _top()                      # (the outermost container: `_ended`'s scope)
+        self.node        = None
+        self.handle      = None
+        self.outs        = {k: [] for k in OUT_KINDS}  # the output expressions by kind (their slots)
+        self.inputs      = {k: [] for k in _SLOT_ATTR}
+        self.in_index    = {}
+        self.plugs       = {}
+        self.size        = 0
+        self.reg         = {}                          # {expression key: its register, in its kind's file}
+        self.nreg        = [0, 0, 0]                   # the registers of each file: R3, R4, R16
+        self.body        = []                          # the instructions, 5 ints each
         self.consts      = []
         self.const_index = {}
-        self.loads       = {}     # {expression key: the other node's output it is read from}
+        self.loads       = {}                          # {expression key: the other node's output it is read from}
         self.out_regs    = {k: [] for k in OUT_KINDS}  # the registers of the outputs
-        self.looped      = False  # a loop node: only values whose destination leads back to what they read
+        self.looped      = False                       # a loop node: only values whose destination leads back to what they read
 
     def alive(self) -> bool:
         return self.handle is not None and self.handle.isValid() and self.handle.isAlive()
@@ -2314,14 +2314,14 @@ def _compile(record: _Record, new: dict, inline: bool = False, refuses=None) -> 
     values' destinations lead back to that node (``refuses``, `_refusing`): that part is
     computed from its plugs."""
     reg0, reg = record.reg, {}
-    body: list = []
+    body:   list = []
     consts: list = []
     const0, const_index = record.const_index, {}
     in0, in_index = record.in_index, {}
     added = {k: 0 for k in _SLOT_ATTR}
     new_inputs: list = []
-    loads: dict = {}
-    inlined: list = []
+    loads:      dict = {}
+    inlined:    list = []
     base, grown = record.nreg, [0, 0, 0]
     base_const = len(record.consts)
 
@@ -2360,7 +2360,7 @@ def _compile(record: _Record, new: dict, inline: bool = False, refuses=None) -> 
         return r
 
     outputs = [o for k in OUT_KINDS for o in new.get(k, ())]
-    stack = [(o, False) for o in reversed(outputs)]
+    stack   = [(o, False) for o in reversed(outputs)]
     while stack:
         e, expanded = stack.pop()
         if reg_of(e.key) is not None:
@@ -2373,7 +2373,7 @@ def _compile(record: _Record, new: dict, inline: bool = False, refuses=None) -> 
                     other, attr, index = owner
                     slot = e.kind
                     plug = other.raw(attr, index)        # (a fused node's value as it is)
-                    i = load(slot, ("out", other.serial, attr, index), plug)
+                    i    = load(slot, ("out", other.serial, attr, index), plug)
                     emit(OP[_LOAD[slot]], new_register(e), i)
                     loads[e.key] = str(plug)
                     continue
@@ -2383,7 +2383,7 @@ def _compile(record: _Record, new: dict, inline: bool = False, refuses=None) -> 
                         stack.append((a, False))
                 continue
         args = [reg_of(a.key) for a in e.args]
-        op = e.op
+        op   = e.op
         if args and e.live:
             inlined.append(e.key)
         if op.startswith("in_"):
@@ -2507,7 +2507,7 @@ def _root_name(plug: om.MPlug) -> str:
 
 def _affected(fn: om.MFnDependencyNode, attr: om.MObject, name: str) -> list:
     """the root attributes ``name`` affects on ``fn``'s node"""
-    key = None if om.MFnAttribute(attr).dynamic else (fn.typeId.id(), name)
+    key   = None if om.MFnAttribute(attr).dynamic else (fn.typeId.id(), name)
     found = _AFFECTS.get(key) if key else None
     if found is None:
         found = []
@@ -2532,7 +2532,7 @@ def _driven(node: om.MObject, h: int) -> frozenset:
     found = cache.get(h)
     if found is not None:
         return found
-    fn = om.MFnDependencyNode(node)
+    fn    = om.MFnDependencyNode(node)
     seeds = [_root_name(plug) for plug in fn.getConnections() if plug.isDestination]
     if node.hasFn(om.MFn.kTransform):
         for name in _CHANNELS:
@@ -2562,7 +2562,7 @@ def _closed(node: om.MObject, fn: om.MFnDependencyNode, seeds, base: frozenset =
                     todo.append(a)
     if node.hasFn(om.MFn.kDagNode) and "worldMatrix" not in live:
         driven = bool(live & _WORLD_TRIGGERS)
-        dag = om.MFnDagNode(node)
+        dag    = om.MFnDagNode(node)
         if not driven and dag.parentCount():
             parent = dag.parent(0)
             driven = not parent.hasFn(om.MFn.kWorld) and "worldMatrix" in _driven(
@@ -2618,7 +2618,7 @@ def _up(node: om.MObject, h: int) -> list:
             src = plug.source()
             if src.isNull:
                 continue
-            name = _root_name(src)
+            name  = _root_name(src)
             snode = src.node()
             if name != "message" and name in _driven(snode, om.MObjectHandle(snode).hashCode()):
                 found.append(om.MObjectHandle(snode))
@@ -2826,11 +2826,11 @@ def _loop_copy(value: Fused):
     the option and no block, in a node of its own (values still merge where they did)"""
     _check_inputs([value], refuses=lambda owner: True)     # (every part read from its plugs)
     scope = _scope()
-    new = {value.kind: [value]}
-    attr = OUT_ATTR[value.kind]
+    new   = {value.kind: [value]}
+    attr  = OUT_ATTR[value.kind]
     if not FUSE.blocks:
-        last = FUSE.last
-        record = _Record(scope)
+        last          = FUSE.last
+        record        = _Record(scope)
         record.looped = True
         _commit(record, _compile(record, new, inline=True), own=False)
         FUSE.last = last
@@ -2846,7 +2846,7 @@ def _loop_copy(value: Fused):
             if compiled.size <= MAX_INSTRUCTIONS and _no_cycle(record, compiled):
                 _commit(record, compiled, own=False)
                 return record.output(attr, len(outs) - 1)
-    record = _Record(scope)
+    record        = _Record(scope)
     record.looped = True
     _commit(record, _compile(record, new, inline=True), own=False)
     block.append(record)
@@ -2997,7 +2997,7 @@ def _uses(pending: list, record: _Record) -> bool:
 def _shared(pending: list) -> list:
     """the largest sub-expressions of the pending values that a node of the block
     computes inside its program, unless they are an output already"""
-    out: list = []
+    out:  list = []
     seen: set = set()
     stack = list(pending)
     while stack:
@@ -3033,7 +3033,7 @@ def _check_inputs(pending: list, refuses=None) -> None:
         if e.op.startswith("in_"):
             plug = e.extra
             _ensure_owner_alive(plug)
-            d = plug.__dict__
+            d      = plug.__dict__
             handle = d.get("_handle")
             if handle is not None and not handle.isValid():
                 raise _deleted_error(str.__str__(plug))
@@ -3042,7 +3042,7 @@ def _check_inputs(pending: list, refuses=None) -> None:
                 # a dynamic attribute deleted to the undo queue keeps a valid handle: is it
                 # still the node's attribute of its name (not removed, not replaced)?
                 attr = mplug.attribute()
-                fn = om.MFnDependencyNode(mplug.node())
+                fn   = om.MFnDependencyNode(mplug.node())
                 name = om.MFnAttribute(attr).name
                 if not fn.hasAttribute(name) or not (fn.attribute(name) == attr):
                     raise _deleted_error(str.__str__(plug))
@@ -3074,12 +3074,12 @@ def _place(pending: list, into=None, dests=None, refuses=None) -> None:
     ``refuses``: `_destinations` of ``into`` and its `_refusing`, when the caller has
     them."""
     if dests is None:
-        dests = _destinations(into) if into is not None else []
+        dests   = _destinations(into) if into is not None else []
         refuses = _refusing(dests)
     _check_inputs(pending, refuses)
     if FUSE.blocks:
-        block = FUSE.blocks[-1]
-        scope = _scope()
+        block  = FUSE.blocks[-1]
+        scope  = _scope()
         looped = bool(dests) and _rings_itself(pending, dests, refuses)
         for record in block:
             if record.looped is not looped:
@@ -3090,18 +3090,18 @@ def _place(pending: list, into=None, dests=None, refuses=None) -> None:
                         and (looped or not dests or not refuses(record))):
                     _commit(record, compiled)
                     return
-        record = _Record(scope)
+        record        = _Record(scope)
         record.looped = looped
         _commit(record, _with_outputs(record, pending, refuses))
         block.append(record)
         return
     shared = _shared(pending)
     if shared:
-        last = FUSE.last
+        last   = FUSE.last
         record = _Record(_scope())
         _commit(record, _with_outputs(record, shared))
         FUSE.last = last              # a side node: values still merge where they did
-        pending = [v for v in pending if _owner(v) is None]
+        pending   = [v for v in pending if _owner(v) is None]
         if not pending:
             return
     record = FUSE.last
@@ -3128,7 +3128,7 @@ def _commit(record: _Record, c: _Compiled, own: bool = True) -> None:
     edit = journal.cmds_edit
     if record.node is None:
         record.node = container.createNode(NODE_TYPE, name=_node_name())
-        sel = om.MSelectionList()
+        sel         = om.MSelectionList()
         sel.add(str(record.node))
         record.handle = om.MObjectHandle(sel.getDependNode(0))
         edit.addAttr(str(record.node), longName="notes", dataType="string")
@@ -3149,7 +3149,7 @@ def _commit(record: _Record, c: _Compiled, own: bool = True) -> None:
         record.outs[k].extend(values)
         record.out_regs[k].extend(record.reg[o.key] for o in values)
     record.size = c.size
-    name = str(record.node)
+    name        = str(record.node)
     _write_program(record)
     if c.consts or first:
         _set_array(record, "constants", record.consts, False) or edit.setAttr(
@@ -3200,12 +3200,12 @@ STAND_INS = {
         "inputQuat": ("q", (0.0, 0.0, 0.0, 1.0)), "inputRotateOrder": ("s", 0.0), "useEulerRotation": ("s", 1.0),
     },
     "decomposeMatrix": {"inputMatrix": ("m", IDENTITY_M), "inputRotateOrder": ("s", 0.0)},
-    "angleBetween": {"vector1": ("v", (0.0, 1.0, 0.0)), "vector2": ("v", (0.0, 0.0, 1.0))},
+    "angleBetween":    {"vector1": ("v", (0.0, 1.0, 0.0)), "vector2": ("v", (0.0, 0.0, 1.0))},
 }
 _STAND_IN_OUTPUTS = {
-    "composeMatrix": ("outputMatrix",),
+    "composeMatrix":   ("outputMatrix",),
     "decomposeMatrix": ("outputTranslate", "outputRotate", "outputScale", "outputShear", "outputQuat"),
-    "angleBetween": ("axis", "angle", "euler"),
+    "angleBetween":    ("axis", "angle", "euler"),
 }
 _LONG_NAMES: dict = {}
 
@@ -3236,13 +3236,13 @@ class FusedNode:
         from rig._internal.container import container
         FUSE.serial += 1
         self._serial = FUSE.serial
-        self._type = node_type
-        self._values: dict = {}       # {input: what it was given}
-        self._read: dict = {}         # {output: the fused value handed out}
-        self._real = None
-        self._create = dict(create)
+        self._type   = node_type
+        self._values: dict = {}  # {input: what it was given}
+        self._read:   dict = {}  # {output: the fused value handed out}
+        self._real      = None
+        self._create    = dict(create)
         self._container = add_to_container
-        self._frames = tuple(container._stack)
+        self._frames    = tuple(container._stack)
 
     def __repr__(self) -> str:
         return f"FusedNode({self._type}{', ' + repr(self._real) if self._real is not None else ''})"
@@ -3283,7 +3283,7 @@ class FusedNode:
         base, k = name[:-1], "XYZW".index(name[-1])
         current = self._values.get(base)
         if type(current) is not list:
-            default = inputs[base][1]
+            default  = inputs[base][1]
             channels = list(default)
             if current is not None:
                 whole = _operand(current)
@@ -3445,7 +3445,7 @@ class _External:
     def __init__(self, node) -> None:
         FUSE.serial += 1
         self.node = node
-        sel = om.MSelectionList()
+        sel       = om.MSelectionList()
         sel.add(str(node))
         self.handle = om.MObjectHandle(sel.getDependNode(0))
         self.serial = FUSE.serial
@@ -3468,7 +3468,7 @@ class _Rebuilt:
 
     def __init__(self, out) -> None:
         FUSE.serial += 1
-        self.out = out
+        self.out    = out
         self.handle = om.MObjectHandle(out.__dict__["_mplug"].node())
         self.serial = FUSE.serial
         self.looped = False
@@ -3529,7 +3529,7 @@ def _keep_ended() -> None:
             kept = made[owner.serial] = _Ended(owner) if owner.alive() else False
         if kept is False:
             continue
-        value = owner.outs[_KIND_OF_ATTR[attr]][index]
+        value      = owner.outs[_KIND_OF_ATTR[attr]][index]
         ended[key] = (kept, attr, index, weakref.ref(value), owner.top)
 
 
@@ -3569,7 +3569,7 @@ def _one_op_rule(records: list) -> list:
     if not ONE_OP_RULE:
         return []
     from rig._internal import unfuse
-    plugs = _bind()[0]
+    plugs   = _bind()[0]
     rebuilt = []
     for record in records:
         if not record.alive() or _computing(record) > _ONE_OP_INSTRUCTIONS:
@@ -3586,7 +3586,7 @@ def _one_op_rule(records: list) -> list:
         rebuilt += names
         for (kind, index), plug in made.items():
             if type(plug) in plugs and index < len(outs.get(kind, ())):
-                value = outs[kind][index]
+                value                 = outs[kind][index]
                 FUSE.ended[value.key] = (_Rebuilt(plug), "plug", 0, weakref.ref(value), record.top)
     return rebuilt
 
@@ -3608,10 +3608,10 @@ def _redirect(value: Fused, node, name: str) -> None:
         for j in range(0, len(body), 5):
             if body[j] == move and body[j + 1] == r and body[j + 4] == FILE[value.kind]:
                 slot = value.kind
-                i = len(record.inputs[slot])
+                i    = len(record.inputs[slot])
                 record.inputs[slot].append(plug)
                 record.in_index[(slot, ("out", owner.serial, name, 0))] = i
-                body[j:j + 5] = [OP[_LOAD[slot]], r, i, 0, 0]
+                body[j:j + 5]                                           = [OP[_LOAD[slot]], r, i, 0, 0]
                 _write_program(record)
                 journal.cmds_edit.connectAttr(str(plug), f"{record.node}.{_SLOT_ATTR[slot]}[{i}]", force=True)
                 break
@@ -3735,14 +3735,14 @@ def _text(e: Fused, names: dict, top: bool = False) -> str:
 def describe(record: _Record) -> str:
     """the node's expressions as Markdown (its Notes): inputs, shared terms, outputs"""
     outputs = [(f"{OUT_ATTR[k]}[{i}]", e) for k in OUT_KINDS for i, e in enumerate(record.outs[k])]
-    names = dict(record.loads)
-    uses: dict = {}
+    names   = dict(record.loads)
+    uses:  dict = {}
     order: list = []
     # count the uses of each sub-expression (a term used twice gets a name)
     for _, o in outputs:
         todo = [o]
         while todo:
-            e = todo.pop()
+            e           = todo.pop()
             uses[e.key] = uses.get(e.key, 0) + 1
             if uses[e.key] == 1 and e.key not in names:
                 todo.extend(e.args)

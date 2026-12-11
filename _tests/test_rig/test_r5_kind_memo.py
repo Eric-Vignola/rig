@@ -156,9 +156,9 @@ _NODES = ("md", "pma", "ch", "t", "cube", "pc")
 
 def _scene():
     """The nodes of the plug matrix, in the current scene."""
-    cmds.createNode("multiplyDivide", name="md")
+    cmds.createNode("multiplyDivide",   name="md")
     cmds.createNode("plusMinusAverage", name="pma")
-    cmds.createNode("choice", name="ch")
+    cmds.createNode("choice",           name="ch")
     cmds.polyCube(name="cube", constructionHistory=True)
     cmds.rename(cmds.listConnections("cubeShape.inMesh")[0], "pc")
     cmds.createNode("transform", name="t")
@@ -386,7 +386,7 @@ class TestWhatIsNeverKept(UndoWalk, MayaTestCase):
         self.assertNotIn("_kind", vars(plug))
 
     def test_a_dynamic_attribute_deleted_undone_and_added_again(self):
-        md   = Node(cmds.createNode("multiplyDivide", name="md"))
+        md = Node(cmds.createNode("multiplyDivide", name="md"))
         cmds.addAttr("md", ln="dd", at="double")
         plug = md.dd
         str(plug)
@@ -674,8 +674,8 @@ class TestTheKindIsComputedOnce(MayaTestCase):
         return [call.args[0] for call in computed.call_args_list]
 
     def test_a_set(self):
-        md   = Node(cmds.createNode("multiplyDivide", name="md"))
-        plug = md.input1X
+        md       = Node(cmds.createNode("multiplyDivide", name="md"))
+        plug     = md.input1X
         computed = self._computed(lambda: plug << 1.0)
         self.assertEqual(len(computed), 1)  # bb1fb69: 2
         self.assertIs(computed[0], plug)

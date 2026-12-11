@@ -45,9 +45,9 @@ def _kind(plug):
     """(attributeType, dataType, MFnTypedAttribute data type) of ``plug``'s attribute."""
     node, _, attr = plug.partition(".")
     attr = attr.split("[")[0]
-    at = cmds.addAttr(f"{node}.{attr}", query=True, attributeType=True)
-    dt = cmds.addAttr(f"{node}.{attr}", query=True, dataType=True)
-    sel = OpenMaya.MSelectionList()
+    at   = cmds.addAttr(f"{node}.{attr}", query=True, attributeType=True)
+    dt   = cmds.addAttr(f"{node}.{attr}", query=True, dataType=True)
+    sel  = OpenMaya.MSelectionList()
     sel.add(f"{node}.{attr}")
     mobject = sel.getPlug(0).attribute()
     return at, dt, OpenMaya.MFnTypedAttribute(mobject).attrType()
@@ -79,7 +79,7 @@ class _Errors:
     """The ``Error:`` lines Maya prints while active (``MCommandMessage``)."""
 
     def __enter__(self):
-        self.lines = []
+        self.lines     = []
         self._callback = OpenMaya.MCommandMessage.addCommandOutputCallback(self._on_output)
         return self
 
@@ -97,15 +97,15 @@ class _Case(UndoWalk, MayaTestCase):
 
     def setUp(self):
         super().setUp()
-        self.net  = Node.create("network", name="net")
+        self.net  = Node.create("network",   name="net")
         self.objA = Node.create("transform", name="objA")
         self.objB = Node.create("transform", name="objB")
         self.objC = Node.create("transform", name="objC")
-        self.objA.t << [1, 2, 3]
+        self.objA.t  << [1, 2, 3]
         self.objA.rx << 30
-        cube = cmds.polyCube(name="cube", constructionHistory=False)[0]
-        self.shape = Node(cmds.listRelatives(cube, shapes=True)[0])
-        crv = cmds.curve(name="crv", degree=1, point=[(0, 0, 0), (1, 0, 0)])
+        cube           = cmds.polyCube(name="cube", constructionHistory=False)[0]
+        self.shape     = Node(cmds.listRelatives(cube, shapes=True)[0])
+        crv            = cmds.curve(name="crv", degree=1, point=[(0, 0, 0), (1, 0, 0)])
         self.crv_shape = Node(cmds.rename(cmds.listRelatives(crv, shapes=True)[0], "crvShape"))
         cmds.flushUndo()
 
@@ -249,9 +249,9 @@ class TestRedeclaration(_Case):
         )
 
     def test_overwrite_replaces_it(self):
-        self.net << Typed("one")
+        self.net     << Typed("one")
         self.net.one << self.objA.wm
-        self.net << Typed("one", overwrite=True, multi=True)
+        self.net     << Typed("one", overwrite=True, multi=True)
         self.assertTrue(cmds.addAttr("net.one", query=True, multi=True))
         self.assertEqual(_inputs("net.one"), [])
 
@@ -266,7 +266,7 @@ class TestRedeclaration(_Case):
 
 class TestConnectEachKind(_Case):
     def _sources(self):
-        mtx = self.objB << Matrix("mtx")
+        mtx   = self.objB << Matrix("mtx")
         tslot = self.objB << Typed("tslot")
         tslot << 4.0
         curve = cmds.createNode("animCurveTU", name="curveTU")
@@ -338,7 +338,7 @@ class TestRewireMatrix(_Case):
     def test_every_rewire(self):
         for keyable in (False, True):
             mix = self.net << Typed(f"mix{int(keyable)}", multi=True, keyable=keyable)
-            i = 0
+            i   = 0
             for old in _KINDS:
                 for new in _KINDS:
                     with self.subTest(keyable=keyable, old=old, new=new):
@@ -354,7 +354,7 @@ class TestRewireMatrix(_Case):
                     i += 1
 
     def test_a_held_element_rewired_twice(self):
-        mix = self.net << Typed("mix", multi=True)
+        mix  = self.net << Typed("mix", multi=True)
         slot = mix[0]
         slot << self.objA.wm
         slot << self.objA.t
@@ -420,9 +420,9 @@ class TestValues(_Case):
                         f"'{name}' is a typed attribute that holds any data: it takes a plug",
                         extra, "Nothing was changed",
                     )
-        self.assertEqual(_indices("net.mix"), [0])  # mix[5] was never made
+        self.assertEqual(_indices("net.mix"),   [0])  # mix[5] was never made
         self.assertEqual(_inputs("net.mix[0]"), ["objA.worldMatrix"])
-        self.assertEqual(_inputs("net.one"), ["objA.translate"])
+        self.assertEqual(_inputs("net.one"),    ["objA.translate"])
 
     def test_a_root_list_with_a_bad_item_raises_before_the_first_edit(self):
         mix = self.net << Typed("mix", multi=True)
@@ -458,7 +458,7 @@ class TestRootForms(_Case):
     def test_numbers_none_and_plugs(self):
         mix = self.net << Typed("mix", multi=True)
         mix[1] << self.objA.wm
-        mix << [1, None, self.objA.tx]
+        mix    << [1, None, self.objA.tx]
         self.assertEqual(cmds.getAttr("net.mix[0]"), 1.0)
         self.assertEqual(_inputs("net.mix[1]"), [])
         self.assertEqual(cmds.getAttr("net.mix[1]", type=True), "Tdata")  # the matrix dropped
@@ -477,12 +477,12 @@ class TestRootForms(_Case):
         mix << self.objA.message
         self.assertEqual(_inputs("net.mix[4]"), ["objA.message"])
         self.assertEqual(_inputs("net.mix[0]"), [])  # never rewired
-        self.assertEqual(_indices("net.mix"), [0, 1, 2, 3, 4])
+        self.assertEqual(_indices("net.mix"),   [0, 1, 2, 3, 4])
 
     def test_the_same_edits_as_an_explicit_index(self):
         mix = self.net << Typed("mix", multi=True)
         cmds.flushUndo()
-        mix << self.objA.t
+        mix    << self.objA.t
         mix[1] << self.objA.t
         self.assertEqual(_inputs("net.mix[0]"), _inputs("net.mix[1]"))
 
@@ -493,7 +493,7 @@ class TestRootForms(_Case):
         src[6] << 2.0
         mix = self.net << Typed("mix", multi=True)
         mix << src
-        self.assertEqual(_indices("net.mix"), [1, 4, 6])
+        self.assertEqual(_indices("net.mix"),   [1, 4, 6])
         self.assertEqual(_inputs("net.mix[1]"), ["objB.src[1]"])
         self.assertEqual(_inputs("net.mix[4]"), ["objB.src[4]"])
         self.assertEqual(_inputs("net.mix[6]"), ["objB.src[6]"])
@@ -520,7 +520,7 @@ class TestRootForms(_Case):
 
 class TestNoneDrop(_Case):
     def test_the_data_an_input_left_is_dropped(self):
-        mix = self.net << Typed("mix", multi=True)
+        mix     = self.net << Typed("mix", multi=True)
         sources = [self.objA.wm, self.objA.t, self.shape.outMesh, self.objA.tx, self.objA.message]
         for i, src in enumerate(sources):
             mix[i] << src
@@ -583,7 +583,7 @@ class TestNoneDrop(_Case):
         mix[0].lock()
         one.lock()
         mix[0] << None
-        one << None
+        one    << None
         for name in ("net.mix[0]", "net.one"):
             with self.subTest(slot=name):
                 self.assertEqual(_inputs(name), [])
@@ -611,18 +611,18 @@ class TestNoneDrop(_Case):
         ``<< None`` when ``drop``, else disconnected by cmds), a number, and a connected
         matrix; saved to ``folder``."""
         cmds.file(new=True, force=True)
-        net  = Node.create("network", name="net")
-        objA = Node.create("transform", name="objA")
-        cube = cmds.polyCube(name="cube", constructionHistory=False)[0]
+        net   = Node.create("network", name="net")
+        objA  = Node.create("transform", name="objA")
+        cube  = cmds.polyCube(name="cube", constructionHistory=False)[0]
         shape = Node(cmds.listRelatives(cube, shapes=True)[0])
-        mix = net << Typed("mix", multi=True)
-        one = net << Typed("one")
+        mix   = net << Typed("mix", multi=True)
+        one   = net << Typed("one")
         mix[0] << objA.wm
         mix[1] << objA.t
         mix[2] << shape.outMesh
         mix[3] << 2.5
         mix[4] << objA.wm   # stays connected
-        one << objA.wm
+        one    << objA.wm
         for slot in (mix[0], mix[1], mix[2], one):
             if drop:
                 slot << None
@@ -698,7 +698,7 @@ class TestUndo(_Case):
         def steps(make):
             cmds.file(new=True, force=True)
             node = Node.create("network", name="n")
-            a = Node.create("transform", name="a")
+            a    = Node.create("transform", name="a")
             slot = (node << make())[0]
             slot << a.tx
             cmds.flushUndo()
@@ -744,7 +744,7 @@ class TestSources(_Case):
 
     def test_a_number_slot_broadcasts(self):
         one = self.net << Typed("one")
-        one << 2.0
+        one         << 2.0
         self.objC.s << one
         self.assertEqual([_inputs(f"objC.scale{a}") for a in "XYZ"], [["net.one"]] * 3)
         self.assertEqual(cmds.getAttr("objC.s"), [(2.0, 2.0, 2.0)])
@@ -767,7 +767,7 @@ class TestClone(_Case):
         mix[0] << self.objA.wm
         mix[2] << 4.0
         mix[3] << self.objA.t
-        other = Node.create("network", name="other")
+        other  = Node.create("network", name="other")
         cloned = mix >> other
         self.assertEqual(str(cloned), "other.mix")
         self.assertEqual(_kind("other.mix"), ("typed", ["Tdata"], OpenMaya.MFnData.kAny))
@@ -800,7 +800,7 @@ class TestContainers(_Case):
     def test_a_single_slot_publishes_natively(self):
         with container("box"):
             inner = Node.create("network", name="inner")
-            slot = inner << Typed("slot")
+            slot  = inner << Typed("slot")
             container.publish_input(slot, "slotIn")
         self.assertIn("slotIn", cmds.container("box", query=True, publishName=True) or [])
         Node("box").slotIn << self.objA.wm
@@ -809,7 +809,7 @@ class TestContainers(_Case):
     def test_a_multi_stays_on_its_node(self):
         with container("box"):
             inner = Node.create("network", name="inner")
-            mix = inner << Typed("mix", multi=True)
+            mix   = inner << Typed("mix", multi=True)
             container.publish_input(mix, "mixIn")
         self.assertNotIn("mixIn", cmds.container("box", query=True, publishName=True) or [])
 
@@ -826,14 +826,14 @@ class TestContainers(_Case):
 
 class TestSerialize(_Case):
     def test_the_round_trip_keeps_the_numbers(self):
-        xf = Node.create("transform", name="ser")
+        xf  = Node.create("transform", name="ser")
         mix = xf << Typed("mix", multi=True)
         mix[1] << 2.0
         mix[2] << self.objA.wm
         mix[4] << 7.0
-        xf << Typed("one") << 5.0
-        xf << Typed("two", keyable=True)
-        data = xf.serialize()
+        xf     << Typed("one") << 5.0
+        xf     << Typed("two", keyable=True)
+        data  = xf.serialize()
         attrs = data.user_defined_attributes
         self.assertEqual(attrs["mix"], {
             "attributeType": "typed", "multi": True, "value": [[1, 2.0], [4, 7.0]],
@@ -861,18 +861,18 @@ class TestSerialize(_Case):
 
 class TestChoice(_Case):
     def test_its_slots_take_the_rule(self):
-        ch = Node.create("choice", name="ch")
+        ch     = Node.create("choice", name="ch")
         before = _nodes()
         ch.input[0] << self.objA.wm
-        ch.input[0] << self.objA.t           # 858ceab: a composeMatrix
+        ch.input[0] << self.objA.t   # 858ceab: a composeMatrix
         ch.input[1] << self.objA.t
-        ch.input[1] << self.objA.wm          # 858ceab: 'Plug is not a compound parent'
-        ch.input[2] << 2.0                   # 858ceab: setAttr's type 'Tdata' refused
+        ch.input[1] << self.objA.wm  # 858ceab: 'Plug is not a compound parent'
+        ch.input[2] << 2.0           # 858ceab: setAttr's type 'Tdata' refused
         self.assertEqual(_nodes(), before)
         self.assertEqual(_inputs("ch.input[0]"), ["objA.translate"])
         self.assertEqual(_inputs("ch.input[1]"), ["objA.worldMatrix"])
         self.assertEqual(cmds.getAttr("ch.input[2]"), 2.0)
-        ch.selector << 1
+        ch.selector   << 1
         self.objC.opm << ch.output            # what is selected: a matrix
         self.assertEqual(_inputs("objC.offsetParentMatrix"), ["ch.output"])
 

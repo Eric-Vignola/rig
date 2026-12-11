@@ -42,10 +42,10 @@ _AGREE = 1e-6
 
 # a value the pose agrees with to this keeps the scene's own number, so a
 # hierarchy at its bind pose serializes bit-identical with or without bindpose
-_SAME = 1e-9
+_SAME  = 1e-9
 
-_DEG = 180.0 / math.pi
-_RAD = math.pi / 180.0
+_DEG   = 180.0 / math.pi
+_RAD   = math.pi / 180.0
 
 _SPACE = OpenMaya.MSpace.kTransform
 
@@ -56,11 +56,11 @@ class _Entry:
     __slots__ = ("pose", "pose_obj", "tm", "local", "parent", "parent_index")
 
     def __init__(self, pose, pose_obj, tm, local, parent, parent_index):
-        self.pose         = pose          # the dagPose's name
-        self.pose_obj     = pose_obj      # its MObject
-        self.tm           = tm            # MTransformationMatrix of the xform data
-        self.local        = local         # the composed local MMatrix
-        self.parent       = parent        # the pose parent: an MObject, None (the
+        self.pose     = pose      # the dagPose's name
+        self.pose_obj = pose_obj  # its MObject
+        self.tm       = tm        # MTransformationMatrix of the xform data
+        self.local    = local     # the composed local MMatrix
+        self.parent   = parent    # the pose parent: an MObject, None (the
                                           # world), False (a deleted member) or
                                           # Ellipsis (parents[i] not connected)
         self.parent_index = parent_index  # its logical index in the pose, or None
@@ -112,11 +112,11 @@ def _read_pose(name: str, pose: OpenMaya.MObject, wanted: dict, objs: list) -> d
     """{index in ``objs``: _Entry} for the members of ``pose`` among ``objs``.
     The member indices are read once; a deleted member leaves a hole (its
     xform entry stays), which is skipped."""
-    fn       = OpenMaya.MFnDependencyNode(pose)
-    members  = fn.findPlug("members", False)
-    parents  = fn.findPlug("parents", False)
-    xforms   = fn.findPlug("xformMatrix", False)
-    m_attr   = members.attribute()
+    fn      = OpenMaya.MFnDependencyNode(pose)
+    members = fn.findPlug("members",     False)
+    parents = fn.findPlug("parents",     False)
+    xforms  = fn.findPlug("xformMatrix", False)
+    m_attr  = members.attribute()
 
     sources = {}
     for i in members.getExistingArrayAttributeIndices():
@@ -288,15 +288,15 @@ def apply(data, entry: _Entry, obj: OpenMaya.MObject) -> None:
     q  = tm.rotationOrientation()
     ra = q.asMatrix()
     if not _close(_euler_m3(data.rotate_axis), _m3(ra)):
-        e = q.asEulerRotation()
+        e                = q.asEulerRotation()
         data.rotate_axis = np.array([e.x, e.y, e.z]) * _DEG
 
     if data.node_type == "joint":
-        s   = OpenMaya.MMatrix([scale[0], 0, 0, 0, 0, scale[1], 0, 0, 0, 0, scale[2], 0, 0, 0, 0, 1])
-        pre = s * ra * euler.asMatrix()
-        x   = _m3(pre.inverse() * entry.local)  # = JO IS
+        s         = OpenMaya.MMatrix([scale[0], 0, 0, 0, 0, scale[1], 0, 0, 0, 0, scale[2], 0, 0, 0, 0, 1])
+        pre       = s * ra * euler.asMatrix()
+        x         = _m3(pre.inverse() * entry.local)  # = JO IS
         inv_scale = np.linalg.norm(x, axis=0)
-        jo  = x / inv_scale
+        jo        = x / inv_scale
         if np.linalg.det(jo) < 0:
             # a mirrored parent: the inverse parent scale holds its signs
             jo = x / (inv_scale * np.where(_parent_scale(entry, obj) < 0, -1.0, 1.0))

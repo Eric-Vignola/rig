@@ -65,7 +65,7 @@ def _cube(name="body", ch=False):
 
 
 def _fv_normals(shape, space=OpenMaya.MSpace.kObject):
-    fn = Mesh(shape).get_fn_set()
+    fn      = Mesh(shape).get_fn_set()
     normals = np.array([tuple(v) for v in fn.getNormals(space)])
     return normals[np.array(list(fn.getNormalIds()[1]), dtype=int)]
 
@@ -94,7 +94,7 @@ def _cvs(shape, world_space=True):
 
 def _skeleton():
     """root -> spine (a joint chain with a user attr), a locator and a group: the root."""
-    root = Joint.create(name="root")
+    root  = Joint.create(name="root")
     spine = Joint.create(name="spine", parent=root)
     spine.t.set(0, 5, 0)
     spine.r.set(10, 0, 30)
@@ -167,8 +167,8 @@ class TestTheTwoForms(MayaTestCase):
     TEST_START_NEW_SCENE = True
 
     def test_the_class_form_creates_the_node_form_updates(self):
-        cube = cmds.polyCube(name="c", constructionHistory=False)[0]
-        circle = cmds.circle(name="o", constructionHistory=False)[0]
+        cube    = cmds.polyCube(name="c", constructionHistory=False)[0]
+        circle  = cmds.circle(name="o", constructionHistory=False)[0]
         surface = cmds.sphere(name="s", constructionHistory=False)[0]
         for cls, node, method in (
             (Mesh, Mesh(cube), "load"),
@@ -178,7 +178,7 @@ class TestTheTwoForms(MayaTestCase):
         ):
             with self.subTest(cls=cls.__name__):
                 from_class = getattr(cls, method)
-                from_node = getattr(node, method)
+                from_node  = getattr(node, method)
                 self.assertIs(from_class.__self__, cls)
                 self.assertIs(from_node.__self__, node)
                 self.assertIsNot(from_class.__func__, from_node.__func__)
@@ -212,7 +212,7 @@ class TestTheTwoForms(MayaTestCase):
                     self.assertFalse(cmds.attributeQuery(name, type=node_type, exists=True))
 
     def test_a_transform_names_its_shape_and_its_branch(self):
-        cube = cmds.polyCube(name="body", constructionHistory=False)[0]
+        cube   = cmds.polyCube(name="body", constructionHistory=False)[0]
         circle = cmds.circle(name="ctl", constructionHistory=False)[0]
         Joint.create(name="j")
         for node, name, text in (
@@ -425,8 +425,8 @@ class TestMesh(_Case):
         self.assertEqual(_hard_edges(made), source_hard)
 
     def test_the_round_trip_in_each_format(self):
-        t = _cube()
-        shape = cmds.listRelatives(t, shapes=True)[0]
+        t      = _cube()
+        shape  = cmds.listRelatives(t, shapes=True)[0]
         source = (mesh_state(shape), _world_points(shape), _fv_normals(shape, OpenMaya.MSpace.kWorld), _hard_edges(shape))
         for ext in FORMATS:
             with self.subTest(ext=ext):
@@ -478,7 +478,7 @@ class TestMesh(_Case):
         np.testing.assert_array_equal(np.asarray(data.points), np.asarray(again.points))
 
     def test_an_obj_asset(self):
-        t = _cube()
+        t    = _cube()
         data = Mesh(t).serialize(uvs=False)
         data.save_obj(self.path("body.obj"))
         mesh = Mesh.load(self.path("body.obj"), self.path("body.obj"), name="from_obj")
@@ -515,7 +515,7 @@ class TestMesh(_Case):
         return self.path("c.npz")
 
     def test_save_checks_the_paths_before_it_serializes(self):
-        t = _cube()
+        t    = _cube()
         mesh = Mesh(t)
         for label, call, error, text in (
             ("a bad extension", lambda: mesh.save(self.path("b.txt")), ValueError, "cgmath saves .npz"),
@@ -556,7 +556,7 @@ class TestMesh(_Case):
         self.assertEqual(str(Mesh.load(path, uuids=False).get_parent()), "body1")
         self.assertEqual(str(Mesh.load(path, uuids=False).get_parent()), "body2")
         self.assertEqual(str(Mesh.load(path, name="hero", uuids=False).get_parent()), "hero")
-        data = Mesh("body").serialize(uvs=False)
+        data      = Mesh("body").serialize(uvs=False)
         data.name = None
         self.assertEqual(str(Mesh.load(data, uuids=False).get_parent()), "polySurface1")
 
@@ -590,7 +590,7 @@ class TestMesh(_Case):
     def test_the_node_form_updates_in_place(self):
         t, path, uvs = self.saved()
         source = mesh_state("bodyShape"), _world_points("bodyShape"), _fv_normals("bodyShape", OpenMaya.MSpace.kWorld)
-        hard = _hard_edges("bodyShape")
+        hard   = _hard_edges("bodyShape")
         # the loaded copy is edited: points moved, every edge softened, a UV set renamed
         copy = Mesh.load(path, uvs, name="copy", uuids=False)
         cmds.xform("copy.vtx[0:3]", translation=(0, 4, 0), relative=True, worldSpace=True)
@@ -598,7 +598,7 @@ class TestMesh(_Case):
         cmds.polyNormalPerVertex("copy.vtx[5]", xyz=(1, 0, 0))
         cmds.delete("copy", constructionHistory=True)
         copy.rename_uv_set("other", "second")
-        uuid = cmds.ls("copyShape", uuid=True)
+        uuid   = cmds.ls("copyShape", uuid=True)
         edited = mesh_state("copyShape"), _hard_edges("copyShape"), _locked_rows("copyShape")
         self.ready()
         self.assertIs(copy.load(path, uvs), copy)
@@ -609,9 +609,9 @@ class TestMesh(_Case):
         self.assertEqual(_locked_rows("copyShape"), set())
         # the file's sets by name: map1 and second written, the mesh's own 'other' kept
         state = mesh_state("copyShape")
-        self.assertEqual(state["uv_sets"], ["map1", "other", "second"])
+        self.assertEqual(state["uv_sets"],       ["map1", "other", "second"])
         self.assertEqual(state["uvs"]["second"], source[0]["uvs"]["second"])
-        self.assertEqual(state["uvs"]["map1"], source[0]["uvs"]["map1"])
+        self.assertEqual(state["uvs"]["map1"],   source[0]["uvs"]["map1"])
         self.assert_kept_selection()
         # one step: undo puts back the edited mesh, its shading and its locks
         self.assertEqual(self.undo_name(), "rig.Mesh.load")
@@ -656,9 +656,9 @@ class TestMesh(_Case):
 
     def test_the_node_form_refuses_another_topology(self):
         _, path, _ = self.saved()
-        ball = Mesh(cmds.polySphere(name="ball", constructionHistory=False)[0])
+        ball   = Mesh(cmds.polySphere(name="ball", constructionHistory=False)[0])
         before = mesh_state("ballShape")
-        q = repr(path).replace("\\", "\\\\")
+        q      = repr(path).replace("\\", "\\\\")
         self.assert_refused(
             ValueError,
             f"^Mesh\\('ballShape'\\).load: {q} holds another topology than 'ballShape' \\(8 vertices and 6 faces "
@@ -668,7 +668,7 @@ class TestMesh(_Case):
         )
         self.assertEqual(mesh_state("ballShape"), before)
         # the same counts, other face lists
-        data = Mesh("body").serialize(uvs=False)
+        data         = Mesh("body").serialize(uvs=False)
         data.indices = np.roll(np.asarray(data.indices), 1)
         copy         = Mesh.load(path, name="copy", uuids=False)
         self.assert_refused(ValueError, "holds another topology", lambda: copy.load(data))
@@ -696,7 +696,7 @@ class TestMesh(_Case):
     def test_the_node_form_checks_the_uvs_first(self):
         _, path, uvs = self.saved()
         ball_uv = Mesh(cmds.polySphere(name="ball", constructionHistory=False)[0]).serialize()[1]
-        before = mesh_state("bodyShape")
+        before  = mesh_state("bodyShape")
         with self.assertRaisesRegex(RuntimeError, "face counts for 6 faces"):
             Mesh("body").load(path, ball_uv)
         self.assertEqual(mesh_state("bodyShape"), before)
@@ -728,7 +728,7 @@ class TestNurbsCurve(_Case):
     def sources(self):
         """``{label: shape}``: an open curve, a periodic circle, uneven knots, a moved one."""
         out = {
-            "open": cmds.curve(point=[(0, 0, 0), (1, 0, 1), (2, 0, 0), (3, 0, 1), (4, 0, 0)], name="open_c"),
+            "open":   cmds.curve(point=[(0, 0, 0), (1, 0, 1), (2, 0, 0), (3, 0, 1), (4, 0, 0)], name="open_c"),
             "circle": cmds.circle(name="circ", constructionHistory=False, sections=8)[0],
             "uneven": cmds.curve(point=[(0, 0, 0), (1, 0, 1), (2, 0, 0), (3, 0, 1), (4, 0, 0)],
                                  knot=[0, 0, 0, 1, 5, 5, 5], name="uneven"),
@@ -774,7 +774,7 @@ class TestNurbsCurve(_Case):
 
     def test_data_objects_paths_and_names(self):
         shape = self.sources()["circle"]
-        data = NurbsCurve(shape).serialize()
+        data  = NurbsCurve(shape).serialize()
         NurbsCurve(shape).save(self.path("c.npz"))
         first = NurbsCurve.load(data, uuids=False)
         # a NurbsCurveData holds no name: Maya's curve<N> (re-pinned on cgmath's shape model)
@@ -821,7 +821,7 @@ class TestNurbsCurve(_Case):
         cmds.xform("copy.cv[0:2]", translation=(0, 2, 0), relative=True)
         cmds.xform("copy", translation=(0, 0, 3))
         edited = _cvs(str(copy))
-        uuid = cmds.ls(str(copy), uuid=True)
+        uuid   = cmds.ls(str(copy), uuid=True)
         self.ready()
         self.assertIs(copy.load(self.path("c.npz"), world_space=True), copy)
         np.testing.assert_allclose(_cvs(str(copy)), source, atol=1e-9)
@@ -841,7 +841,7 @@ class TestNurbsCurve(_Case):
         shapes = self.sources()
         NurbsCurve(shapes["circle"]).save(self.path("c.npz"))
         NurbsCurve(shapes["open"]).save(self.path("o.npz"))
-        q = repr(self.path("c.npz")).replace("\\", "\\\\")
+        q    = repr(self.path("c.npz")).replace("\\", "\\\\")
         name = shapes["open"]
         for label, target, path, text in (
             ("count and form", shapes["open"], self.path("c.npz"),
@@ -871,8 +871,8 @@ class TestNurbsSurface(_Case):
 
     def sources(self):
         out = {
-            "plane": cmds.nurbsPlane(name="plane", constructionHistory=False, u=3, v=2)[0],
-            "sphere": cmds.sphere(name="ball", constructionHistory=False)[0],
+            "plane":    cmds.nurbsPlane(name="plane", constructionHistory=False, u=3, v=2)[0],
+            "sphere":   cmds.sphere(name="ball", constructionHistory=False)[0],
             "cylinder": cmds.cylinder(name="cyl", constructionHistory=False)[0],
         }
         cmds.xform("ball", translation=(0, 3, 0))
@@ -968,9 +968,9 @@ class TestSkinCluster(_Case):
         j1 = Joint.create(name="j1")
         j2 = Joint.create(name="j2", parent=j1)
         j2.t.set(0, 1, 0)
-        geo = Node(cmds.polyCube(name="geo", constructionHistory=False, height=2, sy=4)[0])
-        skin = SkinCluster.create(geo, [j1, j2])
-        weights = skin.get_weights()
+        geo           = Node(cmds.polyCube(name="geo", constructionHistory=False, height=2, sy=4)[0])
+        skin          = SkinCluster.create(geo, [j1, j2])
+        weights       = skin.get_weights()
         weights[:, 0] = np.linspace(0, 1, len(weights))
         weights[:, 1] = 1 - weights[:, 0]
         skin.set_weights(weights)
@@ -994,11 +994,11 @@ class TestSkinCluster(_Case):
         # D2: SkinCluster.load() creates, as create does: the geometry's own skin is deleted first
         geo, skin, weights = self.bound()
         skin.save(self.path("skin.npz"))
-        old = cmds.ls("geo_skincluster", uuid=True)
+        old   = cmds.ls("geo_skincluster", uuid=True)
         uuids = lambda: cmds.ls(cmds.ls(type="skinCluster"), uuid=True)  # noqa: E731
         self.ready()
         again = SkinCluster.load(self.path("skin.npz"), geo)
-        new = cmds.ls("geo_skincluster", uuid=True)
+        new   = cmds.ls("geo_skincluster", uuid=True)
         self.assert_kept_selection()
         self.assertEqual(cmds.ls(type="skinCluster"), ["geo_skincluster"])
         self.assertNotEqual(new, old)
@@ -1013,7 +1013,7 @@ class TestSkinCluster(_Case):
     def test_flags_and_data_objects(self):
         geo, skin, weights = self.bound()
         data = skin.serialize()
-        new = SkinCluster.load(data, geo, name="hero_skin", skinningMethod=1)
+        new  = SkinCluster.load(data, geo, name="hero_skin", skinningMethod=1)
         self.assertEqual((str(new), cmds.getAttr("hero_skin.skinningMethod")), ("hero_skin", 1))
         np.testing.assert_array_equal(new.get_weights(), weights)
         skin_path = pathlib.Path(self.path("skin.json"))
@@ -1041,7 +1041,7 @@ class TestSkinCluster(_Case):
         geo, skin, _ = self.bound()
         Mesh("geo").save(self.path("m.npz"))
         skin.save(self.path("skin.npz"))
-        small = Node(cmds.polyCube(name="small", constructionHistory=False)[0])
+        small  = Node(cmds.polyCube(name="small", constructionHistory=False)[0])
         before = skin_state("geo_skincluster")
         for label, call, error, text in (
             ("a mesh file", lambda: SkinCluster.load(self.path("m.npz"), geo), TypeError, "holds a MeshData; the skin is a SkinData$"),
@@ -1073,7 +1073,7 @@ class TestSkinCluster(_Case):
         geo, skin, weights = self.bound()
         j3 = Joint.create(name="j3", parent="j2")
         j3.t.set(0, 1, 0)
-        data = skin.serialize()
+        data            = skin.serialize()
         data.influences = ["j1", "j3"]  # the file names j3, not j2
         skin.load(data)
         self.assertEqual([j.get_short_name() for j in skin.get_influence_objects()], ["j1", "j3"])
@@ -1142,10 +1142,10 @@ class TestBlendShape(_Case):
 
     def test_the_data_object_is_not_changed(self):
         base, bs = self.shaped()
-        data = bs.serialize()
+        data            = bs.serialize()
         data[0].offsets = np.vstack([data[0].offsets, [[1e-9, 0, 0]]])
         data[0].indices = np.append(data[0].indices, 6)
-        before = [(np.asarray(d.indices).copy(), np.asarray(d.offsets).copy()) for d in data]
+        before          = [(np.asarray(d.indices).copy(), np.asarray(d.offsets).copy()) for d in data]
         BlendShape.load(data, base)
         bs.load(data)
         for (indices, offsets), d in zip(before, data):
@@ -1178,9 +1178,9 @@ class TestBlendShape(_Case):
         self.assertIs(bs.load(self.path("face2.npz")), bs)
         self.assertEqual(bs.get_targets(), ["smile", "frown", "extra", "brow"])
         got = self.offsets(bs)
-        self.assertEqual(got["smile"], ([3], [[1.0, 1.0, 1.0]]))
-        self.assertEqual(got["extra"], edited["extra"])  # not in the file: kept
-        self.assertEqual(got["brow"], ([2], [[0.0, 3.0, 0.0]]))
+        self.assertEqual(got["smile"],     ([3], [[1.0, 1.0, 1.0]]))
+        self.assertEqual(got["extra"],     edited["extra"])  # not in the file: kept
+        self.assertEqual(got["brow"],      ([2], [[0.0, 3.0, 0.0]]))
         self.assertEqual(self.undo_name(), "rig.BlendShape.load")
         self.undo_steps(1)
         self.assertEqual(self.offsets(bs), edited)
@@ -1212,8 +1212,8 @@ class TestHierarchy(_Case):
     a node's load_hierarchy is refused."""
 
     def test_the_round_trip_in_each_format(self):
-        root = _skeleton()
-        names = ["root", "spine", "tip", "grp"]
+        root     = _skeleton()
+        names    = ["root", "spine", "tip", "grp"]
         matrices = _world_matrices(names)
         for ext in FORMATS:
             with self.subTest(ext=ext):
@@ -1224,8 +1224,8 @@ class TestHierarchy(_Case):
                 nodes = Joint.load_hierarchy(path)
                 self.assertIsInstance(nodes, List)
                 self.assertEqual([n.get_short_name() for n in nodes], ["root", "spine", "tip", "grp"])
-                self.assertEqual([type(n).__name__ for n in nodes], ["Joint", "Joint", "Transform", "Transform"])
-                self.assertEqual(nodes[1].get_long_name(), "|root|spine")
+                self.assertEqual([type(n).__name__ for n in nodes],   ["Joint", "Joint", "Transform", "Transform"])
+                self.assertEqual(nodes[1].get_long_name(),            "|root|spine")
                 for name, matrix in _world_matrices(names).items():
                     np.testing.assert_allclose(matrix, matrices[name], atol=1e-9)
                 self.assertEqual(cmds.getAttr("spine.twist"), 2.5)
@@ -1258,7 +1258,7 @@ class TestHierarchy(_Case):
         root = _skeleton()
         root.save_hierarchy(self.path("skel.npz"))
         matrices = _world_matrices(["root", "spine"])
-        rig_grp = Transform.create(name="rig_grp")
+        rig_grp  = Transform.create(name="rig_grp")
         rig_grp.t.set(10, 0, 0)
         # re-pinned (user decision 2026-10-29: local by default): the world matrices by keyword
         kept = Transform.load_hierarchy(self.path("skel.npz"), parent="rig_grp", world_space=True, uuids=False)
@@ -1288,8 +1288,8 @@ class TestHierarchy(_Case):
                         cls.load_hierarchy(self.path("no_such_file.npz"), world_space=value)
 
     def test_data_objects_paths_and_a_clip(self):
-        root = _skeleton()
-        data = root.serialize_hierarchy()
+        root  = _skeleton()
+        data  = root.serialize_hierarchy()
         nodes = Transform.load_hierarchy(data, uuids=False)
         self.assertEqual(nodes[0].get_short_name(), "root1")
         root.save_hierarchy(pathlib.Path(self.path("skel.npz")))
@@ -1383,9 +1383,9 @@ class TestStatements(MayaTestCase):
         cmds.polyCube(name="c", constructionHistory=False)
         directory = tempfile.mkdtemp()
         try:
-            path = Mesh("c").save(os.path.join(directory, "c.npz"))
+            path       = Mesh("c").save(os.path.join(directory, "c.npz"))
             registered = []
-            real = journal._register
+            real       = journal._register
 
             def spy(ops):
                 registered.append(len(ops))

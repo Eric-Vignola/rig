@@ -41,7 +41,7 @@ from rig.nodetypes import Blinn
 from rig._tests._base import MayaTestCase
 
 
-RIG_TAG = "__rig__"
+RIG_TAG  = "__rig__"
 
 _OPTIONS = ("skip_selection", "create_containers", "flatten_containers", "cleanup_on_exit", "cleanup_tags")
 
@@ -172,7 +172,7 @@ class TestTypedCreateInContainer(MayaTestCase):
                 frames = _frame_uuids()
         self.assertEqual(str(typed), "inner_x")
         self.assertEqual(str(short), "inner_y")
-        self.assertEqual(str(dsl), "inner_z")
+        self.assertEqual(str(dsl),   "inner_z")
         self.assertEqual(str(joint), "inner_j")
         self.assertEqual(str(plain), "transform1")
         for node in (typed, short, dsl, joint, plain):
@@ -253,7 +253,7 @@ class TestTypedCreateInContainer(MayaTestCase):
             def build(cls, name=None):
                 return cls.create(name=name)
 
-        hook = dg_node_module._TYPED_CREATE_HOOK
+        hook                              = dg_node_module._TYPED_CREATE_HOOK
         dg_node_module._TYPED_CREATE_HOOK = None
         try:
             with container("box") as box:
@@ -262,8 +262,8 @@ class TestTypedCreateInContainer(MayaTestCase):
                     built = _Rig.build(name="b", container=True)
         finally:
             dg_node_module._TYPED_CREATE_HOOK = hook
-        self.assertEqual(str(node), "x")
-        self.assertEqual(str(built), "b")
+        self.assertEqual(str(node),     "x")
+        self.assertEqual(str(built),    "b")
         self.assertEqual(_members(box), [])
 
     # -- 2 selection -- #
@@ -343,7 +343,7 @@ class TestTypedCreateInContainer(MayaTestCase):
         j2   = cmds.createNode("joint", name="j2", parent=j1)
         cube = self._cube()
         with container("box") as box:
-            skin = SkinCluster.create(cube, [j1, j2])
+            skin   = SkinCluster.create(cube, [j1, j2])
             before = _frame_uuids()
             # set_influence_objects makes a temporary joint and deletes it
             skin.set_influence_objects([j1])
@@ -396,11 +396,11 @@ class TestTypedCreateInContainer(MayaTestCase):
                         md_cls.create(name="md"),
                         Node.create("transform", name="n"),
                     ]
-                    counts = (by_name.call_count, tracked.call_count)
-                    mesh   = Mesh.create(data, name="m")
+                    counts      = (by_name.call_count, tracked.call_count)
+                    mesh        = Mesh.create(data, name="m")
                     counts_mesh = (by_name.call_count, tracked.call_count)
-                    helped = _WithHelper.create(name="w")
-                    frames = _frame_uuids()
+                    helped      = _WithHelper.create(name="w")
+                    frames      = _frame_uuids()
         self.assertEqual(counts, (0, 0))
         self.assertEqual(counts_mesh, (2, 1))
         self.assertEqual(tracked.call_count, 2)
@@ -463,15 +463,15 @@ class TestTypedCreateInContainer(MayaTestCase):
             with container("inner"):
                 layer = DisplayLayer.create(name="L", container=True)
                 found = ObjectSet.create(name="S", container=True)
-        self.assertEqual(str(layer), "L")
-        self.assertEqual(str(found), "S")
+        self.assertEqual(str(layer),      "L")
+        self.assertEqual(str(found),      "S")
         self.assertEqual(_members(outer), ["L", "S"])
 
     def test_materials_and_layers_leave_the_same_scene_inside_a_scope(self):
         def build():
             cube = Node(self._cube())
-            cube << Blinn.define("red")   # re-pinned (round 4b NC7): a material is a node
-            cube << Layer.define("lay")   # re-pinned (round 4b NC6): Layer is DisplayLayer
+            cube << Blinn.define("red")  # re-pinned (round 4b NC7): a material is a node
+            cube << Layer.define("lay")  # re-pinned (round 4b NC6): Layer is DisplayLayer
 
         def scene():
             return sorted(
@@ -520,9 +520,9 @@ class TestTypedCreateInContainer(MayaTestCase):
             xform = Transform.create(name="xform")
         self.assertEqual(_tag_state(typed), (True, True, True, True))
         self.assertEqual(_tag_state(typed), _tag_state(dsl))
-        self.assertEqual(_tag_state(meta), (False,))
+        self.assertEqual(_tag_state(meta),  (False,))
         self.assertEqual(_tag_state(xform), (False,))
-        self.assertEqual(_members(box), ["dsl_md", "meta", "typed_md", "xform"])
+        self.assertEqual(_members(box),     ["dsl_md", "meta", "typed_md", "xform"])
         # outside a scope nothing changes: a typed create tags nothing
         self.assertEqual(_tag_state(md_cls.create(name="free_md")), (False,))
 
@@ -534,17 +534,17 @@ class TestTypedCreateInContainer(MayaTestCase):
         cmds.xform(ref, t=(0.1, 0, 0.2), ws=True)
         with container("outer") as outer:
             with container("inner"):
-                loose = Transform.create(name="loose", container=False)
-                fol   = Follicle.create_on_mesh(plane, ref, name="fol", container=False)
-                md    = Node.create("multiplyDivide", name="md", container=False)
-                kept  = Transform.create(name="kept", container=True)
+                loose  = Transform.create(name="loose", container=False)
+                fol    = Follicle.create_on_mesh(plane, ref, name="fol", container=False)
+                md     = Node.create("multiplyDivide", name="md", container=False)
+                kept   = Transform.create(name="kept", container=True)
                 frames = _frame_uuids()
         # container=False means what it means for container.createNode, on
         # every creator: the nodes are not registered; the flattened prefix
         # (and an eligible type's GC tag) still apply
         self.assertEqual(str(loose), "inner_loose")
-        self.assertEqual(str(fol), "inner_folShape")
-        self.assertEqual(str(md), "inner_md")
+        self.assertEqual(str(fol),   "inner_folShape")
+        self.assertEqual(str(md),    "inner_md")
         self.assertTrue(_owned(md))
         for node in (loose, fol, fol.get_parent(), md):
             self.assertIsNone(_owner(node))
@@ -739,10 +739,10 @@ class TestTypedCreateInContainer(MayaTestCase):
                 typed = Transform.create(name="x")
                 dsl   = Node.create("transform", name="y")
         cmds.namespace(set=":")
-        self.assertEqual(str(typed), "ns:inner_x")
-        self.assertEqual(str(dsl), "ns:inner_y")
+        self.assertEqual(str(typed),    "ns:inner_x")
+        self.assertEqual(str(dsl),      "ns:inner_y")
         self.assertEqual(_owner(typed), str(outer))
-        self.assertEqual(_owner(dsl), str(outer))
+        self.assertEqual(_owner(dsl),   str(outer))
 
     # -- 14 the bridges -- #
 
@@ -757,7 +757,7 @@ class TestTypedCreateInContainer(MayaTestCase):
 
     def test_outside_a_scope_nothing_changes(self):
         md_cls = self._md_class()
-        free = Transform.create(name="free")
+        free   = Transform.create(name="free")
         self.assertEqual(cmds.ls(selection=True), ["free"])
         self.assertIsNone(_owner(free))
         self.assertEqual(_tag_state(md_cls.create(name="md")), (False,))

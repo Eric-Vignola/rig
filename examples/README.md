@@ -137,13 +137,13 @@ from rig import Node, List
 from rig.bridges import commands as rc
 from rig.examples import rail_spine_simple, rail_spine, limb_twist, in_betweens, perspective_image_planes, image_loop
 
-controls = rc.ls(selection=True)                                # a List of the selected controls
+controls = rc.ls(selection=True)                                                                     # a List of the selected controls
 rail     = rail_spine_simple.create_simple_rail(controls, riders=10)
 rail     = rail_spine.create_rail(controls, 20, orient_controls=controls, scale_controls=controls)
 twist    = limb_twist.create_limb_twist(controls[0].wm, controls[1].wm, count=5, node_type="joint")  # .root .twists
-mids     = in_betweens.create_in_betweens(controls[0].wm, controls[1].wm, count=3)               # a List
-setup    = perspective_image_planes.create_setup("camera1", 5)  # .camera .planes .shapes
-loop     = image_loop.create_plane(image_loop.LOOP_FRAMES)     # .transform .shape .material .texture
+mids     = in_betweens.create_in_betweens(controls[0].wm, controls[1].wm, count=3)                   # a List
+setup    = perspective_image_planes.create_setup("camera1", 5)                                       # .camera .planes .shapes
+loop     = image_loop.create_plane(image_loop.LOOP_FRAMES)                                           # .transform .shape .material .texture
 ```
 
 The `__main__` block at the bottom of each file is a demo: open the file
@@ -288,8 +288,8 @@ cmds.file(new=True, force=True)
 from rig import set_options
 from rig.examples import rail_spine
 
-set_options(create_containers=True)                        # False shows the raw graph instead of railNode1
-set_options(fuse=False)                                    # True: the riders fused into rigExpression nodes
+set_options(create_containers=True)  # False shows the raw graph instead of railNode1
+set_options(fuse=False)              # True: the riders fused into rigExpression nodes
 
 controls = List(Node(cmds.spaceLocator()[0]) for _ in range(5))
 controls.ty << [0, 5, 10, 15, 20]                          # one height each
@@ -324,8 +324,8 @@ controls[1].s        << [5, 0.1, 5]  # a fat, flat second control
 
 print(round(rail.stretchRatio.get(), 4))                   # 0.8016  -- the curve got longer
 mid = Node(riders[5])
-print(world(mid, "t"))                     # [4.436, 2.805, 0.0]
-print(world(mid, "s"))                     # [2.671, 0.245, 2.671]  -- elerp toward control 1
+print(world(mid, "t"))  # [4.436, 2.805, 0.0]
+print(world(mid, "s"))  # [2.671, 0.245, 2.671]  -- elerp toward control 1
 ```
 
 Twenty riders with orient and scale is about 1,600 nodes in `railNode1`
@@ -398,19 +398,19 @@ lowerarm.r << (-90, 0, 0)                                     # its -Y lines up 
 
 twist = limb_twist.create_limb_twist(upperarm.wm, lowerarm.wm, count=5, node_type="cube", start_axis=2, end_axis=1,
                                      end_invert=True)
-print(twist.root, [str(node) for node in twist.twists])    # limbTwist1 ['twist1', 'twist2', 'twist3', 'twist4', 'twist5']
-print(cmds.listAttr(str(twist.root), userDefined=True))    # ['startAxis', 'startInvert', 'endAxis', 'endInvert']
-print(cmds.nodeType(str(twist.twists[0].get_shape())))     # mesh
-print(twist.twists.u.get())                                # [0.   0.25 0.5  0.75 1.  ]
-print(world(twist.twists, "tx"))                           # [0.0, 2.5, 5.0, 7.5, 10.0]
-print(world(twist.twists, "rx"))                           # [90.0, 90.0, 90.0, 90.0, 90.0]
+print(twist.root, [str(node) for node in twist.twists])  # limbTwist1 ['twist1', 'twist2', 'twist3', 'twist4', 'twist5']
+print(cmds.listAttr(str(twist.root), userDefined=True))  # ['startAxis', 'startInvert', 'endAxis', 'endInvert']
+print(cmds.nodeType(str(twist.twists[0].get_shape())))   # mesh
+print(twist.twists.u.get())                              # [0.   0.25 0.5  0.75 1.  ]
+print(world(twist.twists, "tx"))                         # [0.0, 2.5, 5.0, 7.5, 10.0]
+print(world(twist.twists, "rx"))                         # [90.0, 90.0, 90.0, 90.0, 90.0]
 
 lowerarm.rx << 0                                              # twist the end 90 degrees about the limb
 print(world(twist.twists, "rx"))                           # [90.0, 112.5, 135.0, 157.5, 180.0]
 
 twist.twists[1].u << 0.5                                      # slide twist2 to the middle
-print(world(twist.twists, "tx"))                           # [0.0, 5.0, 5.0, 7.5, 10.0]
-print(world(twist.twists, "rx"))                           # [90.0, 135.0, 135.0, 157.5, 180.0]
+print(world(twist.twists, "tx"))  # [0.0, 5.0, 5.0, 7.5, 10.0]
+print(world(twist.twists, "rx"))  # [90.0, 135.0, 135.0, 157.5, 180.0]
 ```
 
 Each twist node takes its `u`'s share of the twist: none on `twist1`, a
@@ -454,13 +454,13 @@ end.r << (0, 90, 0)
 end.s << (2, 2, 2)
 
 mids = in_betweens.create_in_betweens(start.wm, end.wm, count=3, node_type="locator")
-print([str(node) for node in mids])         # ['inBetween1', 'inBetween2', 'inBetween3']
-print(mids.weight.get())                    # [0.25 0.5  0.75]
-print(world(mids, "tx"))                    # [2.5, 5.0, 7.5]
-print(world(mids, "ry"))                    # [22.5, 45.0, 67.5]
-print(world(mids, "sx"))                    # [1.25, 1.5, 1.75]
-print(mids.tx.get())                        # [0. 0. 0.]  -- the channels stay at 0, free to offset a node
-print(len(cmds.ls(type="blendMatrix")), len(cmds.ls(type="decomposeMatrix")))   # 3 0
+print([str(node) for node in mids])                                            # ['inBetween1', 'inBetween2', 'inBetween3']
+print(mids.weight.get())                                                       # [0.25 0.5  0.75]
+print(world(mids, "tx"))                                                       # [2.5, 5.0, 7.5]
+print(world(mids, "ry"))                                                       # [22.5, 45.0, 67.5]
+print(world(mids, "sx"))                                                       # [1.25, 1.5, 1.75]
+print(mids.tx.get())                                                           # [0. 0. 0.]  -- the channels stay at 0, free to offset a node
+print(len(cmds.ls(type="blendMatrix")), len(cmds.ls(type="decomposeMatrix")))  # 3 0
 
 mids[1].weight << 0.9                        # slide inBetween2 most of the way to end
 print(world(mids, "tx"))                    # [2.5, 9.0, 7.5]
@@ -603,7 +603,7 @@ reads.
 ```python
 cmds.file(new=True, force=True)
 ball = image_loop.create_plane(image_loop.LOOP_FRAMES, name="ball")
-print(ball.shape.sequenceStart.get(), ball.shape.sequenceEnd.get())   # 1 24
+print(ball.shape.sequenceStart.get(), ball.shape.sequenceEnd.get())  # 1 24
 print(os.path.basename(ball.shape.sequenceName.get()))               # loop.0001.png
 print(cmds.getAttr(f"{ball.texture}.fileHasAlpha"))                  # True
 ```
@@ -638,7 +638,7 @@ Now, with the shader node classes of `rig.nodetypes`:
 
 <!-- notest -->
 ```python
-texture  = rn.file()
+texture = rn.file()
 material = Lambert.create(
     name         = name,
     container    = True,

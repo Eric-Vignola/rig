@@ -47,14 +47,14 @@ class TestFailedValueLeavesNothing(_Case):
     """Review blockers (safety D1, attrs_undo AC/Y): no half-built node."""
 
     CALLS = {
-        "Transform.define":   lambda: Transform.define("y", t=(1, 2)),
-        "Transform.create":   lambda: Transform.create(name="c2", tx=1, visibility=[1, 2]),
-        "Node.create typed":  lambda: Node.create("transform", name="c3", t=(1, 2)),
-        "Node.create DG":     lambda: Node.create("multiplyDivide", name="md", input1=(1, 2)),
-        "Node.define DG":     lambda: Node.define("multiplyDivide", "md", input1=(1, 2)),
-        "Blinn.define":       lambda: Blinn.define("red", color=(1, 0)),
-        "Blinn.create":       lambda: Blinn.create(name="red", color=(1, 0)),
-        "Material.create":    lambda: Material.create(type="phong", name="ph", color=(1, 0)),
+        "Transform.define":    lambda: Transform.define("y", t=(1, 2)),
+        "Transform.create":    lambda: Transform.create(name="c2", tx=1, visibility=[1, 2]),
+        "Node.create typed":   lambda: Node.create("transform", name="c3", t=(1, 2)),
+        "Node.create DG":      lambda: Node.create("multiplyDivide", name="md", input1=(1, 2)),
+        "Node.define DG":      lambda: Node.define("multiplyDivide", "md", input1=(1, 2)),
+        "Blinn.define":        lambda: Blinn.define("red", color=(1, 0)),
+        "Blinn.create":        lambda: Blinn.create(name="red", color=(1, 0)),
+        "Material.create":     lambda: Material.create(type="phong", name="ph", color=(1, 0)),
         "DisplayLayer.define": lambda: DisplayLayer.define("L", color=[1, 2]),
         "DisplayLayer.create": lambda: DisplayLayer.create(name="L", color=[1, 2]),
     }
@@ -103,9 +103,9 @@ class TestFailedValueLeavesNothing(_Case):
     def test_a_create_with_attributes_is_one_undo_step(self):
         cmds.flushUndo()
         for label, call in {
-            "Transform.create": lambda: Transform.create(name="t", tx=1, ty=2, rotateOrder="xzy"),
-            "Node.create typed": lambda: Node.create("transform", name="t", tx=1, ty=2),
-            "Node.create DG":    lambda: Node.create("multiplyDivide", name="md", input1X=3, operation="divide"),
+            "Transform.create":    lambda: Transform.create(name="t", tx=1, ty=2, rotateOrder="xzy"),
+            "Node.create typed":   lambda: Node.create("transform", name="t", tx=1, ty=2),
+            "Node.create DG":      lambda: Node.create("multiplyDivide", name="md", input1X=3, operation="divide"),
             "DisplayLayer.create": lambda: DisplayLayer.create(name="L", displayType=2, visibility=False),
         }.items():
             with self.subTest(label):
@@ -219,9 +219,9 @@ class TestOneLookupRule(_Case):
             with self.subTest(relativeNames=relative):
                 cmds.namespace(relativeNames=relative)
                 before = _scene()
-                self.assertEqual(Transform("sub:x").get_uuid(), root)
-                self.assertEqual(Node("sub:x").get_uuid(), root)
-                self.assertEqual(Node("sub:x.tx").get_uuid(), root)
+                self.assertEqual(Transform("sub:x").get_uuid(),        root)
+                self.assertEqual(Node("sub:x").get_uuid(),             root)
+                self.assertEqual(Node("sub:x.tx").get_uuid(),          root)
                 self.assertEqual(Transform.define("sub:x").get_uuid(), root)
                 self.assertTrue(Transform.exists("sub:x"))
                 self.assertEqual(Transform(":char:sub:x").get_uuid(), inner)
@@ -244,32 +244,32 @@ class TestOneLookupRule(_Case):
         cmds.namespace(setNamespace="char")
         # only :char:grp: every create parents under it, as define does
         for label, call in {
-            "Transform.create":  lambda: Transform.create(name="a", parent="grp"),
-            "Node.create":       lambda: Node.create("transform", name="b", parent="grp"),
-            "rn.transform":      lambda: rn.transform(name="c", parent="grp"),
+            "Transform.create":     lambda: Transform.create(name="a", parent="grp"),
+            "Node.create":          lambda: Node.create("transform", name="b", parent="grp"),
+            "rn.transform":         lambda: rn.transform(name="c", parent="grp"),
             "container.createNode": lambda: container.createNode("transform", name="d", parent="grp"),
-            "Transform.define":  lambda: Transform.define("e", parent="grp"),
+            "Transform.define":     lambda: Transform.define("e", parent="grp"),
         }.items():
             with self.subTest(label):
                 self.assertEqual(call().get_parent().get_long_name(), "|char:grp")
         cmds.createNode("transform", name=":grp")
         # :grp and :char:grp: every create refuses, as define does
         for label, call in {
-            "Transform.create":  lambda: Transform.create(name="a", parent="grp"),
-            "Node.create":       lambda: Node.create("transform", name="b", parent="grp"),
-            "rn.transform":      lambda: rn.transform(name="c", parent="grp"),
+            "Transform.create":     lambda: Transform.create(name="a", parent="grp"),
+            "Node.create":          lambda: Node.create("transform", name="b", parent="grp"),
+            "rn.transform":         lambda: rn.transform(name="c", parent="grp"),
             "container.createNode": lambda: container.createNode("transform", name="d", parent="grp"),
-            "Transform.define":  lambda: Transform.define("e2", parent="grp"),
+            "Transform.define":     lambda: Transform.define("e2", parent="grp"),
         }.items():
             with self.subTest(label):
                 self.assertLeavesNothing(AmbiguousNodeError, call)
         cmds.namespace(setNamespace=":")
         # a parent= typo raises, where Maya made the node at the world with a warning
         for label, call in {
-            "rn.transform":      lambda: rn.transform(name="c", parent="gpr"),
-            "rn.joint":          lambda: rn.joint(name="j", parent="gpr"),
+            "rn.transform":         lambda: rn.transform(name="c", parent="gpr"),
+            "rn.joint":             lambda: rn.joint(name="j", parent="gpr"),
             "container.createNode": lambda: container.createNode("transform", name="k", p="gpr"),
-            "Transform.create":  lambda: Transform.create(name="t", parent="gpr"),
+            "Transform.create":     lambda: Transform.create(name="t", parent="gpr"),
         }.items():
             with self.subTest(label):
                 self.assertLeavesNothing(NodeNotFoundError, call, "no DAG node named 'gpr'")
@@ -345,9 +345,9 @@ class TestRedeclareFixes(_Case):
                 with self.assertRaisesRegex(TypeError, text):
                     Float("qd", **kwargs)
         # overwrite=True never deletes an attribute it cannot add again
-        self.node << Float("qd") << 1
-        self.node.qd << self.drv.tx
-        self.node << Vector("qv", dv=[1, 2, 3])
+        self.node     << Float("qd") << 1
+        self.node.qd  << self.drv.tx
+        self.node     << Vector("qv", dv=[1, 2, 3])
         self.node.qvY << self.drv.tx
         before = (self._state("rd.qd"), cmds.getAttr("rd.qv"), _inputs("rd.qvY"))
         for spec in (
@@ -391,9 +391,9 @@ class TestRedeclareFixes(_Case):
     def test_one_redeclaration_is_one_undo_step(self):
         from rig.spec import Float, Vector
 
-        self.node << Float("qw", max=3) << 2
+        self.node    << Float("qw", max=3) << 2
         self.node.qw << self.drv.tx
-        self.node << Vector("qv")
+        self.node    << Vector("qv")
         cmds.flushUndo()
         for spec, plug in (
             (Float("qw", max=20, nn="After", hidden=True, k=False), "rd.qw"),
@@ -418,8 +418,8 @@ class TestRedeclareFixes(_Case):
                 for p in parts
             ]
 
-        self.node << Vector("qv", hidden=True, nn="Vee", k=False)
-        self.node << Vector("qv", hidden=False, nn="Other", k=True)
+        self.node << Vector("qv",    hidden=True,  nn="Vee",   k=False)
+        self.node << Vector("qv",    hidden=False, nn="Other", k=True)
         self.node << Vector("fresh", hidden=False, nn="Other", k=True)
         self.assertEqual(look("qv"), [(h, n.replace("Other", "Other"), k) for h, n, k in look("fresh")])
         self.node << Vector("qv", hidden=True)
@@ -684,9 +684,9 @@ class TestMaterialEngines(_Case):
         cmds.sets("cube.f[5]", edit=True, forceElement="b2SG")
         before = _scene()
         self.assertIn(self.cube.f[4:6], blue)
-        self.assertEqual(list(self.cube >> blue), [4, 5])
+        self.assertEqual(list(self.cube >> blue),     [4, 5])
         self.assertEqual(Material.of(self.cube.f[4]), [ShadingEngine("b1SG")])
-        self.assertEqual(Blinn.of(self.cube.f[4]), [blue])
+        self.assertEqual(Blinn.of(self.cube.f[4]),    [blue])
         self.assertLeavesNothing(ValueError, lambda: self.cube << blue, "feeds 2 shading engines")
         self.cube.f[4:6] << -blue
         self.assertEqual((_sets("cube.f[4]"), _sets("cube.f[5]")), ([], []))
@@ -721,7 +721,7 @@ class TestQueriesAnswerByContents(_Case):
         crv  = Node(cmds.circle(name="crv", constructionHistory=False)[0])
         red  = Blinn.define("red")
         lay  = DisplayLayer.define("L")
-        cube << red
+        cube         << red
         cube.vtx[:3] << Tag("cap")
         before = _scene()
         for lhs, kind in (
@@ -781,7 +781,7 @@ class TestPairBroadcast(_Case):
         sph  = Node(cmds.polySphere(name="sph", constructionHistory=False)[0])
         grp  = Node(cmds.group(empty=True, name="grp"))
         red, blue = Blinn.define("red"), Blinn.define("blue")
-        lay = DisplayLayer.define("L")
+        lay     = DisplayLayer.define("L")
         engines = _sets("cubeShape")
         for call in (lambda: List([cube, grp]) << [red, blue], lambda: List([cube, sph.tx]) << [red, lay]):
             self.assertLeavesNothing(TypeError, call)

@@ -38,7 +38,7 @@ from rig._tests.test_class_saveload import _Case
 
 class TestABlendShapesLiveTarget(_Case):
     def test_the_load_disconnects_the_live_mesh(self):
-        base = cmds.polyCube(name="base", ch=False)[0]
+        base  = cmds.polyCube(name="base", ch=False)[0]
         smile = cmds.polyCube(name="smile", ch=False)[0]
         cmds.move(0, 1, 0, "smile.vtx[0]", relative=True)
         bs = BlendShape.create(Node(smile), Node(base), name="bs")
@@ -58,7 +58,7 @@ class TestABlendShapesLiveTarget(_Case):
     def test_one_undo_step(self):
         """guard: the load and its disconnect are one undo step, which brings the live
         mesh back."""
-        base = cmds.polyCube(name="base", ch=False)[0]
+        base  = cmds.polyCube(name="base", ch=False)[0]
         smile = cmds.polyCube(name="smile", ch=False)[0]
         cmds.move(0, 1, 0, "smile.vtx[0]", relative=True)
         bs = BlendShape.create(Node(smile), Node(base), name="bs")
@@ -91,7 +91,7 @@ class TestADeformedShape(_Case):
         self.assertIn("Deleting its history would delete the deformers", text)
         self.assertNotIn("delete the history", text)
         # the route it names works, and the deformed shape follows
-        data = Mesh("bodyShape").serialize(uvs=False, world_space=False)
+        data        = Mesh("bodyShape").serialize(uvs=False, world_space=False)
         data.points = np.asarray(data.points) * 2.0
         Mesh("bodyShapeOrig").load(data, world_space=False)
         box = cmds.exactWorldBoundingBox("body")
@@ -123,8 +123,8 @@ class TestADeformedShape(_Case):
 
 class TestTheArguments(_Case):
     def skinned(self):
-        geo = Node(cmds.polyCube(name="body", ch=False)[0])
-        j1 = Joint.create(name="j1")
+        geo  = Node(cmds.polyCube(name="body", ch=False)[0])
+        j1   = Joint.create(name="j1")
         skin = SkinCluster.create(geo, [j1])
         return geo, skin
 
@@ -145,8 +145,8 @@ class TestTheArguments(_Case):
     def test_the_class_form_takes_a_space_of_its_own(self):
         """Re-pinned (user decision 2026-10-30): world_space= of the class form says where a new
         shape's points land, so it names no other form: only what it holds is refused."""
-        t = cmds.polyCube(name="body", ch=False)[0]
-        md = Mesh("bodyShape").serialize(uvs=False)
+        t   = cmds.polyCube(name="body", ch=False)[0]
+        md  = Mesh("bodyShape").serialize(uvs=False)
         crv = cmds.curve(name="crv", degree=1, point=[(0, 0, 0), (1, 0, 0)])
         cmds.rename(cmds.listRelatives(crv, shapes=True)[0], "crvShape")
         cd = NurbsCurve("crvShape").serialize()
@@ -165,11 +165,11 @@ class TestTheArguments(_Case):
 
 class TestASkinLoadOfWhatItHolds(_Case):
     def test_no_undo_step(self):
-        geo = Node(cmds.polyCube(name="body", ch=False, sy=4)[0])
-        j1 = Joint.create(name="j1")
-        j2 = Joint.create(name="j2", parent=j1)
-        skin = SkinCluster.create(geo, [j1, j2])
-        w = skin.get_weights()
+        geo     = Node(cmds.polyCube(name="body", ch=False, sy=4)[0])
+        j1      = Joint.create(name="j1")
+        j2      = Joint.create(name="j2", parent=j1)
+        skin    = SkinCluster.create(geo, [j1, j2])
+        w       = skin.get_weights()
         w[:, 0] = np.linspace(0, 1, len(w))
         w[:, 1] = 1 - w[:, 0]
         skin.set_weights(w)
@@ -201,13 +201,13 @@ class TestAShadowedAttribute(_Case):
         # does is_locked, a method since the property ban, nor class data (an
         # instance never reads it; lowercase data is refused): nothing hides a
         # new attribute, so no warning is left (spec._warn_shadowed is gone)
-        plain = Node.create("transform", name="plain")
+        plain  = Node.create("transform", name="plain")
         logger = logging.getLogger("rig.spec._base")
         with self.assertRaises(AssertionError):
             with self.assertLogs(logger, level=logging.WARNING):
                 plain << Bool("is_locked")
         self.assertEqual(str(plain.is_locked), "plain.is_locked")  # the plug
-        self.assertIs(plain.is_locked(), False)  # the method
+        self.assertIs(plain.is_locked(), False)                    # the method
         ctl = _Sided._wrap(Node.create("transform", name="ctl"))
         with self.assertRaises(AssertionError):
             with self.assertLogs(logger, level=logging.WARNING):
@@ -220,7 +220,7 @@ class TestAShadowedAttribute(_Case):
     def test_the_short_name_too(self):
         # re-pinned twice (user decisions 2026-10-16, the property ban and class
         # data): no member hides the short name, so no warning
-        ctl = _Sided._wrap(Node.create("transform", name="ctl"))
+        ctl    = _Sided._wrap(Node.create("transform", name="ctl"))
         logger = logging.getLogger("rig.spec._base")
         with self.assertRaises(AssertionError):
             with self.assertLogs(logger, level=logging.WARNING):
@@ -230,7 +230,7 @@ class TestAShadowedAttribute(_Case):
     def test_no_warning_for_a_free_name_or_a_redeclaration(self):
         """guard. Re-pinned twice (user decisions 2026-10-16, the property ban and
         class data): no member shadows any more, so no declaration warns."""
-        ctl = _Sided._wrap(Node.create("transform", name="ctl"))
+        ctl    = _Sided._wrap(Node.create("transform", name="ctl"))
         logger = logging.getLogger("rig.spec._base")
         for spec in (Float("weight"), Bool("side"), Bool("side")):  # the last re-declared
             with self.assertRaises(AssertionError):
@@ -240,7 +240,7 @@ class TestAShadowedAttribute(_Case):
     def test_a_method_name_is_no_shadow(self):
         """user decision 2026-10-16, name clashes: node.lock is the plug once the node
         has the attr, node.lock() the method."""
-        ctl = Node.create("transform", name="ctl")
+        ctl    = Node.create("transform", name="ctl")
         logger = logging.getLogger("rig.spec._base")
         with self.assertRaises(AssertionError):
             with self.assertLogs(logger, level=logging.WARNING):
@@ -255,8 +255,8 @@ class TestAShadowedAttribute(_Case):
 
 class TestAListOfMethods(_Case):
     def test_a_call_names_the_loop(self):
-        a = cmds.polyCube(name="a", ch=False)[0]
-        b = cmds.polyCube(name="b", ch=False)[0]
+        a      = cmds.polyCube(name="a", ch=False)[0]
+        b      = cmds.polyCube(name="b", ch=False)[0]
         shapes = List([Mesh("aShape"), Mesh("bShape")])
         with self.assertRaises(TypeError) as caught:
             shapes.save(self.path("x.npz"))
@@ -293,7 +293,7 @@ class TestTheShadingCost(_Case):
         times = []
         for _ in range(runs):
             start = time.perf_counter()
-            mesh = Mesh.create(source, uvs=uvs)
+            mesh  = Mesh.create(source, uvs=uvs)
             times.append(time.perf_counter() - start)
             cmds.delete(mesh.get_parent().get_long_name())
         return min(times)
@@ -308,7 +308,7 @@ class TestTheShadingCost(_Case):
             data, uvs = Mesh(t).serialize(world_space=False)
         cmds.delete(t)
         self.assertEqual((data.normals is None, data.hard_edges is None), (not stored, stored))
-        plain = data.copy()
+        plain                = data.copy()
         plain.normals        = None
         plain.normal_indices = None
         plain.hard_edges     = None
@@ -324,7 +324,7 @@ class TestTheShadingCost(_Case):
     def test_a_third_of_the_edges_hard(self):
         def prepare(t):
             cmds.polySoftEdge(t, angle=180, ch=False)
-            n = cmds.polyEvaluate(t, edge=True)
+            n   = cmds.polyEvaluate(t, edge=True)
             ids = sorted(np.random.default_rng(1).choice(n, int(n * 0.3), replace=False).tolist())
             cmds.polySoftEdge([f"{t}.e[{i}]" for i in ids], angle=0, ch=False)
         for stored in (False, True):
@@ -340,8 +340,8 @@ class TestTheShadingCost(_Case):
         The edges it names are every one Maya flags. Stored normals say fewer: a hard edge among
         soft ones, whose two faces share a normal at both its ends, splits none (12 of this
         sphere's), so nothing in them tells it from a soft one."""
-        t = cmds.polySphere(name="src", sx=40, sy=20, constructionHistory=False)[0]
-        n = cmds.polyEvaluate(t, edge=True)
+        t   = cmds.polySphere(name="src", sx=40, sy=20, constructionHistory=False)[0]
+        n   = cmds.polyEvaluate(t, edge=True)
         ids = sorted(np.random.default_rng(2).choice(n, n // 2, replace=False).tolist())
         cmds.polySoftEdge(t, angle=180, ch=False)
         cmds.polySoftEdge([f"{t}.e[{i}]" for i in ids], angle=0, ch=False)

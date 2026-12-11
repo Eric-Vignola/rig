@@ -155,7 +155,7 @@ class TestRemovalMethods(MayaTestCase):
     def test_a_referenced_tag_needs_force_as_the_operator_does(self):
         sph     = Node(cmds.polySphere(name="clustered", constructionHistory=False)[0])
         cluster = Node(cmds.cluster(str(sph))[0])   # the injection node is now the Orig shape
-        sph.vtx[:4] << Tag("lid")
+        sph.vtx[:4]                             << Tag("lid")
         cluster.input[0].componentTagExpression << Tag("lid")
         # re-pinned (user decision 2026-10-16, "Removal methods details":
         # Tag.remove takes members only, so a node is refused there, naming
@@ -217,13 +217,13 @@ class TestCreateFromData(MayaTestCase):
 
     def _source(self):
         src = Transform.create(name="src")
-        src.t << (1, 2, 3)
-        src.r << (10, 20, 30)
-        src.s << (1, 2, 3)
-        src.ro << "zxy"
-        src.ra << (5, 6, 7)
-        src.v << False
-        src << Float("weight", dv=0.25)
+        src.t      << (1, 2, 3)
+        src.r      << (10, 20, 30)
+        src.s      << (1, 2, 3)
+        src.ro     << "zxy"
+        src.ra     << (5, 6, 7)
+        src.v      << False
+        src        << Float("weight", dv=0.25)
         src.weight << 0.75
         return src
 
@@ -242,10 +242,10 @@ class TestCreateFromData(MayaTestCase):
 
     def test_a_joint_from_its_data(self):
         src = Joint.create(name="jnt")
-        src.t << (1, 0, 0)
-        src.jo << (10, 20, 30)
+        src.t      << (1, 0, 0)
+        src.jo     << (10, 20, 30)
         src.radius << 2.5
-        src.ssc << False
+        src.ssc    << False
         data = src.serialize()
         for cls in (Joint, Transform):   # a joint's data on Transform makes a Joint
             with self.subTest(cls=cls.__name__):
@@ -271,8 +271,8 @@ class TestCreateFromData(MayaTestCase):
         self.assertEqual(cmds.ls(), before)
 
     def test_name_parent_and_attribute_keywords(self):
-        src  = self._source()
-        grp  = Transform.create(name="grp")
+        src = self._source()
+        grp = Transform.create(name="grp")
         grp.t << (100, 0, 0)
         made = Transform.create(src.serialize(), name="copy", parent=grp, tx=9, weight=0.5, uuids=False)
         self.assertEqual(made.get_long_name(), "|grp|copy")
@@ -285,8 +285,8 @@ class TestCreateFromData(MayaTestCase):
     def test_refusals_before_anything_is_made(self):
         from cgmath.hierarchy import TransformData
 
-        tdata = self._source().serialize()
-        jdata = Joint.create(name="j").serialize()
+        tdata  = self._source().serialize()
+        jdata  = Joint.create(name="j").serialize()
         before = _scene()
         rows = (
             # re-pinned (user decision 2026-10-22, "create() call shape"): the refusal says what to write

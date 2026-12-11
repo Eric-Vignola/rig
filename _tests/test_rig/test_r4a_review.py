@@ -114,7 +114,7 @@ class TestScopeRegistersItsOwnNodes(_SceneCase):
         with container("rigA") as rig_a:
             SkinCluster.create(first, "j1")
         outside = SkinCluster.create(second, "j1")
-        pose = cmds.listConnections(f"{outside}.bindPose")
+        pose    = cmds.listConnections(f"{outside}.bindPose")
         self.assertTrue(pose)
         cmds.delete(str(rig_a))
         self.assertEqual(cmds.listConnections(f"{outside}.bindPose"), pose)
@@ -127,13 +127,13 @@ class TestScopeRegistersItsOwnNodes(_SceneCase):
         extruded, _ = self._body("extruded")
         cmds.createNode("joint", name="j1")
         with container("rigA") as rig_a:
-            blend = Node.create("blendShape", target, base)
-            handle = rc.cluster(cluster_base)
-            skin = rc.skinCluster(skinned, "j1")
+            blend   = Node.create("blendShape", target, base)
+            handle  = rc.cluster(cluster_base)
+            skin    = rc.skinCluster(skinned, "j1")
             extrude = rc.polyExtrudeFacet(f"{extruded}.f[0]")
         members = _members(rig_a)
-        self.assertIn(str(blend), members)
-        self.assertIn(str(skin[0]), members)
+        self.assertIn(str(blend),      members)
+        self.assertIn(str(skin[0]),    members)
         self.assertIn(str(extrude[0]), members)
         # the nodes the calls made for the user's meshes stay out
         for name in ("baseShapeOrig", "cbaseShapeOrig", "skinnedShapeOrig"):
@@ -208,8 +208,8 @@ class TestNodeCreateTypedDispatch(_SceneCase):
             with container("inner"):
                 node = Node.create("transform", name="t", parent="grp")
         self.assertEqual(node.get_long_name(), "|grp|inner_t")
-        self.assertEqual(_local(node, "t"), [0.0, 0.0, 0.0])
-        self.assertEqual(_members(box), ["inner_t"])
+        self.assertEqual(_local(node, "t"),    [0.0, 0.0, 0.0])
+        self.assertEqual(_members(box),        ["inner_t"])
 
     def test_a_missing_or_ambiguous_parent_makes_nothing(self):
         cmds.createNode("transform", name="twin", parent="grp")
@@ -319,7 +319,7 @@ class TestContainerFalseHasOneMeaning(_SceneCase):
         )
         self.assertEqual(str(made[4].get_parent()), "inner_mesh")
         self.assertEqual(str(made[5].get_parent()), "inner_nmesh")
-        self.assertEqual(_members(box), sorted([str(kept.get_parent()), str(kept)]))
+        self.assertEqual(_members(box),             sorted([str(kept.get_parent()), str(kept)]))
         # re-pinned (round 6, user decision: the in-session cleanup registry):
         # rig-owned through the registry, no __rig__ tag by default
         from rig._internal.container import _is_rig_owned
@@ -337,8 +337,8 @@ class TestFlattenedPrefixKeepsTheNamespace(_SceneCase):
     def test_the_prefix_goes_on_the_leaf(self):
         cmds.namespace(add="ns")
         cmds.namespace(add="b", parent="ns")
-        plane = cmds.polyPlane(name="plane", ch=False)[0]
-        ref   = cmds.spaceLocator(name="ref")[0]
+        plane  = cmds.polyPlane(name="plane", ch=False)[0]
+        ref    = cmds.spaceLocator(name="ref")[0]
         before = sorted(cmds.namespaceInfo(":", listOnlyNamespaces=True, recurse=True))
         with container("outer"):
             with container("inner"):
@@ -413,7 +413,7 @@ class _PlugCase(_SceneCase):
 
 class TestTypedAttributeAndPlugAreOneKey(_PlugCase):
     def test_equal_objects_hash_alike(self):
-        a = self.a
+        a     = self.a
         typed = a.find_attr("tx")
         self.assertIsInstance(typed, Attribute)
         self.assertNotIsInstance(typed, Plug)
@@ -432,7 +432,7 @@ class TestTypedAttributeAndPlugAreOneKey(_PlugCase):
         self.assertNotEqual(hash(a.find_attr("ty")), hash(a.tx))
 
     def test_under_force_nodes_a_mixed_lookup_builds_as_two_plugs_do(self):
-        a = self.a
+        a     = self.a
         typed = a.find_attr("tx")
         with force_nodes():
             before = set(cmds.ls())
@@ -451,8 +451,8 @@ class TestSetattrSugarState(_SceneCase):
         # is refused when the class is made)
         class _Ctl(Transform):
             CUSTOM_NODE_TYPE = "r4aReviewCtl"
-            _side  = None
-            _cache = ()
+            _side            = None
+            _cache           = ()
 
             def __init__(self, node):
                 super().__init__(node)
@@ -634,7 +634,7 @@ class TestListProbes(_PlugCase):
         self.assertIn("|a|S", List([Node("|a|S")]))
 
     def test_the_probe_is_read_once(self):
-        a = self.a
+        a     = self.a
         nodes = List([Node(cmds.createNode("transform", name=f"n{i}")) for i in range(6)] + [a])
         plugs = List([Node(f"n{i}").tx for i in range(6)] + [a.tx])
         # results: a hit, a miss, the probe object itself, another object of it
@@ -649,7 +649,7 @@ class TestListProbes(_PlugCase):
         self.assertEqual(plugs.count(a.tx), 1)
         # the probe is named once per call, whatever the number of elements
         probe_node, probe_plug = self.b, self.b.tx
-        calls     = []
+        calls = []
         # re-pinned (user decision 6C 2026-10-17): rig reads a node's name
         # through its private name reader (``_rig_name``), not its str()
         node_str  = type(probe_node)._rig_name

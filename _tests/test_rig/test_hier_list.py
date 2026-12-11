@@ -88,9 +88,9 @@ class TestCreateHierarchyReturn(_Case):
     def test_each_node_is_typed_as_its_create_types_it(self):
         made = Transform.create_hierarchy(_skeleton_after_new_scene(self))
         root, pelvis, probe, box = made
-        self.assertIs(type(root), Transform)
+        self.assertIs(type(root),   Transform)
         self.assertIs(type(pelvis), Joint)
-        self.assertIs(type(probe), Transform)
+        self.assertIs(type(probe),  Transform)
         self.assertEqual(cmds.nodeType(probe.get_shape().get_name()), "locator")
         self.assertIs(type(box), Transform)
         self.assertIsNone(box.get_shape())
@@ -187,7 +187,7 @@ class TestUserCasting(_Case):
         items += [box]
         self.assertEqual([x.get_short_name() for x in items], ["probe", "root", "pelvis", "box"])
         self.assertTrue(all(isinstance(x, Node) for x in items))
-        items[0] = box
+        items[0]   = box
         items[1:2] = [pelvis, probe]
         self.assertEqual([x.get_short_name() for x in items], ["box", "pelvis", "probe", "pelvis", "box"])
         self.assertTrue(all(isinstance(x, Node) for x in items))
@@ -199,8 +199,8 @@ class TestUserCasting(_Case):
         sel.add("pelvis.tx")
         items = List([sel.getDependNode(0), sel.getDagPath(0), sel.getPlug(1)])
         self.assertEqual([type(x) for x in items], [Joint, Joint, Plug])
-        self.assertEqual(str(items[2]), "pelvis.translateX")
-        self.assertEqual(items[2].get(), 3.5)
+        self.assertEqual(str(items[2]),            "pelvis.translateX")
+        self.assertEqual(items[2].get(),           3.5)
 
     def test_an_object_that_names_nothing_is_a_type_error_and_nothing_is_added(self):
         class Thing:
@@ -276,7 +276,7 @@ class TestUserCasting(_Case):
         hier = root.serialize_hierarchy()
         cmds.createNode("transform", name="pelvis")  # a world node named like it
         self.assertEqual([x.get_long_name() for x in List(hier)], ["|root", "|root|pelvis"])
-        cmds.rename("root|pelvis", "hip")             # the original renamed: still that node
+        cmds.rename("root|pelvis", "hip")            # the original renamed: still that node
         self.assertEqual([x.get_long_name() for x in List(hier)], ["|root", "|root|hip"])
         self.assertIs(type(List(hier)[1]), Joint)
 
@@ -335,7 +335,7 @@ class TestUserCasting(_Case):
             np.bool_(True), self.data[2], sel.getPlug(0), (1, 2, 3), [[1, 0], [0, 1]],
             np.eye(4), inner, Node(cmds.polyCube(name="cube")[0]).f[:2],
         ])
-        kinds = [type(x).__name__ for x in items]
+        kinds      = [type(x).__name__ for x in items]
         numpy_bool = type(np.bool_(True)).__name__      # bool_, and bool from numpy 2 (Maya 2027)
         self.assertEqual(kinds[:11], ["Transform", "Plug", "float", "int", "NoneType", "bool",
                                       "float32", "int64", numpy_bool, "Transform", "Plug"])
@@ -398,7 +398,7 @@ class TestUserCasting(_Case):
 
     def test_a_list_gives_its_elements_as_they_are(self):
         # (HL_FIX F4) List(other), extend(other), += other: a List's elements are kept
-        nodes   = List(["root", "pelvis"])
+        nodes = List(["root", "pelvis"])
         # re-pinned (user decision 2026-10-16, the property ban): node.mobject
         # is a method now, which does not broadcast; the List of values is built
         # as rig builds one (a broadcast's)
@@ -418,7 +418,7 @@ class TestUserCasting(_Case):
         import copy
         import pickle
 
-        nodes   = List(["root", "pelvis"])
+        nodes = List(["root", "pelvis"])
         # re-pinned (the property ban): the values List built as rig builds one
         objects = list_module._values_list(x.get_mobject() for x in nodes)
         for copied in (copy.copy(objects), copy.copy(List(objects))):
@@ -453,9 +453,9 @@ class TestValueLists(_Case):
 
     def test_vectors_matrices_strings_and_enums(self):
         self.nodes.t << [(1, 2, 3), (4, 5, 6)]
-        self.assertEqual(self.nodes.t.get().tolist(), [[1, 2, 3], [4, 5, 6]])
+        self.assertEqual(self.nodes.t.get().tolist(),   [[1, 2, 3], [4, 5, 6]])
         self.assertEqual(self.nodes.matrix.get().shape, (2, 4, 4))
-        self.assertEqual(list(self.nodes.label.get()), ["a_label", "b_label"])
+        self.assertEqual(list(self.nodes.label.get()),  ["a_label", "b_label"])
         self.nodes.ro << ["zxy", "yxz"]
         self.assertEqual(self.nodes.ro.get().tolist(), [2, 4])
 
@@ -468,8 +468,8 @@ class TestValueLists(_Case):
         self.assertEqual([x.is_locked() for x in self.nodes], [False, False])
         objects = list_module._values_list(x.get_mobject() for x in self.nodes)
         self.assertIs(type(objects), List)
-        self.assertEqual([type(x) for x in objects], [OpenMaya.MObject] * 2)
-        self.assertEqual([type(x) for x in objects[0:2]], [OpenMaya.MObject] * 2)
+        self.assertEqual([type(x) for x in objects],         [OpenMaya.MObject] * 2)
+        self.assertEqual([type(x) for x in objects[0:2]],    [OpenMaya.MObject] * 2)
         self.assertEqual([type(x) for x in objects[[1, 0]]], [OpenMaya.MObject] * 2)
         methods = self.nodes.get_children
         self.assertIs(type(methods), list_module._Methods)
@@ -542,7 +542,7 @@ class TestCost(_Case):
             t = time.perf_counter()
             for _ in range(loops):
                 fn(arg)
-            dt = time.perf_counter() - t
+            dt   = time.perf_counter() - t
             best = dt if best is None else min(best, dt)
         return best
 

@@ -166,7 +166,7 @@ def _make_wrapper(name: str) -> _Callable:
 
         # listRelatives answers names that cast to one node each: full paths
         if full_paths:
-            kwargs = {k: v for k, v in kwargs.items() if k not in _PATH_FLAGS}
+            kwargs             = {k: v for k, v in kwargs.items() if k not in _PATH_FLAGS}
             kwargs["fullPath"] = True
 
         # the List rule: a List argument (or flag value) holding a deleted or

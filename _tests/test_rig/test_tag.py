@@ -100,8 +100,8 @@ class TestTagConstruction(MayaTestCase):
         for given, stored in ((" ab ", "ab"), ("bad name", "bad_name"), ("a  b", "a_b"), ("lid rim\n", "lid_rim")):
             with self.subTest(given=given):
                 self.assertEqual(str(Tag(given)), stored)
-                self.assertEqual(Tag(given), Tag(stored))
-                self.assertEqual(-Tag(given), -Tag(stored))
+                self.assertEqual(Tag(given),      Tag(stored))
+                self.assertEqual(-Tag(given),     -Tag(stored))
         self.assertEqual(repr(Tag("cap")), "Tag('cap')")
 
     def test_the_tag_name_rule_is_add_tags(self):
@@ -217,7 +217,7 @@ class TestTagOnSphere(MayaTestCase):
         np.testing.assert_array_equal(self.sph >> Tag("ab"), [0, 1, 2])
         np.testing.assert_array_equal(self.sph >> Tag("ab "), [0, 1, 2])
         self.sph.vtx[3:5] << Tag("a b")
-        self.sph.vtx[5] << Tag("lid.rim")
+        self.sph.vtx[5]   << Tag("lid.rim")
         self.assertEqual(sorted(_tags(self.sph)), ["a_b", "ab", "lid.rim"])
         np.testing.assert_array_equal(self.sph >> Tag("a_b"), [3, 4])
         self.assertTrue(self.sph.vtx[5] in Tag("lid.rim"))
@@ -541,8 +541,8 @@ class TestTagOnSphere(MayaTestCase):
         """Pins (round 4b FIX): the enumeration and ``of`` answer by contents
         alike: UVs, which no tag holds, are in none; ``<<`` still refuses them."""
         before = set(cmds.ls())
-        self.assertEqual(Tag.of(self.sph.map[0]), [])
-        self.assertEqual(Tag.of(self.sph.map), [])
+        self.assertEqual(Tag.of(self.sph.map[0]),  [])
+        self.assertEqual(Tag.of(self.sph.map),     [])
         self.assertEqual(self.sph.map[0] >> Tag(), [])
         with self.assertRaisesRegex(TypeError, "UVs cannot be tagged"):
             self.sph.map[0] << Tag("uvs")
@@ -606,8 +606,8 @@ class TestTagOnSphere(MayaTestCase):
         # only a deformer's componentTagExpression receives the name (decided
         # by attribute name); any other string plug is an attribute plug
         self.sph << String("label")
-        plug   = self.sph.label
-        node   = Node.create("transform", name="labelled")
+        plug = self.sph.label
+        node = Node.create("transform", name="labelled")
         node << String("label")
         before = set(cmds.ls())
         with self.assertRaisesRegex(TypeError, "'sph.label' is a plug; membership takes the node: sph << Tag"):
@@ -866,7 +866,7 @@ class TestTagOnClusteredMesh(MayaTestCase):
         for mesh, side in ((dst, oth), (bsd, tgt)):
             with self.subTest(side=str(side)):
                 self.assertIn(_shape(side), cmds.ls(cmds.listHistory(str(mesh)), long=True))
-                before = set(cmds.ls())
+                before  = set(cmds.ls())
                 message = f"'{_shape(side)}' is not in the geometry chain of {_shape(mesh)}"
                 with self.assertRaisesRegex(TypeError, re.escape(message)):
                     mesh.vtx[:3] << Tag("cap", at=_shape(side))
@@ -925,8 +925,8 @@ class TestTagOnClusteredMesh(MayaTestCase):
         own numbering, and the shape downstream reads what Maya makes of
         them: a.outMesh -> deleteComponent(f[0]) -> c.inMesh, c.f[1] at=a is
         a's face 1, c's face 0 (runs/r5/TAGLEFT/review/probe_at_new.txt)."""
-        a = Node(cmds.polyCube(name="ren_a", ch=False)[0])
-        c = Node(cmds.polyCube(name="ren_c", ch=False)[0])
+        a    = Node(cmds.polyCube(name="ren_a", ch=False)[0])
+        c    = Node(cmds.polyCube(name="ren_c", ch=False)[0])
         node = cmds.createNode("deleteComponent")
         cmds.setAttr(f"{node}.deleteComponents", 1, "f[0]", type="componentList")
         cmds.connectAttr(f"{_shape(a)}.outMesh", f"{node}.inputGeometry")
@@ -1033,10 +1033,10 @@ class TestTagOnClusteredMesh(MayaTestCase):
         """Maya reads 'cap.lid' in an expression as the tag 'cap.lid'
         (runs/r5/REBIND/probe_dot.txt): it is no reference to 'cap' or 'lid',
         and the glob 'cap.l*' references 'cap.lid', not 'lid'."""
-        self.sph.vtx[:2] << Tag("cap")
+        self.sph.vtx[:2]  << Tag("cap")
         self.sph.vtx[2:4] << Tag("lid")
         self.sph.vtx[4:6] << Tag("cap.lid")
-        self.expr << "cap.lid"
+        self.expr         << "cap.lid"
         Tag("cap").rename(self.sph, "crown")
         Tag("lid").rename(self.sph, "rim")
         self.assertEqual(self.expr >> None, "cap.lid")

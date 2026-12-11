@@ -88,7 +88,7 @@ class AnimCurve(DGNode):
     """
 
     NATIVE_NODE_TYPE = "animCurve"
-    FN_SET = _FN
+    FN_SET           = _FN
 
     # how a lookup error names AnimCurve's nodes
     _TYPE_LABEL = "animation curve"
@@ -98,7 +98,7 @@ class AnimCurve(DGNode):
         """The class call's keys branch (`rig.nodetypes._base._refer`): keys for a
         sequence, a TypeError for a number or no argument, None for a name (the
         reference)."""
-        first = args[0] if args else None
+        first     = args[0] if args else None
         anim_keys = _anim_keys()
         if args and anim_keys._is_keys_sequence(first):
             if cls is not AnimCurve:
@@ -150,7 +150,7 @@ class AnimCurve(DGNode):
         keys:      Any         = None,
         times:     Any         = None,
         *,
-        name:      str | None  = None,
+        name:      str  | None = None,
         parent:    Any         = None,
         container: bool | None = None,
         **kwargs:  Any,
@@ -174,11 +174,11 @@ class AnimCurve(DGNode):
             raise named
         if parent is not None:
             raise TypeError(f"{cls.__name__}.create() takes no parent=: an animation curve is a DG node")
-        call    = f"{cls.__name__}.create()"
-        options = _split_options(kwargs)
+        call      = f"{cls.__name__}.create()"
+        options   = _split_options(kwargs)
         anim_keys = _anim_keys()
-        value   = anim_keys.coerce(keys, times, options, call)
-        entry   = None
+        value     = anim_keys.coerce(keys, times, options, call)
+        entry     = None
         if value is not None:
             if value._names is not None:
                 raise TypeError(
@@ -245,10 +245,10 @@ class AnimCurve(DGNode):
             )
         if parent is not None:
             raise TypeError(f"{cls.__name__}.define() takes no parent=: an animation curve is a DG node")
-        call    = f"{cls.__name__}.define({name!r})"
-        options = _split_options(kwargs)
+        call      = f"{cls.__name__}.define({name!r})"
+        options   = _split_options(kwargs)
         anim_keys = _anim_keys()
-        value   = anim_keys.coerce(keys, times, options, call)
+        value     = anim_keys.coerce(keys, times, options, call)
         if value is not None:
             if value._names is not None:
                 raise TypeError(f"{call}: field names key an enum plug; a curve takes numbers")
@@ -341,7 +341,7 @@ class AnimCurve(DGNode):
         tangent is a step when every plug it keys is a bool or an enum."""
         anim_keys  = _anim_keys()
         curve_type = self._timed_type(call)
-        fn = type(self)._raw_get_fn_set(self)
+        fn         = type(self)._raw_get_fn_set(self)
         _refuse_locked_node(fn, "set the keys of", _name_of(self))
         if fn.isFromReferencedFile:
             from rig.nodetypes._base import _injection_error
@@ -357,8 +357,8 @@ class AnimCurve(DGNode):
         self._refuse_locked_plugs(driven)
         # the default out tangent follows the plugs the curve keys, as for
         # ``plug << AnimCurve(...)``: a step when every one is a bool or an enum
-        stepped = bool(driven) and all(anim_keys._stepped(mp) for mp in driven)
-        entry = anim_keys._plan_values(value, curve_type, 0, stepped, call)
+        stepped    = bool(driven) and all(anim_keys._stepped(mp) for mp in driven)
+        entry      = anim_keys._plan_values(value, curve_type, 0, stepped, call)
         entry.same = anim_keys._same(anim_keys._read(fn, curve_type), entry)
         if not entry.same:
             anim_keys.require_plugin(call)
@@ -401,14 +401,14 @@ class AnimCurve(DGNode):
         (degrees, the linear unit, frames for a time curve): a float for one time, an
         ndarray of the shape of ``times`` for several."""
         curve_type = self._timed_type("evaluate()")
-        fn   = type(self)._raw_get_fn_set(self)
-        unit = OpenMaya.MTime.uiUnit()
-        arr  = np.asarray(times, dtype=float)
+        fn         = type(self)._raw_get_fn_set(self)
+        unit       = OpenMaya.MTime.uiUnit()
+        arr        = np.asarray(times, dtype=float)
         if curve_type == "animCurveTT":
             out = [fn.evaluate(OpenMaya.MTime(t, unit)).asUnits(unit) for t in arr.ravel().tolist()]
         else:
             factor = _anim_keys()._factor(curve_type)
-            out = [fn.evaluate(OpenMaya.MTime(t, unit)) / factor for t in arr.ravel().tolist()]
+            out    = [fn.evaluate(OpenMaya.MTime(t, unit)) / factor for t in arr.ravel().tolist()]
         result = np.array(out, dtype=float).reshape(arr.shape)
         return float(result) if result.ndim == 0 else result
 
@@ -417,14 +417,14 @@ class AnimCurveTL(AnimCurve):
     """An ``animCurveTL``: keys a distance (``tx``, ``Float(at="doubleLinear")``) by time."""
 
     NATIVE_NODE_TYPE = "animCurveTL"
-    _TYPE_LABEL = None
+    _TYPE_LABEL      = None
 
 
 class AnimCurveTA(AnimCurve):
     """An ``animCurveTA``: keys an angle (``rx``, ``Angle``, an ``Euler`` child) by time."""
 
     NATIVE_NODE_TYPE = "animCurveTA"
-    _TYPE_LABEL = None
+    _TYPE_LABEL      = None
 
 
 class AnimCurveTU(AnimCurve):
@@ -432,14 +432,14 @@ class AnimCurveTU(AnimCurve):
     ``Int``, ``Bool``, a ``Typed`` slot) by time."""
 
     NATIVE_NODE_TYPE = "animCurveTU"
-    _TYPE_LABEL = None
+    _TYPE_LABEL      = None
 
 
 class AnimCurveTT(AnimCurve):
     """An ``animCurveTT``: keys a time (``Time``) by time; its values are frames."""
 
     NATIVE_NODE_TYPE = "animCurveTT"
-    _TYPE_LABEL = None
+    _TYPE_LABEL      = None
 
 
 assert "animCurve" in _ABSTRACT_TYPES

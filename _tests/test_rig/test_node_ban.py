@@ -247,9 +247,9 @@ class TestRenamedReads(MayaTestCase):
         cmds.createNode("transform", name="dup", parent="g1")
         cmds.createNode("transform", name="dup", parent="g2")
         dup = Node("|g1|dup")
-        self.assertEqual(dup.get_name(), "g1|dup")
-        self.assertEqual(str(dup), "g1|dup")
-        self.assertEqual(dup.get_long_name(), "|g1|dup")
+        self.assertEqual(dup.get_name(),       "g1|dup")
+        self.assertEqual(str(dup),             "g1|dup")
+        self.assertEqual(dup.get_long_name(),  "|g1|dup")
         self.assertEqual(dup.get_short_name(), "dup")
         cmds.namespace(add="ns")
         ns = Node(cmds.createNode("multiplyDivide", name="ns:md"))
@@ -423,7 +423,7 @@ class TestNoPublicProperty(MayaTestCase):
         ``_side``; ``SIZE`` is class data, read through the class."""
         class _Fine(Transform):
             _side = None
-            SIZE = 2.0
+            SIZE  = 2.0
 
             def get_size(self):
                 return type(self).SIZE
@@ -480,7 +480,7 @@ class TestTheClashesTheBanFixes(MayaTestCase):
                 self.assertEqual(str(plug), f"t.{name}")
                 setattr(t, name, 2.0)
                 self.assertEqual(cmds.getAttr(f"t.{name}"), 2.0)
-        self.assertEqual(t.get_uuid(), cmds.ls("t", uuid=True)[0])
+        self.assertEqual(t.get_uuid(),      cmds.ls("t", uuid=True)[0])
         self.assertEqual(t.get_node_type(), "transform")
         self.assertEqual(t.get_long_name(), "|t")
 
@@ -489,7 +489,7 @@ class TestTheDunders(MayaTestCase):
     TEST_START_NEW_SCENE = True
 
     def test_they_read_the_private_naming(self):
-        t = Transform.create(name="t")
+        t  = Transform.create(name="t")
         md = Node(cmds.createNode("multiplyDivide", name="md"))
 
         def refused(node):
@@ -498,11 +498,11 @@ class TestTheDunders(MayaTestCase):
         with mock_patch(DGNode, "get_name", refused), mock_patch(DGNode, "get_long_name", refused):
             for node, name in ((t, "t"), (md, "md")):
                 with self.subTest(node=name):
-                    self.assertEqual(str(node), name)
-                    self.assertEqual(repr(node), f'{type(node).__name__}("{name}")')
+                    self.assertEqual(str(node),       name)
+                    self.assertEqual(repr(node),      f'{type(node).__name__}("{name}")')
                     self.assertEqual(os.fspath(node), name)
-                    self.assertEqual(node, Node(name))
-                    self.assertEqual(hash(node), hash(Node(name)))
+                    self.assertEqual(node,            Node(name))
+                    self.assertEqual(hash(node),      hash(Node(name)))
                     self.assertTrue(node > "a")
                     self.assertEqual(str(node.tx if node is t else node.input1X).split(".")[0], name)
 
@@ -511,10 +511,10 @@ class TestTheDunders(MayaTestCase):
         t = Transform.create(name="t")
         cmds.addAttr("t", ln="name", dt="string")
         cmds.addAttr("t", ln="long_name", dt="string")
-        self.assertEqual(str(t), "t")
-        self.assertEqual(repr(t), 'Transform("t")')
+        self.assertEqual(str(t),    "t")
+        self.assertEqual(repr(t),   'Transform("t")')
         self.assertEqual(str(t.tx), "t.translateX")
-        self.assertEqual(hash(t), hash("|t"))
+        self.assertEqual(hash(t),   hash("|t"))
 
 
 def mock_patch(cls, name, value):

@@ -305,9 +305,9 @@ _NAMES = {
         "visibility", "worldMatrix", "worldMatrix[0]", "worldMatrix[1]", "instObjGroups",
         "vtx", "pnts", "pt", "outMesh", "f", "map",
     ],
-    "crv": ["cv", "tx", "pt"],
+    "crv":      ["cv", "tx", "pt"],
     "crvShape": ["cv", "cv[1]", "f", "form", "pt", "controlPoints", "vtx"],
-    "sph": ["cv"],
+    "sph":      ["cv"],
     "sphShape": ["cv", "cv[1][2]", "f"],
     "skin": ["weights", "weightList", "weightList[0]", "weightList[0].weights", "wl[0].w",
              "matrix", "matrix[0]"],
@@ -484,10 +484,10 @@ class TestTheSkippedHelpers(MayaTestCase):
             self.assertIs(node._canonicalize_component_alias_plug(5, plug), plug)
 
     def test_the_helpers_are_asked_when_their_first_test_passes(self):
-        md    = Node(cmds.createNode("multiplyDivide", name="md"))
-        pma   = Node(cmds.createNode("plusMinusAverage", name="pma"))
-        cube  = Node(cmds.polyCube(name="cube", constructionHistory=False)[0])
-        shape = cube.get_children(type="mesh")[0]
+        md           = Node(cmds.createNode("multiplyDivide", name="md"))
+        pma          = Node(cmds.createNode("plusMinusAverage", name="pma"))
+        cube         = Node(cmds.polyCube(name="cube", constructionHistory=False)[0])
+        shape        = cube.get_children(type="mesh")[0]
         canonicalize = DGNode.__dict__["_canonicalize_component_alias_plug"]
         with mock.patch.object(
             DGNode, "_canonicalize_component_alias_plug", autospec=True, side_effect=canonicalize
@@ -573,8 +573,8 @@ class TestAFreshLookup(MayaTestCase):
         self.assertTrue(built)
         self.assertIs(node.find_attr("input1X"), attr)
         self.assertEqual(fresh(node, "input1X"), (attr, False))  # cached
-        self.assertEqual(fresh(node, "i1x"), (attr, False))
-        self.assertEqual(fresh(node, attr), (attr, False))  # passed through
+        self.assertEqual(fresh(node, "i1x"),     (attr, False))
+        self.assertEqual(fresh(node, attr),      (attr, False))  # passed through
         typed, built = fresh(node, node.input1X)  # a Plug: its Attribute
         self.assertIs(type(typed), Attribute)
         self.assertFalse(built)
@@ -613,7 +613,7 @@ class TestAFreshLookup(MayaTestCase):
         first = node.dyn
         plug  = node.input1X
         cmds.rename("md", "renamed")
-        second = node.dyn  # a new lookup
+        second = node.dyn      # a new lookup
         hit    = node.input1X  # a hit of the cache
         self.assertEqual(str.__str__(first), "md.dyn")
         self.assertEqual(str.__str__(second), "renamed.dyn")
@@ -635,17 +635,17 @@ class TestAFreshLookup(MayaTestCase):
                 node = Node(path)
                 with _Builds() as builds:
                     plug = node.visibility
-                self.assertEqual(builds.counts, (1, 1))
-                self.assertEqual(str.__str__(plug), expected)
+                self.assertEqual(builds.counts,        (1, 1))
+                self.assertEqual(str.__str__(plug),    expected)
                 self.assertEqual(plug.get_full_name(), expected)
-                self.assertEqual(cmds.getAttr(plug), True)
+                self.assertEqual(cmds.getAttr(plug),   True)
 
     def test_a_shapes_attr_through_its_transform(self):
         cmds.polyCube(name="cube", constructionHistory=False)
         node = Node("cube")
         with _Builds() as builds:
             plug = node.outMesh
-        self.assertEqual(builds.counts, (0, 1))  # the attr is built by `Attribute`
+        self.assertEqual(builds.counts,     (0, 1))  # the attr is built by `Attribute`
         self.assertEqual(str.__str__(plug), str(vars(plug)["_mplug"]))
         self.assertEqual(str.__str__(plug), "cubeShape.outMesh")
         self.assertIsNone(vars(plug)["_node"])
@@ -677,8 +677,8 @@ class TestALookupOfItsOwn(MayaTestCase):
         self.assertIsInstance(node, _OwnLookup)
         with _Builds() as builds:
             plug = node.input1X
-        self.assertEqual(asked, ["input1X"])
-        self.assertEqual(builds.counts, (2, 0))  # the attr, then the plug from the MPlug
+        self.assertEqual(asked,             ["input1X"])
+        self.assertEqual(builds.counts,     (2, 0))  # the attr, then the plug from the MPlug
         self.assertEqual(str.__str__(plug), "md.input1X")
 
     def test_a_patched_find_attr(self):
@@ -693,8 +693,8 @@ class TestALookupOfItsOwn(MayaTestCase):
         with mock.patch.object(DGNode, "find_attr", find_attr):
             with _Builds() as builds:
                 plug = node.input1X
-            self.assertEqual(asked, ["input1X"])
-            self.assertEqual(builds.counts, (2, 0))
+            self.assertEqual(asked,             ["input1X"])
+            self.assertEqual(builds.counts,     (2, 0))
             self.assertEqual(str.__str__(plug), "md.input1X")
         node = Node("md")
         # re-pinned (user decision 2026-10-16, name clashes: assignment is
@@ -733,8 +733,8 @@ class TestALookupOfItsOwn(MayaTestCase):
         self.assertIsInstance(node, _OwnLookupRead)
         with _Builds() as builds:
             plug = node.input1X
-        self.assertEqual(asked, ["input1X"])
-        self.assertEqual(builds.counts, (2, 0))
+        self.assertEqual(asked,             ["input1X"])
+        self.assertEqual(builds.counts,     (2, 0))
         self.assertEqual(str.__str__(plug), "md.input1X")
 
 
@@ -811,10 +811,10 @@ class TestMemoKeys(MayaTestCase):
             cmds.addAttr("md", longName="dynv" + axis, attributeType="double", parent="dynv")
         cmds.aliasAttr("nick", "md.input1X")
         cmds.namespace(add="ns")
-        cmds.createNode("multiplyDivide", name="ns:md")
+        cmds.createNode("multiplyDivide",   name="ns:md")
         cmds.createNode("plusMinusAverage", name="pma")
-        cmds.createNode("choice", name="ch")
-        cmds.createNode("transform", name="xf")
+        cmds.createNode("choice",           name="ch")
+        cmds.createNode("transform",        name="xf")
         for group in ("grp1", "grp2"):
             cmds.createNode("transform", name=group)
             cmds.createNode("transform", name="dup", parent=group)
@@ -914,8 +914,8 @@ class TestMemoKeys(MayaTestCase):
         with mock.patch.object(memoize, "OpenMaya", api2):
             raised = _outcome(lambda: memoize._attribute_key(plug))
         self.assertEqual(api2.mock_calls, [])
-        self.assertEqual(raised, ("raises", "RuntimeError", "md already deleted!", []))
-        self.assertEqual(raised, _outcome(lambda: plug.get_full_name()))
+        self.assertEqual(raised,          ("raises", "RuntimeError", "md already deleted!", []))
+        self.assertEqual(raised,          _outcome(lambda: plug.get_full_name()))
         cmds.undo()
         self.assertEqual(memoize._attribute_key(plug), before)
         self.assertEqual(before, _named_key(plug))
@@ -967,9 +967,9 @@ class TestMemoKeys(MayaTestCase):
                     self.assertIsNone(_base._dg_named_owner(plug))
                     self.assertEqual(memoize._attribute_key(plug), key)
         self.assertTrue(checked)  # through the name
-        node = Node("md")
+        node                          = Node("md")
         node.__dict__["_check_valid"] = lambda: checked.append("instance")
-        own = node.input1X
+        own                           = node.input1X
         self.assertIsNone(_base._dg_named_owner(own))
         del checked[:]
         self.assertEqual(memoize._attribute_key(own), key)
@@ -1036,6 +1036,6 @@ class TestMemoKeys(MayaTestCase):
         self.assertEqual(probe(Plug("md.input2X")), 1)  # no owner: named
         self.assertEqual(probe(md.find_attr("input2X")), 1)
         cmds.rename("md", "renamed")
-        self.assertEqual(probe(md.input2X), 1)  # the key survives the rename
+        self.assertEqual(probe(md.input2X), 1)          # the key survives the rename
         self.assertEqual(probe(md.input2Y), 2)
         self.assertEqual(runs, ["md.input2X", "renamed.input2Y"])

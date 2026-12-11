@@ -173,8 +173,8 @@ class TestYieldFastPath(MayaTestCase):
         class TupleSub(tuple):
             pass
 
-        a = cmds.createNode("transform", name="yield_a")
-        b = cmds.createNode("transform", name="yield_b")
+        a       = cmds.createNode("transform", name="yield_a")
+        b       = cmds.createNode("transform", name="yield_b")
         indices = [0, 1, 2, -1, -2, -3, 3, 5, True, 1.0, "x", slice(0, 2)]
         for obj in (
             [10, 20, 30],
@@ -246,7 +246,7 @@ class TestYieldFastPath(MayaTestCase):
         except ImportError:
             self.skipTest("numpy is not available")
 
-        arr = numpy.arange(6).reshape(3, 2)
+        arr  = numpy.arange(6).reshape(3, 2)
         rows = list(sequences(arr, [1, 2, 3]))
         self.assertEqual(len(rows), 3)
         for i, (row, scalar) in enumerate(rows):
@@ -267,8 +267,8 @@ class TestYieldFastPath(MayaTestCase):
         ) as spy:
             rows = list(sequences(big, (7,), [3]))
         self.assertEqual(spy.call_count, 0)
-        self.assertEqual(len(rows), 5000)
-        self.assertEqual(rows[-1], [4999, 7, 3])
+        self.assertEqual(len(rows),      5000)
+        self.assertEqual(rows[-1],       [4999, 7, 3])
 
     def test_yield_class_reported_as_str_or_dict_uses_legacy_path(self):
         from rig._internal.generators import _yield

@@ -110,9 +110,9 @@ class _OperandCase(MayaTestCase):
 class TestPlugOperators(_OperandCase):
     def _kinds(self):
         return {
-            "scalar": self.t.tx,
-            "vector": self.t.t,
-            "matrix": self.t.worldMatrix[0],
+            "scalar":     self.t.tx,
+            "vector":     self.t.t,
+            "matrix":     self.t.worldMatrix[0],
             "quaternion": self.q1,
         }
 
@@ -170,7 +170,7 @@ class TestPlugOperators(_OperandCase):
 
     def test_in_a_container_and_without_folding(self):
         modes = {
-            "container": lambda: container("box"),
+            "container":   lambda: container("box"),
             "force_nodes": force_nodes,
         }
         for mode, scope in modes.items():
@@ -194,7 +194,7 @@ class TestPlugOperators(_OperandCase):
         self.assertEqual(cmds.nodeType((List([self.t.tx]) + [Plug(S)])[0].get_node()), "sum")
 
     def test_text_through_str_and_fstrings(self):
-        plug = self.t.tx
+        plug   = self.t.tx
         before = _scene()
         self.assertEqual(f"{plug}.x", "t.translateX.x")
         self.assertEqual(str(plug) + "[0]", "t.translateX[0]")
@@ -262,7 +262,7 @@ class TestListOperators(_OperandCase):
             List([items[0], Node("live").tx])
 
     def test_rows_without_a_plug_are_left_alone(self):
-        nodes = List([Node("t"), Node("u")])
+        nodes  = List([Node("t"), Node("u")])
         before = _scene()
         self.assertEqual(list(nodes == ["t", "x"]), [Node("t") == "t", Node("u") == "x"])
         self.assertEqual(list(nodes != "t"), [Node("t") != "t", Node("u") != "t"])
@@ -359,9 +359,9 @@ class TestPublicFunctions(_OperandCase):
         args, kwargs = list(args), dict(kwargs)
         if isinstance(param, tuple):
             where, index = param
-            holder = kwargs if isinstance(where, str) else args
-            seq = list(holder[where])
-            seq[index] = S
+            holder        = kwargs if isinstance(where, str) else args
+            seq           = list(holder[where])
+            seq[index]    = S
             holder[where] = seq
         elif isinstance(param, str):
             kwargs[param] = S
@@ -421,7 +421,7 @@ class TestPublicFunctions(_OperandCase):
         self.assertEqual(missing, [])
 
     def test_a_rejected_call_leaves_the_memo_caches_as_they_were(self):
-        test = self.t.tx > 0
+        test  = self.t.tx > 0
         sizes = (len(F.abs._cache), len(V.lerp._cache), len(condition._cache))
         self.assertRejects(lambda: F.abs(S))
         self.assertRejects(lambda: V.lerp(self.t.t, S))
@@ -448,8 +448,8 @@ class TestConfigStrings(_OperandCase):
         with self.assertRaisesRegex(ValueError, "side must be 'left' or 'right'"):
             F.searchsorted([0, 1, 2], t.tx, side="middle")
         self.assertIsInstance(F.searchsorted([0, 1, 2], t.tx, return_index="yes"), Plug)
-        self.assertIsInstance(I.sequence(t.tx, [0, 1], [0, 1], method=rig.lerp), Plug)
-        self.assertIsInstance(I.smoothstep(t.tx, t.ty, 0.5, normalize="yes"), Plug)
+        self.assertIsInstance(I.sequence(t.tx, [0, 1], [0, 1], method=rig.lerp),   Plug)
+        self.assertIsInstance(I.smoothstep(t.tx, t.ty, 0.5, normalize="yes"),      Plug)
 
     def test_a_numeric_condition_picks_any_value_in_python(self):
         before = _scene()
@@ -472,8 +472,8 @@ class TestConfigStrings(_OperandCase):
         # "xyz" and 0 are one memoized network, and any other str raises
         # TypeError before anything is built. (It used to build the node, then
         # fail to set the enum with an InjectionError.)
-        wm = self.t.worldMatrix[0]
-        before = _scene()
+        wm      = self.t.worldMatrix[0]
+        before  = _scene()
         by_name = M.decompose(wm, rotate_order="xyz")
         self.assertIs(M.decompose(wm, rotate_order=0), by_name)
         self.assertEqual([cmds.nodeType(n) for n in _scene() - before], ["decomposeMatrix"])
@@ -528,7 +528,7 @@ class TestOperandHelpers(MayaTestCase):
 class TestEdgeCases(_OperandCase):
     def test_a_deleted_node_reports_the_delete_first(self):
         held = self.t.tx
-        cmds.delete("t")  # the undo queue is off: the node is freed
+        cmds.delete("t")                        # the undo queue is off: the node is freed
         cmds.createNode("transform", name="t")  # a new node takes the name
         before = _scene()
         for call in (lambda: held + S, lambda: held == S, lambda: S % held):

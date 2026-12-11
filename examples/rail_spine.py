@@ -397,8 +397,8 @@ def create_rail(
                             frozen,
                             scale_weights,
                             scale_vectors,
-                            method=elerp,
-                            ends=rail.scaleProjection == 2,
+                            method = elerp,
+                            ends   = rail.scaleProjection == 2,
                         )
 
                 # Plug rotation.
@@ -414,8 +414,8 @@ def create_rail(
                             frozen,
                             orient_weights,
                             orient_vectors,
-                            method=slerp,
-                            ends=rail.rotateProjection == 2,
+                            method = slerp,
+                            ends   = rail.rotateProjection == 2,
                         )
 
                 # Plug translation (with end-tangent extrapolation for open rails).

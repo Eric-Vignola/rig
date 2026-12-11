@@ -164,33 +164,33 @@ _PLUG_OPS = {
     "[p] in Tag":   lambda p: [p] in Tag("probe"),
 }
 _DSL_OPS = {
-    ">> None":      lambda p: p >> None,
-    "<< 1":         lambda p: p << 1,
-    "<< Tag":       lambda p: p << Tag("probe"),
-    ">> Tag":       lambda p: p >> Tag("probe"),
-    "+ 1":          lambda p: p + 1,
+    ">> None": lambda p: p >> None,
+    "<< 1":    lambda p: p << 1,
+    "<< Tag":  lambda p: p << Tag("probe"),
+    ">> Tag":  lambda p: p >> Tag("probe"),
+    "+ 1":     lambda p: p + 1,
 }
 _NODE_OPS = {
-    "get_name":     lambda n: n.get_name(),
+    "get_name":      lambda n: n.get_name(),
     "get_namespace": lambda n: n.get_namespace(),
-    "get_fn_set":   lambda n: n.get_fn_set(),
-    "in Tag":       lambda n: n in Tag("probe"),
-    "Tag.of":       lambda n: Tag.of(n),
-    "[n] in Tag":   lambda n: [n] in Tag("probe"),
+    "get_fn_set":    lambda n: n.get_fn_set(),
+    "in Tag":        lambda n: n in Tag("probe"),
+    "Tag.of":        lambda n: Tag.of(n),
+    "[n] in Tag":    lambda n: [n] in Tag("probe"),
 }
 # the operations that answer, without reading the freed node (user decision
 # 2026-10-16): a node's str and repr are its marked last known name, a plug's
 # repr the name it was built with, marked; a List skips a freed element
 _ANSWERS = {
-    "repr plug":    repr,
-    "List.get":     lambda x: List([x]).get(),
-    "List << Tag":  lambda x: List([x]) << Tag("probe"),
+    "repr plug":     repr,
+    "List.get":      lambda x: List([x]).get(),
+    "List << Tag":   lambda x: List([x]) << Tag("probe"),
     "List << [Tag]": lambda x: List([x]) << [Tag("probe")],
-    "List >> Tag":  lambda x: List([x]) >> Tag("probe"),
-    "List << 1":    lambda x: List([x]) << 1,
-    "List + 1":     lambda x: List([x]) + 1,
-    "List.lock":    lambda x: List([x]).lock(),
-    "x in List":    lambda x: x in List([x]),
+    "List >> Tag":   lambda x: List([x]) >> Tag("probe"),
+    "List << 1":     lambda x: List([x]) << 1,
+    "List + 1":      lambda x: List([x]) + 1,
+    "List.lock":     lambda x: List([x]).lock(),
+    "x in List":     lambda x: x in List([x]),
 }
 
 
@@ -281,8 +281,8 @@ class TestNoFreedReadAcrossAFileOpen(MayaTestCase):
             with self.subTest(held=label, op="str / repr"):
                 before = len(reads)
                 short  = label.split()[-1]
-                self.assertEqual(str(node), f"{short} (deleted)")
-                self.assertEqual(repr(node), f'{type(node).__name__}("{short}", deleted)')
+                self.assertEqual(str(node),      f"{short} (deleted)")
+                self.assertEqual(repr(node),     f'{type(node).__name__}("{short}", deleted)')
                 self.assertEqual(reads[before:], [])
 
     def test_across_a_file_open_of_the_same_names(self):

@@ -39,7 +39,7 @@ from rig.nodetypes import (
 from rig._tests._base import MayaTestCase, default_shader, default_shader_class
 
 
-ISG = "initialShadingGroup"
+ISG     = "initialShadingGroup"
 DEFAULT = 'ShadingEngine("initialShadingGroup")'
 
 
@@ -66,7 +66,7 @@ def _check_transparency_remap(test, shape, material):
     image examples' remap, then check material.transparency = tex * gain + bias per channel,
     gain = 1 - (1 - alpha) * opacity, bias = 1 - opacity (user decision 3A)."""
     texture = cmds.listConnections(f"{material}.color", source=True, destination=False)[0]
-    driver = cmds.createNode("transform", name="transparency_driver")
+    driver  = cmds.createNode("transform", name="transparency_driver")
     cmds.addAttr(driver, longName="tr", attributeType="double3")
     for axis in "XYZ":
         cmds.addAttr(driver, longName="tr" + axis, attributeType="double", parent="tr")
@@ -88,12 +88,12 @@ def _check_transparency_remap(test, shape, material):
         (0.25, 0.8, (0.1, 0.4, 0.9)),
         (1.0, 0.0, (0.1, 0.4, 0.9)),        # opacity 0: 1 + tex, fully transparent
     ):
-        shape.alpha << alpha
+        shape.alpha   << alpha
         shape.opacity << opacity
         cmds.setAttr(f"{driver}.tr", *tex, type="double3")
-        gain = 1.0 - (1.0 - alpha) * opacity
+        gain     = 1.0 - (1.0 - alpha) * opacity
         expected = [t * gain + (1.0 - opacity) for t in tex]
-        got = cmds.getAttr(f"{material}.transparency")[0]
+        got      = cmds.getAttr(f"{material}.transparency")[0]
         for value, want in zip(got, expected):
             test.assertAlmostEqual(value, want, places=6, msg=(alpha, opacity, tex, got))
 
@@ -646,8 +646,8 @@ class TestMaterialAssign(MayaTestCase):
         with self.assertRaisesRegex(TypeError, "nurbsCurve, not a shadeable"):
             List([self.cube, lone]) << self.red
         # a query answers by contents (round 4b FIX): a curve wears none
-        self.assertEqual(Material.of(lone), [])
-        self.assertEqual(set(cmds.ls()), before)
+        self.assertEqual(Material.of(lone),    [])
+        self.assertEqual(set(cmds.ls()),       before)
         self.assertEqual(_engines(self.shape), [])
 
     def test_pluglist_lhs_is_one_material_one_engine_one_call(self):
@@ -903,12 +903,12 @@ class TestMaterialQuery(MayaTestCase):
         np.testing.assert_array_equal(got, np.arange(6))
         red = Blinn.define("red")
         self.cube.f[:3] << red
-        np.testing.assert_array_equal(self.cube >> Blinn("red"),           [0, 1, 2])
-        np.testing.assert_array_equal(self.cube >> Material("red"),        [0, 1, 2])
-        np.testing.assert_array_equal(self.cube >> red.get_engine(),             [0, 1, 2])
-        np.testing.assert_array_equal(self.cube.f >> red,                  [0, 1, 2])
-        np.testing.assert_array_equal(self.cube.f[1:5] >> red,             [1, 2])
-        np.testing.assert_array_equal(self.cube.f[[5, 0]] >> red,          [0])
+        np.testing.assert_array_equal(self.cube >> Blinn("red"),     [0, 1, 2])
+        np.testing.assert_array_equal(self.cube >> Material("red"),  [0, 1, 2])
+        np.testing.assert_array_equal(self.cube >> red.get_engine(), [0, 1, 2])
+        np.testing.assert_array_equal(self.cube.f >> red,            [0, 1, 2])
+        np.testing.assert_array_equal(self.cube.f[1:5] >> red,       [1, 2])
+        np.testing.assert_array_equal(self.cube.f[[5, 0]] >> red,    [0])
         self.assertEqual((self.cube.f[3:] >> red).shape, (0,))
         np.testing.assert_array_equal(self.cube >> Default(), [3, 4, 5])
         # an engine the shape is not in: empty, never None
@@ -1003,8 +1003,8 @@ class TestMaterialQuery(MayaTestCase):
         self.assertEqual(_names(Material.of(self.cube.f[4:])),     [DEFAULT])
         # the bare handle is the whole object
         self.assertEqual(_names(Material.of(self.cube.f)), _names(found))
-        self.assertEqual(_names(Blinn.of(self.cube)), ['Blinn("red")'])
-        self.assertEqual(_names(Lambert.of(self.cube)), [])
+        self.assertEqual(_names(Blinn.of(self.cube)),      ['Blinn("red")'])
+        self.assertEqual(_names(Lambert.of(self.cube)),    [])
         self.assertIn(self.cube.f[4:], Default())
         self.assertNotIn(self.cube.f[0], Default())
         shader = default_shader_class()                 # StandardSurface; OpenPBRSurface from Maya 2027
@@ -1155,7 +1155,7 @@ class TestMaterialMethods(MayaTestCase):
         cmds.rename("redSG", "customSG")
         red.rename("blue")
         self.assertEqual(cmds.ls(type="blinn"), ["blue"])
-        self.assertEqual(str(red.get_engine()),       "customSG")
+        self.assertEqual(str(red.get_engine()), "customSG")
         self.assertEqual(cmds.ls("blueSG*"),    ["blueSG"])
 
     def test_rename_follows_the_engine_convention_and_the_spec(self):
@@ -1389,8 +1389,8 @@ class TestMaterialContainer(MayaTestCase):
         self.cube << Blinn.define("red")
         other = _cube("other")
         with container("look"):
-            other       << Blinn.define("red", container=True)     # found: stays where it is
-            other       << Blinn.define("free")                    # new, default: out
+            other       << Blinn.define("red", container=True)  # found: stays where it is
+            other       << Blinn.define("free")                 # new, default: out
             other.f[:2] << Blinn.define("inside", container=True)
         self.assertIsNone(self._owner("red"))
         self.assertIsNone(self._owner("redSG"))
@@ -1581,7 +1581,7 @@ class TestShadeExamples(MayaTestCase):
         self.assertEqual(cmds.nodeType(source[0]), "plusMinusAverage")
         # no image: outTransparency is 0, so the result is the offset, rev(opacity)
         for alpha, opacity in ((0.25, 0.5), (0.0, 1.0), (1.0, 0.0)):
-            shape.alpha << alpha
+            shape.alpha   << alpha
             shape.opacity << opacity
             for value in cmds.getAttr("sticker_layer_0.transparency")[0]:
                 self.assertAlmostEqual(value, 1.0 - opacity, places=6)
@@ -1611,7 +1611,7 @@ class TestShadeExamples(MayaTestCase):
         # no readable image: outTransparency is 0, so the result is the bias, rev(opacity);
         # opacity 0 is fully transparent (decision 3A)
         for alpha, opacity in ((0.25, 0.5), (0.0, 1.0), (1.0, 0.0)):
-            setup.shape.alpha << alpha
+            setup.shape.alpha   << alpha
             setup.shape.opacity << opacity
             for value in cmds.getAttr(f"{setup.material}.transparency")[0]:
                 self.assertAlmostEqual(value, 1.0 - opacity, places=6)

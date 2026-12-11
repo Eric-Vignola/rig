@@ -252,7 +252,7 @@ def _collect_handles(obj: Any, out: list[OpenMaya.MObjectHandle]) -> None:
                 return
         try:
             node_str = _name_of(obj).split(".", 1)[0]
-            sel = OpenMaya.MSelectionList()
+            sel      = OpenMaya.MSelectionList()
             sel.add(node_str)
             out.append(OpenMaya.MObjectHandle(sel.getDependNode(0)))
         except Exception:
@@ -332,7 +332,7 @@ def _attr_check(attr: Attribute) -> Optional[_AttrCheck]:
         name    = OpenMaya.MFnAttribute(mobject).name
         fn      = OpenMaya.MFnDependencyNode(node._mobject)
         # the attribute the name finds (none, the plug's was deleted: no check)
-        found   = fn.findPlug(name, False).attribute()
+        found = fn.findPlug(name, False).attribute()
         return _AttrCheck(node._objhandle, fn, name, OpenMaya.MObjectHandle(found), found)
     except Exception:
         return None
@@ -541,7 +541,7 @@ class _WeakRegistry:
         live = [ref() for ref in self._refs]
         if None in live:
             self._refs = [ref for ref, item in zip(self._refs, live) if item is not None]
-            live = [item for item in live if item is not None]
+            live       = [item for item in live if item is not None]
         return live
 
     def append(self, item: Any) -> None:
@@ -799,7 +799,7 @@ def _vectorized(
                     results.append(res)
             return _rows_of(results)
 
-        doc = wrapper.__doc__
+        doc             = wrapper.__doc__
         wrapper.__doc__ = f"{doc.rstrip()}\n\n    {bound.doc}\n" if doc else bound.doc
     else:
 
@@ -859,7 +859,7 @@ def _vectorized(
 
     # rig.fuse() broadcasts a List row by row as this does (`fuse._broadcast`, by the layout
     # when there is one), unless a favor_index limits the rows
-    wrapper._rig_vectorized = True
+    wrapper._rig_vectorized  = True
     wrapper._rig_favor_index = favor_index
     # read by `operands` (its entry makes rows Lists before rig.fuse() reads them) and `fuse`
     wrapper._rig_layout = bound

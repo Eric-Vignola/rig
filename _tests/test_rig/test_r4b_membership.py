@@ -318,10 +318,10 @@ class TestTokens(_Case):
     def test_reprs(self):
         self.assertEqual(repr(DisplayLayer()), "DisplayLayer()")
         self.assertEqual(repr(DisplayLayer()), "DisplayLayer()")
-        self.assertEqual(repr(-self.L), '-DisplayLayer("L")')
-        self.assertEqual(repr(Tag()), "Tag()")
-        self.assertEqual(str(Tag()), "Tag()")
-        self.assertEqual(repr(-Tag("cap")), "-Tag('cap')")
+        self.assertEqual(repr(-self.L),        '-DisplayLayer("L")')
+        self.assertEqual(repr(Tag()),          "Tag()")
+        self.assertEqual(str(Tag()),           "Tag()")
+        self.assertEqual(repr(-Tag("cap")),    "-Tag('cap')")
         # re-pinned (user decision 2026-10-16): removes / purges are private; a token's name is str(token), it has no .name
         self.assertTrue(DisplayLayer()._purges)
         self.assertFalse((-self.L)._purges)
@@ -393,9 +393,9 @@ class TestTokens(_Case):
 class TestIn(_Case):
     def setUp(self):
         super().setUp()
-        self.sph   = Node(cmds.polySphere(name="sph", ch=False)[0])
-        self.cube  = _cube("cube")
-        self.L     = DisplayLayer.define("L")
+        self.sph  = Node(cmds.polySphere(name="sph", ch=False)[0])
+        self.cube = _cube("cube")
+        self.L    = DisplayLayer.define("L")
         self.sph.vtx[:8] << Tag("cap")
         self.sph.f[:3]   << Tag("lid")
         self.sph         << Tag("empty")
@@ -494,7 +494,7 @@ class TestPlugLeftRefused(_Case):
         self.cube = _cube("cube")
         self.L    = DisplayLayer.define("L")
         self.cube.vtx[:4] << Tag("cap")
-        self.cube << Float("w") << String("note")
+        self.cube         << Float("w") << String("note")
 
     def _state(self):
         return (_scene(), _layer("|cube"), self.cube >> Tag("cap"), cmds.getAttr("cube.note"))
@@ -701,7 +701,7 @@ class TestTagRules(_Case):
                            lambda: self.sph.vtx[:2] << Tag("faceTag"))
         np.testing.assert_array_equal(self.sph >> Tag("vtxTag"), np.arange(8))
         # an EMPTY tag takes any kind
-        self.sph << Tag("empty")
+        self.sph       << Tag("empty")
         self.sph.e[:2] << Tag("empty")
         np.testing.assert_array_equal(self.sph >> Tag("empty"), [0, 1])
         self.assertTrue(self.sph.e[:2] in Tag("empty"))

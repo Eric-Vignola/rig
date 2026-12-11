@@ -72,7 +72,7 @@ def _expected(src):
     """The ``# expected`` comment of every annotated ``print(`` line, without the
     ``-- ...`` explanation; from Maya 2027, what the explanation gives after
     ``Maya 2027:``, where it does (that Maya's default shader is openPBR_shader1)."""
-    later = int(cmds.about(majorVersion=True)) >= 2027
+    later    = int(cmds.about(majorVersion=True)) >= 2027
     expected = []
     for line in src.splitlines():
         if line.strip().startswith("print(") and "  # " in line:
@@ -180,7 +180,7 @@ _RENAMED_PLUG = (
     "is_keyable is_channel_box is_connected is_free_to_change num_children is_typed "
     "is_multi num_elements next_index").split()
 _RENAMED_HANDLE = "indices count names kind shape geometry representation is_all stack containers".split()
-_RENAMED = sorted(set(_RENAMED_NODE + _RENAMED_PLUG + _RENAMED_HANDLE), key=len, reverse=True)
+_RENAMED        = sorted(set(_RENAMED_NODE + _RENAMED_PLUG + _RENAMED_HANDLE), key=len, reverse=True)
 # a bare `name` in prose is checked only where the word is not also plain English
 _BARE_CHECKED = {
     n for n in _RENAMED
@@ -189,8 +189,8 @@ _BARE_CHECKED = {
         "geometry", "stack", "containers", "engine", "namespace", "uuid", "enums",
         "representation"}}
 _PROSE_FENCE = re.compile(r"^```.*?^```", re.S | re.M)
-_PROSE_SPAN = re.compile(r"`([^`]+)`")
-_PROSE_DOT = re.compile(r"([\w\)\]\"'.]+)\.(" + "|".join(_RENAMED) + r")\b(?!\s*\()(?!\w)")
+_PROSE_SPAN  = re.compile(r"`([^`]+)`")
+_PROSE_DOT   = re.compile(r"([\w\)\]\"'.]+)\.(" + "|".join(_RENAMED) + r")\b(?!\s*\()(?!\w)")
 # receivers whose fields are a value's (the per-object rule) or no rig member at all
 _VALUE_RECEIVER = re.compile(r"^(Tag\(.*\)|data|uv|keys|err|spec|cgmath.*|rig\._internal|[\"'].*)$")
 # a span that shows an old spelling on purpose: the guard, or a Maya child named so
@@ -205,8 +205,8 @@ _SHOWN_ON_PURPOSE = {
 def _prose_spans(relpath):
     """The (line, span) of every inline code span outside the code blocks of a
     page, skipping the rows of a ``| Was | Now |`` table (the renames, listed)."""
-    text = _PROSE_FENCE.sub(lambda m: "\n" * m.group(0).count("\n"), _text(relpath))
-    lines = text.split("\n")
+    text     = _PROSE_FENCE.sub(lambda m: "\n" * m.group(0).count("\n"), _text(relpath))
+    lines    = text.split("\n")
     in_table = False
     for n, line in enumerate(lines):
         if line.startswith("| Was | Now"):
@@ -323,13 +323,13 @@ class TestRetiredMethods(MayaTestCase):
     def test_the_check_sees_what_the_prose_lint_cannot(self):
         # the negative control: a call, a Now cell, a comment, a docstring, a mirror and a
         # family's wildcard are found; a Was cell, a hint table and a longer name are not
-        old  = _OLD_METHODS[0]
+        old = _OLD_METHODS[0]
         page = (
             f"| Was | Now |\n|---|---|\n| `node.{old}()` | `node.new()` |\n| `node.x` | `node.{old}()` |\n"
             f"\n`node.{old}()`\n"
         )
         self.assertEqual([n for n, _ in _old_method_lines("page.md", page)], [4, 6])
-        wild   = _OLD_METHODS[1].replace(old, "*")
+        wild = _OLD_METHODS[1].replace(old, "*")
         source = (
             f"_OLD_NODE_NAMES = {{\n    '{old}': 'new',\n}}\nnode.{old}()\n# {old}\n"
             f"type(x)._raw_{old}(x)\nnode.my_{old}()\n"
@@ -373,8 +373,8 @@ class TestDocsSpeakTheNewSpellings(MayaTestCase):
 
     def test_docstrings_name_no_renamed_member(self):
         """No ``:attr:`` reference of rig's source names a renamed member."""
-        ref = re.compile(r":attr:`[~.\w]*?\b(" + "|".join(_RENAMED) + r")`")
-        root = os.path.dirname(rig.__file__)
+        ref   = re.compile(r":attr:`[~.\w]*?\b(" + "|".join(_RENAMED) + r")`")
+        root  = os.path.dirname(rig.__file__)
         found = []
         for dirpath, dirnames, filenames in os.walk(root):
             dirnames[:] = [d for d in dirnames if d not in ("_tests", "__pycache__")]

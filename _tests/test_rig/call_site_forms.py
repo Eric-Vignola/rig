@@ -16,12 +16,12 @@ import sys
 from types import MethodType
 from typing import Any
 
-SRC = open(sys.argv[1], encoding="utf-8").read()
-TREE = ast.parse(SRC)
-WANT_FUNCS = {"_method_loads", "_called", "_node_has_attr", "_alias_target", "_is_predicate_name"}
+SRC          = open(sys.argv[1], encoding="utf-8").read()
+TREE         = ast.parse(SRC)
+WANT_FUNCS   = {"_method_loads", "_called", "_node_has_attr", "_alias_target", "_is_predicate_name"}
 WANT_CLASSES = {"_PlugMethod", "_PlugDescriptor", "_PlugClassMethod", "_PlugStaticMethod", "_BarePredicate"}
 WANT_ASSIGNS = {"_METHOD_LOAD", "_GETFRAME"}
-parts = []
+parts        = []
 for node in TREE.body:
     if isinstance(node, ast.FunctionDef) and node.name in WANT_FUNCS:
         parts.append(node)
@@ -101,7 +101,7 @@ def traced():
 def monitored():
     if sys.version_info < (3, 12):
         return n.m()
-    mon = sys.monitoring
+    mon  = sys.monitoring
     tool = 4
     mon.use_tool_id(tool, "rig-sniff")
     mon.register_callback(tool, mon.events.INSTRUCTION, lambda code, off: None)
@@ -138,7 +138,7 @@ for label, form, want in FORMS:
     n._fn_set.checks = s._fn_set.checks = 0
     form()
     got = (n._fn_set.checks + s._fn_set.checks) > 0
-    ok = got == want
+    ok  = got == want
     ok_all &= ok
     print("%-34s checked=%-5s want=%-5s %s" % (label, got, want, "ok" if ok else "WRONG"))
 
@@ -153,8 +153,8 @@ class K:
     def st():
         return "s"
 
-    f = PM(f, "f")
-    c = NS["_PlugClassMethod"](c, "c")
+    f  = PM(f, "f")
+    c  = NS["_PlugClassMethod"](c, "c")
     st = NS["_PlugStaticMethod"](st, "st")
 
 
@@ -166,7 +166,7 @@ for name in ("f", "c", "st"):
     call_checks = k._fn_set.checks
     exec(f"k.{name}", {"k": k})
     bare_checks = k._fn_set.checks - call_checks
-    ok = call_checks == 0 and bare_checks == 1
+    ok          = call_checks == 0 and bare_checks == 1
     ok_all &= ok
     print("%-34s call checks=%d bare checks=%d %s" % ("kind " + name, call_checks, bare_checks, "ok" if ok else "WRONG"))
 print("all exact:", ok_all)

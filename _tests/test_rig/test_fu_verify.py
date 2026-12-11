@@ -143,8 +143,8 @@ class TestAPositionalSpace(_Case):
         # re-pinned (2026-10-29): Python's own TypeError, which names the method (not the
         # _load_into it runs), before the file is read
         for cls, shape in self.cases():
-            path = cls(shape).save(self.path(f"{shape}.npz"))
-            data = cls(shape).serialize()
+            path   = cls(shape).save(self.path(f"{shape}.npz"))
+            data   = cls(shape).serialize()
             before = _cvs(shape)
             self.ready()
             for args, shown in (((True,), "True"), ((False,), "False"), ((True, 1), "True, 1"),

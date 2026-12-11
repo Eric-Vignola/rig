@@ -156,7 +156,7 @@ def _as_method_plug(plug: Any, cls: type, bound: Any) -> Any:
     `_MethodAttribute`) whose call runs `bound`. The class is switched with
     ``object.__setattr__`` (``Plug.__setattr__`` is a journal statement)."""
     object.__setattr__(plug, "__class__", cls)
-    d = plug.__dict__
+    d                = plug.__dict__
     d["_method"]     = bound
     d["__wrapped__"] = bound
     for key in _FORWARDED:
@@ -580,7 +580,7 @@ def _class_data_hint(obj: Any, name: str) -> str:
 _NODE_CLASS_DICT: dict = {}
 # `_cast`'s caches, cleared by every new node class: (typeName, typeId) -> the
 # class of a node without custom type, and the keys a node was built for
-_CLASS_BY_TYPE: dict = {}
+_CLASS_BY_TYPE:  dict = {}
 _CASTABLE_TYPES: set = set()
 
 
@@ -703,7 +703,7 @@ class NodeMeta(type):
                 if key in _MIRRORED:
                     # the class-route mirror (`_MIRRORED`)
                     attrs[_RAW_NAME[key]] = _mirror_value(member)
-        cls_obj   = type.__new__(mcs, class_name, bases, attrs)
+        cls_obj = type.__new__(mcs, class_name, bases, attrs)
 
         # a new class can change the dispatch of any node type
         _CLASS_BY_TYPE.clear()
@@ -1133,7 +1133,7 @@ def get_custom_type(node_name: str) -> str | None:
 def set_custom_type(node_name: str, custom_type: str) -> None:
     """Sets the custom type of a given node."""
     node_name = _name_of(node_name)
-    attr = f"{node_name}.{CUSTOM_TYPE_ATTR}"
+    attr      = f"{node_name}.{CUSTOM_TYPE_ATTR}"
     if cmds.attributeQuery(CUSTOM_TYPE_ATTR, node=node_name, exists=True):
         cmds_edit.deleteAttr(attr)
     cmds_edit.addAttr(node_name, ln=CUSTOM_TYPE_ATTR, dt="string")
@@ -1748,10 +1748,10 @@ def _attr_state(mplug: OpenMaya.MPlug, handle: Any, attr_handle: Any = None) -> 
     if mplug is not None and mplug.isNetworked:
         mplug = _unnetworked(mplug)
     return {
-        "_mplug":                      mplug,
-        "_mobject":                    None,
-        "_fn_set":                     None,
-        "_node":                       None,
+        "_mplug":   mplug,
+        "_mobject": None,
+        "_fn_set":  None,
+        "_node":    None,
         # cache componet type str TODO: make a proper Component class
         "_Attribute__component_type":  None,
         # cache for `_is_geometry_typed_attr`; None = not yet computed
@@ -1890,7 +1890,7 @@ def _inherit_owner(parent: Any, attr: Any, index: Any = None) -> Any:
     # a child, an element or the parent of a dynamic attr is freed with it
     d["_attrh"]  = pd.get("_attrh")
     d["_handle"] = pd["_handle"]
-    path = _HELD_ELEMENTS.get(id(parent)) if _HELD_ELEMENTS else None
+    path         = _HELD_ELEMENTS.get(id(parent)) if _HELD_ELEMENTS else None
     if index is not None or path is not None:
         _hold_below(parent, attr, index, None if path is None else path.path)
     if owner is None:
@@ -2122,9 +2122,9 @@ def _held_path(attr: Any) -> Any:
 def _hold_path(attr: Any, path: Any) -> Any:
     """Keep Attribute `attr`, whose MPlug `path` (top attribute, steps) finds,
     among the element plugs an undo or a redo finds again. Returns `attr`."""
-    ref      = _HeldRef(attr, _drop_held)
-    ref.key  = key = id(attr)
-    ref.path = path
+    ref                 = _HeldRef(attr, _drop_held)
+    ref.key             = key = id(attr)
+    ref.path            = path
     _HELD_ELEMENTS[key] = ref
     if not _HELD_CALLBACKS_READY:
         _ensure_held_callbacks()
@@ -2625,7 +2625,7 @@ def _ensure_plugin_callbacks() -> bool:
 _THIS_MODULE            = sys.modules.get(__name__)
 _PLUGIN_CALLBACKS_READY = False
 _register_plugin_callbacks()
-_HELD_CALLBACKS_READY   = False
+_HELD_CALLBACKS_READY = False
 _register_held_callbacks()
 
 # typed array attrs cmds.setAttr() sets as (count, *items) instead of a list
@@ -3628,10 +3628,10 @@ class Attribute(str, metaclass=_PlugMeta):
             names = d.setdefault("_Attribute__child_name_dict", {})
             ids   = d.setdefault("_Attribute__child_id_dict", {})
             for i in range(count):
-                child_plug = self._mplug.child(i)
-                name = child_plug.partialName(False, False, False, False, False, True)
-                name = name.rsplit(".", 1)[-1]
-                attr = _inherit_owner(self, _new_attr(Attribute, child_plug))
+                child_plug  = self._mplug.child(i)
+                name        = child_plug.partialName(False, False, False, False, False, True)
+                name        = name.rsplit(".", 1)[-1]
+                attr        = _inherit_owner(self, _new_attr(Attribute, child_plug))
                 names[name] = attr
                 ids[i]      = attr
         if attr_name in names:
@@ -3676,9 +3676,9 @@ class Attribute(str, metaclass=_PlugMeta):
         _ensure_owner_alive(self)
         # the lazy caches write `__dict__`, which skips a subclass's `__setattr__`
         if not self._fn_set:
-            mobject  = _attr_mobject(self)
-            api_type = mobject.apiType()
-            data_fn  = ATTR_TYPE_TO_FN.get(api_type, OpenMaya.MFnAttribute)
+            mobject                  = _attr_mobject(self)
+            api_type                 = mobject.apiType()
+            data_fn                  = ATTR_TYPE_TO_FN.get(api_type, OpenMaya.MFnAttribute)
             self.__dict__["_fn_set"] = data_fn(mobject)
         return self._fn_set
 
@@ -4218,7 +4218,7 @@ class Attribute(str, metaclass=_PlugMeta):
                 return None
         else:
             data_mobject = mplug.asMDataHandle().data()
-        api_type     = data_mobject.apiType()
+        api_type = data_mobject.apiType()
         if api_type != OpenMaya.MFn.kInvalid:
             data_fn = DATA_TYPE_TO_FN.get(api_type, OpenMaya.MFnData)
             return data_fn(data_mobject)
@@ -4519,7 +4519,7 @@ class Attribute(str, metaclass=_PlugMeta):
         attr = ids.get(i)
         if attr is None:
             _ensure_owner_alive(self)
-            attr = _inherit_owner(self, _new_attr(Attribute, self._mplug.child(i)))
+            attr   = _inherit_owner(self, _new_attr(Attribute, self._mplug.child(i)))
             ids[i] = attr
         return attr
 
@@ -4785,10 +4785,10 @@ def _clash_child(inst: Any, name: str) -> Any:
         names = d.setdefault("_Attribute__child_name_dict", {})
         ids   = d.setdefault("_Attribute__child_id_dict", {})
         for i in range(mplug.numChildren()):
-            child_plug = mplug.child(i)
-            child_name = child_plug.partialName(False, False, False, False, False, True)
-            child_name = child_name.rsplit(".", 1)[-1]
-            attr = _inherit_owner(inst, _new_attr(Attribute, child_plug))
+            child_plug        = mplug.child(i)
+            child_name        = child_plug.partialName(False, False, False, False, False, True)
+            child_name        = child_name.rsplit(".", 1)[-1]
+            attr              = _inherit_owner(inst, _new_attr(Attribute, child_plug))
             names[child_name] = attr
             ids[i]            = attr
     return names.get(name)
@@ -5094,7 +5094,7 @@ def _shared_refused(
             f"{call}: create always makes a new node; "
             f"{node_cls.__name__}({key!r}) refers to an existing one"
         )
-    define   = (
+    define = (
         f"{node_cls.__name__}.define({key!r})"
         if node_cls is not None
         else f"Node.define({node_type!r}, {key!r})"

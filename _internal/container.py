@@ -586,9 +586,9 @@ class _StackFrame:
         self.preserve       = preserve
         self.enabled        = enabled
         self.depth          = depth
-        self.members:     List[str]  = []     # node UUIDs
-        self._member_set: Set[str]   = set()  # mirror of ``members`` for O(1) dedupe
-        self.subgroups:   List[dict] = []     # logical sub-group records (for tree())
+        self.members:     List[str] = []    # node UUIDs
+        self._member_set: Set[str] = set()  # mirror of ``members`` for O(1) dedupe
+        self.subgroups:   List[dict] = []   # logical sub-group records (for tree())
         # ``None`` = inherit ContainerOptions.cleanup_on_exit at __exit__ time;
         # explicit True/False overrides per-block.
         self.cleanup_on_exit: Optional[bool] = cleanup_on_exit
@@ -679,8 +679,8 @@ class _ContainerStack:
             # scope (`rig._internal.fuse._trace`)
             return None
 
-        depth         = len(self._stack)
-        is_top_level  = depth == 0
+        depth        = len(self._stack)
+        is_top_level = depth == 0
         wants_real_container = (
             args["enabled"]
             and ContainerOptions.create_containers
@@ -1500,7 +1500,7 @@ def _gc_own(node_name: str, node: Any) -> None:
     :func:`cleanup` candidate: it joins the session registry, and with
     ``rig.set_options(cleanup_tags=True)`` it also gets the ``__rig__`` tag
     (`_gc_tag`), which a saved and reopened file keeps."""
-    d = node.__dict__ if isinstance(node, DGNode) else None
+    d      = node.__dict__ if isinstance(node, DGNode) else None
     handle = d.get("_objhandle") if d is not None else None
     if handle is None:
         handle = _handle_of_name(node_name)
@@ -1512,7 +1512,7 @@ def _gc_own(node_name: str, node: Any) -> None:
         if bucket is None:
             _GC_REGISTRY[key] = [handle]
         else:
-            obj = handle.object()
+            obj       = handle.object()
             bucket[:] = [h for h in bucket if h.isAlive() and h.object() != obj]
             bucket.append(handle)
     if ContainerOptions.cleanup_tags:
@@ -1623,8 +1623,8 @@ def _api_gc_tag(node_name: str, node: Any) -> bool:
     fn = d["_fn_set"]
     if fn.name() != node_name or _has_dynamic_attribute(fn):
         return False
-    attr_fn = OpenMaya.MFnNumericAttribute()
-    attr    = attr_fn.create(_RIG_TAG, _RIG_TAG, OpenMaya.MFnNumericData.kBoolean, False)
+    attr_fn        = OpenMaya.MFnNumericAttribute()
+    attr           = attr_fn.create(_RIG_TAG, _RIG_TAG, OpenMaya.MFnNumericData.kBoolean, False)
     attr_fn.hidden = True
     try:
         fn.addAttribute(attr)
@@ -1984,10 +1984,10 @@ class _DefineScope:
     ensure_plugin = staticmethod(_ensure_plugin_for_node_type)
 
 
-_dg_node_module._TYPED_CREATE_HOOK = _typed_create
-_dg_node_module._DEFINE_HOOK = _DefineScope
-_nodetypes_base._NODE_CREATE_HOOK = _node_create
-_nodetypes_errors._SCOPE_HINT_HOOK = _scope_name
+_dg_node_module._TYPED_CREATE_HOOK   = _typed_create
+_dg_node_module._DEFINE_HOOK         = _DefineScope
+_nodetypes_base._NODE_CREATE_HOOK    = _node_create
+_nodetypes_errors._SCOPE_HINT_HOOK   = _scope_name
 _nodetypes_base._OPEN_CONTAINER_HOOK = container._is_open
 
 
@@ -2165,7 +2165,7 @@ def _add_members(leaf: Any, nodes: List[str], made: bool = False, strict: bool =
     if len(nodes) == 1:
         calls = [nodes]
     else:
-        free: List[str] = []
+        free:  List[str] = []
         moved: List[List[str]] = []
         for name in nodes:
             if _in_a_container(name):
@@ -2204,7 +2204,7 @@ def _flush_members(pairs: List[Tuple[Any, Any]]) -> None:
     round 6 S2): one `_add_members` call per run of consecutive pairs with the same leaf,
     in their order, each node's name read now (a rename in the statement is seen). A node
     no longer valid (deleted, freed) is dropped."""
-    leaf  = None
+    leaf = None
     names: List[str] = []
     for owner, node in pairs:
         try:

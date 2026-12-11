@@ -105,7 +105,7 @@ def _scene():
     (degree 3 in U, 1 in V) and the user's cylinder. ``{label: shape long name}``."""
     grp = cmds.createNode("transform", name="grp")
     cmds.xform(grp, translation=(3, -2, 5), rotation=(30, 45, 60), scale=(2, 0.5, 1.5))
-    cube  = cmds.polyCube(name="cube", constructionHistory=False)[0]
+    cube = cmds.polyCube(name="cube", constructionHistory=False)[0]
     curve = cmds.curve(point=[(0, 0, 0), (1, 0, 1), (2, 0, 0), (3, 0, 1), (4, 0, 0)], knot=[0, 0, 0, 1, 5, 5, 5],
                        name="crv")
     cmds.rename(cmds.listRelatives(curve, shapes=True)[0], "crvShape")

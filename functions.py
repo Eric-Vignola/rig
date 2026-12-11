@@ -196,11 +196,11 @@ def _per_channel(name: str, scalar_fn: Any, *args: Any, names: Any = None) -> An
 
     count = builtins.max(len(_get_compound(a)) for a in args)
     with container(name):
-        names = names or ["input" if i == 0 else f"input{i + 1}" for i in range(len(args))]
-        args = [_publish_channels(a, n) for a, n in zip(args, names)]
+        names    = names or ["input" if i == 0 else f"input{i + 1}" for i in range(len(args))]
+        args     = [_publish_channels(a, n) for a, n in zip(args, names)]
         channels = [_get_compound(a) for a in args]
-        rows = [[c[k] if len(c) > 1 else c[0] for c in channels] for k in range(count)]
-        output = _constant([0] * count, name="output_plug1")
+        rows     = [[c[k] if len(c) > 1 else c[0] for c in channels] for k in range(count)]
+        output   = _constant([0] * count, name="output_plug1")
         output << [scalar_fn(*row) for row in rows]
         return container.publish_output(output, "output")
 

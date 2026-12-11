@@ -375,7 +375,7 @@ class TestUndoableAPICommandLifecycle(_CommandCase):
 
     def test_the_plugin_file_imported_as_a_module_never_wraps_twice(self):
         package = sys.modules["rig.plugins"]
-        had = sys.modules.pop(MODULE, None)
+        had     = sys.modules.pop(MODULE, None)
         wrapper = command()
         try:
             module = importlib.import_module(MODULE)
@@ -397,8 +397,8 @@ class TestUndoableAPICommandLifecycle(_CommandCase):
                 delattr(package, "undoable_api_command")
 
     def test_a_reimport_of_the_plugins_package_uses_the_loaded_command(self):
-        old = sys.modules["rig.plugins"]
-        parent = sys.modules["rig"]
+        old     = sys.modules["rig.plugins"]
+        parent  = sys.modules["rig"]
         wrapper = command()
         try:
             del sys.modules["rig.plugins"]
@@ -412,7 +412,7 @@ class TestUndoableAPICommandLifecycle(_CommandCase):
             self.assertEqual(self.values(("tx", "ty")), (0.0, 0.0))
         finally:
             sys.modules["rig.plugins"] = old
-            parent.plugins = old
+            parent.plugins             = old
 
 
 class TestUndoableAPICommandNameClash(_CommandCase):
@@ -423,7 +423,7 @@ class TestUndoableAPICommandNameClash(_CommandCase):
         super().setUp()
         if hasattr(cmds, "runUndoableAPICommand"):
             self.skipTest("runUndoableAPICommand is registered already (MPyNode loaded?)")
-        self.folder = tempfile.mkdtemp(prefix="rig_clash_")
+        self.folder     = tempfile.mkdtemp(prefix="rig_clash_")
         self.clash_path = os.path.join(self.folder, "rig_test_clash.py")
         with open(self.clash_path, "w", encoding="utf-8") as fh:
             fh.write(_CLASH_SOURCE)
@@ -579,6 +579,6 @@ class TestUndoableAPICommandCost(_CommandCase):
             with load_plugin(PLUGIN):
                 command()(obj)
 
-        lean  = self.best(_run_undoable)
+        lean    = self.best(_run_undoable)
         wrapped = self.best(chunked)
         self.assertLess(lean, 0.5 * wrapped, f"lean {lean:.2f} us, chunked {wrapped:.2f} us per call")

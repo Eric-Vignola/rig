@@ -43,7 +43,7 @@ def _shaded(name="src"):
 class _NormalsCase(_Case):
     def source(self):
         """``(data, uvs, hard, locked)`` of a shaded sphere, then the sphere deleted."""
-        t = _shaded()
+        t     = _shaded()
         shape = cmds.listRelatives(t, shapes=True)[0]
         hard, locked = _hard_edges(shape), _locked_rows(shape)
         data, uvs = Mesh(t).serialize(world_space=False)
@@ -81,8 +81,8 @@ class TestTheFlagOnCreate(_NormalsCase):
         self.assertEqual(_hard_edges(str(mesh)), set())
         self.assertEqual(_locked_rows(str(mesh)), set())
         # the same mesh as the data without normals gives, its points and UVs the data's
-        plain = data.copy()
-        plain.normals = None
+        plain                = data.copy()
+        plain.normals        = None
         plain.normal_indices = None
         other                = Mesh.create(plain, uvs=uvs, name="plain", uuids=False)
         a, b = mesh_state(str(mesh)), mesh_state(str(other))
@@ -202,10 +202,10 @@ class TestThePattern(_NormalsCase):
         data, uvs, *_ = self.source()
         mesh = Mesh.create(data, uvs=uvs, name="body")
         doors = {
-            "Mesh.create": Mesh.create,
-            "Mesh.load": Mesh.load,
+            "Mesh.create":    Mesh.create,
+            "Mesh.load":      Mesh.load,
             "Mesh('x').load": mesh.load,
-            "Mesh._create": Mesh._create,
+            "Mesh._create":   Mesh._create,
         }
         for flag in mesh_module._RESTORE_FLAGS:
             self.assertIn(flag, Mesh._CREATE_FLAGS)

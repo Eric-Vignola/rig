@@ -146,7 +146,7 @@ class TestUnownedPlugsTakeANodeHandle(MayaTestCase):
         # casts it as before (and the owner then guards it)
         _build()
         plug = Plug("held.ty")
-        self.assertEqual(str(plug), "held.translateY")
+        self.assertEqual(str(plug),  "held.translateY")
         self.assertEqual(plug.get(), 3.0)
         self.assertEqual(hash(plug), hash(Node("held").ty))
         # re-pinned (round 4a M4, C8): the cast is the typed node, typed repr
@@ -183,7 +183,7 @@ class TestUnownedPlugsTakeANodeHandle(MayaTestCase):
 
     def test_the_state_of_every_constructor_is_the_same(self):
         _build()
-        mplug = _mplug("held.ty")
+        mplug     = _mplug("held.ty")
         reference = vars(Attribute(mplug))
         for label, attr in (
             ("_new_attr", _base._new_attr(Attribute, mplug)),
@@ -257,7 +257,7 @@ class TestUnownedPlugsHeldAcrossAFreeRaise(MayaTestCase):
         # a typed attr is lifted into the DSL (a Plug is returned as is)
         typed_ops = {"lift": lift, "List": lambda p: List([p])}
         for label, (attr, _node) in held.items():
-            dsl = isinstance(attr, Plug)
+            dsl     = isinstance(attr, Plug)
             checked = {**ops, **(dsl_ops if dsl else typed_ops)}
             if label in _OWNED_AFTER_NAMING:
                 # a plug with an owner returns the node object it holds, as in

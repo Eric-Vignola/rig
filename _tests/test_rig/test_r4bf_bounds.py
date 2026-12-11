@@ -239,7 +239,7 @@ class TestFirstDeclaration(_Case):
     def test_a_free_name_builds_no_refusal(self):
         with mock.patch.object(_spec_base, "_refuse_other_name", wraps=_spec_base._refuse_other_name) as refuse:
             plug = self.holder << Float("free", dv=2)
-            self.holder << Vector("vec")
+            self.holder         << Vector("vec")
             List([self.holder]) << Float("listed")
         refuse.assert_not_called()
         self.assertEqual((str(plug), plug.get_node(), cmds.getAttr("holder.free")), ("holder.free", self.holder, 2.0))

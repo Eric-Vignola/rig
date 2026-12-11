@@ -65,7 +65,7 @@ def _type_queries(call):
 
 def _empty_choice():
     """A choice with no input (its output cannot compute) and a transform."""
-    cmds.createNode("choice", name="ch")
+    cmds.createNode("choice",    name="ch")
     cmds.createNode("transform", name="xf")
     cmds.createNode("transform", name="xf2")
     cmds.setAttr("xf.s", 2, 2, 2)
@@ -139,7 +139,7 @@ class TestAnEmptyChoiceOutput(MayaTestCase):
         cmds.createNode("transform", name="xf")
         cmds.setAttr("md.input1X", 3.0)
         cmds.setAttr("md.input1Y", 4.0)
-        out = functions.choice([Node("md").outputX, Node("md").outputY], 5)
+        out  = functions.choice([Node("md").outputX, Node("md").outputY], 5)
         name = str(out).split(".")[0]
         self.assertEqual(_type_queries(lambda: Node("xf").visibility << out)[str(out)], 2)
         self.assertIs(cmds.getAttr("xf.visibility"), True)  # the old head: False
@@ -150,8 +150,8 @@ class TestAnEmptyChoiceOutput(MayaTestCase):
 
     def test_the_facts_reuse_rule(self):
         _empty_choice()
-        cmds.createNode("choice", name="fed")
-        cmds.createNode("choice", name="typed")
+        cmds.createNode("choice",         name="fed")
+        cmds.createNode("choice",         name="typed")
         cmds.createNode("multiplyDivide", name="md")
         cmds.connectAttr("ch.output", "fed.input[0]")
         cmds.connectAttr("md.output", "typed.input[0]")
@@ -174,10 +174,10 @@ class TestAnEmptyChoiceOutput(MayaTestCase):
         self.assertIs(facts._reusable, False)
 
     def test_which_queries_may_compute(self):
-        cmds.createNode("choice", name="ch")
-        cmds.createNode("multiplyDivide", name="md")
+        cmds.createNode("choice",           name="ch")
+        cmds.createNode("multiplyDivide",   name="md")
         cmds.createNode("plusMinusAverage", name="pma")
-        cmds.createNode("transform", name="xf")
+        cmds.createNode("transform",        name="xf")
         cmds.addAttr("xf", longName="dynFree", attributeType="double")
         cmds.addAttr("xf", longName="dynFed", attributeType="double")
         cmds.connectAttr("md.outputX", "xf.dynFed")
@@ -238,8 +238,8 @@ class TestFindAttrHit(MayaTestCase):
             self.assertEqual(lookup.call_count, 1)  # a miss: the lookup builds it
             again = node.find_attr("input1X")
             self.assertEqual(lookup.call_count, 1)
-        self.assertIs(again, first)
-        self.assertIs(again, vars(node)["_attr_dict"]["input1X"])
+        self.assertIs(again,            first)
+        self.assertIs(again,            vars(node)["_attr_dict"]["input1X"])
         self.assertIs(again.get_node(), node)
 
     def test_every_other_form_takes_the_lookup(self):
@@ -341,8 +341,8 @@ class TestOneNamingRule(MayaTestCase):
         with mock.patch.object(type(held), "__getattribute__", renamed):
             # the name gives the other node, and so do the handles, as the key
             self.assertEqual(plug.get_full_name(), "other.input1X")
-            self.assertEqual(handles(plug), [other._objhandle.hashCode()])
-            self.assertEqual(handles(held), [other._objhandle.hashCode()])
+            self.assertEqual(handles(plug),        [other._objhandle.hashCode()])
+            self.assertEqual(handles(held),        [other._objhandle.hashCode()])
             self.assertEqual(
                 memoize_module._attribute_key(plug)[0],
                 (other._fn_set.uuid().asString(), other._objhandle.hashCode()),

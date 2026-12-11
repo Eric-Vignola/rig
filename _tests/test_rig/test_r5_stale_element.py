@@ -40,7 +40,7 @@ def _setup(kind):
     queue is flushed after it."""
     a = Node.create("transform", name="objA")
     b = Node.create("transform", name="objB")
-    n = Node.create("network", name="net")
+    n = Node.create("network",   name="net")
     if kind == "float":
         n << Float("w", multi=True, keyable=False)
         srcs, names = [a.tx, a.ty], ["objA.translateX", "objA.translateY"]
@@ -54,7 +54,7 @@ def _setup(kind):
         n << Vector("w", multi=True, keyable=False)
         srcs, names = [a.t, b.t], ["objA.translate", "objB.translate"]
     elif kind == "hide":
-        n << Float("w", multi=True)
+        n   << Float("w", multi=True)
         n.w << hide
         srcs, names = [a.tx, a.ty], ["objA.translateX", "objA.translateY"]
     else:
@@ -80,7 +80,7 @@ class TestRewireAnElement(UndoWalk, MayaTestCase):
         is connected), ``fresh`` (``n.w[0]`` each time)."""
         with mock.patch.object(journal, "API_EDITS", api):
             n, (s1, s2), (name1, name2) = _setup(kind)
-            slot = n.w[0] if how == "held" else None
+            slot   = n.w[0] if how == "held" else None
             state0 = self.scene_state()
 
             def dst():
@@ -135,8 +135,8 @@ def _add_rewire_tests():
             def test(self, kind=kind, how=how):
                 self.check(kind, how)
             test.__name__ = f"test_{kind}_{how}"
-            guard = "guard (a plug taken before the first connect never dangled): " if how == "held" else ""
-            test.__doc__ = f"{guard}A {kind} multi element rewired, the plug {how.replace('_', ' ')}."
+            guard         = "guard (a plug taken before the first connect never dangled): " if how == "held" else ""
+            test.__doc__  = f"{guard}A {kind} multi element rewired, the plug {how.replace('_', ' ')}."
             setattr(TestRewireAnElement, test.__name__, test)
 
 

@@ -80,7 +80,7 @@ class _State:
         self.entry   = None
         self.redo    = True
         # True while the open statement holds an undo chunk (`one_step`)
-        self.chunk   = False
+        self.chunk = False
         # the deferred member adds: ``[(leaf container, node), ...]`` of the nodes
         # container.createNode made in the open statement (`defer_member`)
         self.members = []
@@ -580,7 +580,7 @@ def mel_eval(script: str) -> Any:
 # shared by every import of rig in this session (kept on ``sys``, as the callback registry
 # is): a purge of ``sys.modules['rig*']`` or an ``importlib.reload`` removes the callbacks
 # of the copy it replaces, and a List of that copy must keep seeing the epoch move
-EPOCH: list = sys.__dict__.setdefault("_rig_scene_epoch", [0])
+EPOCH:  list = sys.__dict__.setdefault("_rig_scene_epoch", [0])
 DOOMED: list = sys.__dict__.setdefault("_rig_scene_doomed", [])
 
 # a doomed list this long is pruned of the handles already invalid (a long build that

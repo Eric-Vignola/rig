@@ -983,9 +983,9 @@ def _surface_update(
     door = f"NurbsSurface.load({_label(src)}) makes a new surface"
     _no_history(surface, method, door)
     weights = _data_weights(f"{method}: the weights", data, 2)
-    fn  = type(surface)._raw_get_fn_set(surface)
-    cvs = np.asarray(data.cv, dtype=np.float64)
-    kp  = OpenMaya.MFnNurbsSurface.kPeriodic
+    fn      = type(surface)._raw_get_fn_set(surface)
+    cvs     = np.asarray(data.cv, dtype=np.float64)
+    kp      = OpenMaya.MFnNurbsSurface.kPeriodic
     same = (
         cvs.ndim == 3
         and cvs.shape[:2] == (fn.numCVsInU, fn.numCVsInV)

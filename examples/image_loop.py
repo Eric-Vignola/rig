@@ -173,8 +173,8 @@ def create_plane(image_dir, name="image_loop", target_size=10.0):
         # alpha   = how much PNG transparency to honor   (0=ignore, 1=full)
         # opacity = global multiplier on visibility      (1=opaque, 0=hidden)
         # per channel: out = in * gain + bias (plain math nodes, no plugin)
-        gain                  = rf.rev(rf.rev(shape.alpha) * shape.opacity)
-        bias                  = rf.rev(shape.opacity)
+        gain = rf.rev(rf.rev(shape.alpha) * shape.opacity)
+        bias = rf.rev(shape.opacity)
         material.transparency << texture.outTransparency * gain + bias
 
         # ---- Auto-shape the plane to image aspect ---------------------------

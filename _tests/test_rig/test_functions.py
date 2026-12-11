@@ -265,12 +265,12 @@ class TestPow(MayaTestCase):
 
         self.assertTrue(math.isnan(f.sqrt(-0.69)))
         self.assertTrue(math.isnan(f.pow(-8.0, 1 / 3)))
-        self.assertEqual(f.pow(0.0, -1.0), math.inf)
-        self.assertEqual(f.pow(0, -2), math.inf)
+        self.assertEqual(f.pow(0.0, -1.0),  math.inf)
+        self.assertEqual(f.pow(0, -2),      math.inf)
         self.assertEqual(f.pow(-0.0, -1.0), -math.inf)
-        self.assertEqual(f.pow(-2.0, 2.0), 4.0)
+        self.assertEqual(f.pow(-2.0, 2.0),  4.0)
         self.assertEqual(f.pow(-2.0, -1.0), -0.5)
-        self.assertEqual(f.pow(2, 3), 8)
+        self.assertEqual(f.pow(2, 3),       8)
         a = Node.create("transform", name="a")
         a.tx << -0.69
         self.assertTrue(math.isnan(cmds.getAttr(str(f.sqrt(a.tx)))))

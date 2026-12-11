@@ -110,8 +110,8 @@ parents share, and no node is cast from a shared name:
 ```python
 for side in ("left", "right"):                # a "part" under each: two nodes, one name
     rc.parent(rc.polyCube(name="part")[0], rc.createNode("transform", name=side))
-print(cmds.listRelatives("left", c=True))     # ['part']
-print(rc.listRelatives("left", c=True))       # List([Transform("left|part")])
+print(cmds.listRelatives("left", c=True))  # ['part']
+print(rc.listRelatives("left", c=True))    # List([Transform("left|part")])
 ```
 
 ---
@@ -223,7 +223,7 @@ kid = rc.createNode("transform", name="kid")
 with container("build"):
     root = rn.transform(name="root")
     rc.parent(kid, root)                                 # returns the child; the child stays out
-    box  = rc.polyCube(name="box")                       # returns transform + polyCube; the shape joins too
+    box = rc.polyCube(name="box")                       # returns transform + polyCube; the shape joins too
 print(cmds.container("build", q=True, nodeList=True))    # ['root', 'polyCube1', 'box', 'boxShape']
 ```
 
@@ -393,8 +393,8 @@ try:
 except TypeError as err:
     print(err)                                    # rig.bridges.nodes.blinn() takes 0 positional arguments but 1 was given
 shiny = rn.blinn(name="shiny", color=[1, 0, 0])
-print(repr(shiny), cmds.getAttr("shiny.color"))   # Blinn("shiny") [(1.0, 0.0, 0.0)]
-print(cmds.listConnections("shiny", type="shadingEngine"))   # None -- the bare shader: Blinn.create(name=...) builds the network
+print(repr(shiny), cmds.getAttr("shiny.color"))             # Blinn("shiny") [(1.0, 0.0, 0.0)]
+print(cmds.listConnections("shiny", type="shadingEngine"))  # None -- the bare shader: Blinn.create(name=...) builds the network
 ```
 
 ---
