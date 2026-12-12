@@ -9,7 +9,8 @@ commits 3 and 4), one test class each:
   files are read, with the message of the NURBS node-form loads.
 * Q3, ``Mesh.get_face_vertex_normals(*, world_space=False)``: object space by default.
 * Q5, ``serialize_hierarchy`` skips user attributes that hold geometry, with a warning: their
-  value never loads back (no file takes it; it broke every save of the hierarchy).
+  value never loads back (no file takes it; it broke every save of the hierarchy). A message
+  attribute (2026-12-11) is left out with no warning: it holds a connection and no value.
 * Q6, ``world_space=True`` without ``transform=`` freezes the shape at its world positions, on
   ``create`` and on the class-form ``load``: where the data sits goes in the points, a mesh's
   locked normals through its inverse transpose, and the new transform sits at the origin with
@@ -399,6 +400,29 @@ class TestQ5GeometryAttrsAreSkipped(_Case):
         kept, skipped = self.skipped(node)
         self.assertEqual((sorted(kept), sorted(skipped)), (["outer", "plain"], ["geo", "inner"]))
         self.assertEqual(kept["outer"]["numberOfChildren"], 1)
+
+    def test_a_message_one_is_left_out_with_no_warning(self):
+        """It holds a connection and no value: nothing to write, and nothing to warn of (a rig
+        holds one on every joint). A DEBUG line names each."""
+        node = cmds.createNode("transform", name="linked")
+        cmds.addAttr(node, longName="owner", attributeType="message")
+        cmds.addAttr(node, longName="free",  attributeType="message")
+        cmds.addAttr(node, longName="many",  attributeType="message", multi=True)
+        cmds.addAttr(node, longName="note",  dataType="string")
+        cmds.connectAttr("box.message", f"{node}.owner")
+        cmds.connectAttr("box.message", f"{node}.many[2]")
+        with self.assertNoLogs("rig.nodetypes.transform", level="WARNING"):
+            data = Transform(node).serialize()
+            Transform(node).serialize_hierarchy()
+        self.assertEqual(sorted(data.user_defined_attributes), ["note"])
+        with self.assertLogs("rig.nodetypes.transform", level="DEBUG") as logs:
+            Transform(node).serialize()
+        said = sorted(line.getMessage() for line in logs.records if "user defined attr" in line.getMessage())
+        self.assertEqual(
+            said,
+            [f"Skipped user defined attr linked.{name}: a message attribute holds no value" for name in ("free", "many", "owner")],
+        )
+        self.assertEqual({line.levelname for line in logs.records}, {"DEBUG"})
 
     def test_a_generic_slot_stays(self):
         """guard: a typed attr of any data keeps its spec; what a connection fed it is not saved."""

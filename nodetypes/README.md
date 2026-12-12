@@ -1000,7 +1000,9 @@ only the numbers it holds (`[[index, value], ...]` for a multi): what a
 connection fed it is not saved, as no connection is. A user attribute that
 holds geometry (typed `mesh`, `nurbsCurve`, `nurbsSurface`, `lattice` ...
 data, empty or not) is skipped, with a warning: its value never loads back
-(a compound keeps its other children, and goes when it has none left).
+(a compound keeps its other children, and goes when it has none left). A
+`message` user attribute is left out with no warning: it holds a
+connection and no value, and no connection is saved.
 
 **`type=` and `exclude=` pick the nodes**, on `serialize_hierarchy` and
 `serialize_clip`: `type="joint"` (or `"transform"`, or a list) keeps those
