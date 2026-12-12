@@ -156,6 +156,12 @@ def _holds_geometry(attribute: OpenMaya.MObject) -> bool:
     return bool(children) and all(_holds_geometry(child) for child in children)
 
 
+def _is_message(attribute: OpenMaya.MObject) -> bool:
+    """True for a message attribute (its MObject), a multi of them too: it holds a connection
+    and no value, and serialization carries no connection, so nothing of it is written."""
+    return attribute.hasFn(OpenMaya.MFn.kMessageAttribute)
+
+
 def _create_nested(node_type: str, **kwargs) -> DAGNode:
     """A node of ``node_type`` made by `Transform.create_hierarchy`, a typed
     create, so the create is nested: a registered type runs its class's typed
@@ -1127,6 +1133,12 @@ class Transform(DAGNode):
         if attrs:
             node.user_defined_attributes = {}
             for att in attrs:
+                # a message attribute has no value to write: left out, and with no warning (a
+                # rig holds one on every joint, a warning each says nothing a caller can act on)
+                if _is_message(type(att)._raw_get_mobject(att)):
+                    LOGGER.debug("Skipped user defined attr %s: a message attribute holds no value", att)
+                    continue
+
                 try:
                     node.user_defined_attributes[type(att)._raw_get_name(att)] = self._serialize_user_attr(att)
 
@@ -1143,7 +1155,8 @@ class Transform(DAGNode):
         children do. Multi values are [logical index, value] pairs. An attr that
         holds geometry (`_holds_geometry`) raises, whatever it holds right now:
         `serialize` skips it, with a warning (a compound's spec counts the
-        children that load back).
+        children that load back). A message attribute never gets here:
+        `serialize` leaves it out with no warning, as it holds no value.
         """
         mobject = type(att)._raw_get_mobject(att)
         if _holds_geometry(mobject):

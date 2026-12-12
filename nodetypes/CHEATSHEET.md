@@ -582,7 +582,9 @@ Serialisation goes through `cgmath.hierarchy`: one node to a
 `joint` nodes (and a transform holding a locator) are captured; constraints
 and the like are skipped with a warning, and so is a user attribute that
 holds geometry (typed `mesh`, `nurbsCurve`, `nurbsSurface`, `lattice` ...
-data: its value never loads back).
+data: its value never loads back). A `message` user attribute is left out
+with no warning: it holds a connection and no value, and no connection is
+carried.
 
 ```python
 cube.add_attr("weight", attributeType="double").set(0.5)
