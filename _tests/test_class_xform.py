@@ -256,6 +256,35 @@ class TestXformNodes(MayaTestCase):
         Transform.create_hierarchy(hierarchy)
         self.assertEqual(self._dag_paths(), expected)
 
+    def test_two_joints_of_one_short_name_each_serialize_their_own(self):
+        # a joint's orient and segment scale compensate are read off the node itself: by its
+        # short name, getAttr answers for every joint of that name, the first one's first
+        self.new_scene()
+        root = Node.create("joint", name="root")
+        want = {"left": ((10.0, 20.0, 30.0), False), "right": ((-40.0, 50.0, -60.0), True)}
+        for side, (orient, compensate) in want.items():
+            Node.create("joint", name="hand", parent=Node.create("joint", name=side, parent=root))
+            cmds.setAttr(f"{side}|hand.jointOrient", *orient)
+            cmds.setAttr(f"{side}|hand.segmentScaleCompensate", compensate)
+
+        for side, (orient, compensate) in want.items():
+            with self.subTest(side=side):
+                data = Node(f"{side}|hand").serialize()
+                np.testing.assert_allclose(data.joint_orient, orient, atol=1e-9)
+                self.assertEqual(data.segment_scale_compensate, compensate)
+
+        # the walk's order: root, left, hand, right, hand
+        orients     = [orient for orient, _ in want.values()]
+        compensates = [compensate for _, compensate in want.values()]
+        hierarchy   = root.serialize_hierarchy()
+        clip        = root.serialize_clip(1, 3)
+        np.testing.assert_allclose(np.asarray(hierarchy.joint_orient)[[2, 4]], orients, atol=1e-9)
+        np.testing.assert_allclose(np.asarray(clip.joint_orient)[:, [2, 4]], [orients] * 3, atol=1e-9)
+        for data in (hierarchy, clip):
+            with self.subTest(data=type(data).__name__):
+                self.assertEqual([node.name for node in data.list], ["root", "left", "hand", "right", "hand"])
+                self.assertEqual([data.list[at].segment_scale_compensate for at in (2, 4)], compensates)
+
     def test_hierarchy_locator_round_trip(self):
         # a transform holding a locator shape serializes as a "locator"
         # and comes back with a locator shape

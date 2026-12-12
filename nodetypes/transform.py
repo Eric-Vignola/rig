@@ -1116,8 +1116,10 @@ class Transform(DAGNode):
         node.node_type = cmds.nodeType(_name_of(self))
 
         if node.node_type == "joint":
-            node.joint_orient             = np.array(cmds.getAttr(f"{_name_of(node)}.jo")[0])
-            node.segment_scale_compensate = bool(cmds.getAttr(f"{_name_of(node)}.ssc"))
+            # off this node, by the name that is its alone: the data's is the short one, and
+            # getAttr answers for every joint that shares it, the first one's first
+            node.joint_orient             = np.array(cmds.getAttr(f"{_name_of(self)}.jo")[0])
+            node.segment_scale_compensate = bool(cmds.getAttr(f"{_name_of(self)}.ssc"))
             node.rotate_axis              = np.array(self.find_attr("ra").get()[0])
             node.radius                   = self.find_attr("radius").get()
 
