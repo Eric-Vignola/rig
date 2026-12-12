@@ -20,9 +20,12 @@
 * ``create_hierarchy(world_space=)`` takes a bool, as ``load_hierarchy`` does.
 
 On cgmath 4a9a226 (the user's decisions of 2026-11-19): a clip holds every frame and has no
-current one, so what gets no key (a flat channel, a node's visibility, a keyable user attribute)
-takes the first frame's value; a part of a clip (frames cut, nodes picked) is a clip and builds
-as one; one node of a clip is no TransformData.
+current one, so what gets no key (a flat channel) takes the first frame's value; a part of a
+clip (frames cut, nodes picked) is a clip and builds as one; one node of a clip is no
+TransformData.
+
+A node's visibility and its keyable user attributes, which a clip holds frame by frame, are
+keyed where they change (the user's decision of 2026-12-11; ``test_class_serialize_clip``).
 
 Each test failed against the source files of 39a3dbb, the commit before the feature (negative
 control), except the guards.
@@ -350,36 +353,44 @@ class TestWorldMatrices(_Case):
         self.assert_worlds(nodes, clip)
         self.assertEqual(cmds.getAttr("root.ty"), 2.0)
 
-    def test_what_gets_no_key_takes_the_first_frame_s_value(self):
+    def test_visibility_and_user_attributes_are_keyed_where_they_change(self):
         """A clip holds a node's visibility and its keyable user attributes frame by frame, and
-        rig keys neither: each is a plain value, the first frame's (the user's decision of
-        2026-11-19), from `create_hierarchy` and `load_hierarchy`. `key_hierarchy` sets the
-        visibility so too; it writes no user attribute, a clip's or a hierarchy's."""
-        top = Transform.create(name="a")
+        rig keys the ones that change (the user's decision of 2026-12-11; until then each took
+        the first frame's value), from `create_hierarchy` and `load_hierarchy`. `key_hierarchy`
+        keys them too, a user attribute on a node that has one of its name, and writes no
+        other user attribute. One that does not change is a plain value, the first frame's."""
+        amounts = [0.25, 1.0, 1.5, 1.8]
+        shown   = [False, True, True, False]
+        top     = Transform.create(name="a")
         cmds.addAttr("a", longName="amount", attributeType="double", keyable=True)
+        cmds.addAttr("a", longName="still", attributeType="double", keyable=True)
+        cmds.setAttr("a.still", 2.0)
         Transform.create(name="b", parent=top)
         clip                 = ClipData(top.serialize_hierarchy(), frames=4, start_frame=1001)
-        clip["a"].amount     = [0.25, 1.0, 1.5, 1.8]
-        clip["b"].visibility = [False, True, True, True]
+        clip["a"].amount     = amounts
+        clip["b"].visibility = shown
         clip["b"].rotate_y   = [0, 10, 20, 30]
-        for label, call, amount in (
-            ("create_hierarchy", lambda: Transform.create_hierarchy(clip), 0.25),
-            ("load_hierarchy", lambda: Transform.load_hierarchy(clip), 0.25),
-            ("key_hierarchy", lambda: Transform("a").key_hierarchy(clip), 5.0),
+        for label, call, still in (
+            ("create_hierarchy", lambda: Transform.create_hierarchy(clip), 2.0),
+            ("load_hierarchy", lambda: Transform.load_hierarchy(clip), 2.0),
+            ("key_hierarchy", lambda: Transform("a").key_hierarchy(clip), 7.0),
         ):
             with self.subTest(label):
                 if label != "key_hierarchy":  # which keys the two nodes the scene holds
                     self.new_scene()
                 else:
                     cmds.delete(_curves())
-                    cmds.setAttr("a.amount", 5.0)
+                    cmds.setAttr("a.amount",     5.0)
+                    cmds.setAttr("a.still",      7.0)
                     cmds.setAttr("b.visibility", True)
                 call()
-                self.assertEqual(_curves(), ["b_rotateY"])
-                for frame in (1001, 1004):
-                    self.assertEqual(cmds.getAttr("a.amount", time=frame), amount)
-                    self.assertFalse(cmds.getAttr("b.visibility", time=frame))
-        np.testing.assert_array_equal(np.ravel(clip["a"].amount), [0.25, 1.0, 1.5, 1.8])
+                self.assertEqual(_curves(), ["a_amount", "b_rotateY", "b_visibility"])
+                for k, frame in enumerate(range(1001, 1005)):
+                    self.assertEqual(cmds.getAttr("a.amount", time=frame),     amounts[k])
+                    self.assertEqual(cmds.getAttr("b.visibility", time=frame), shown[k])
+                    self.assertEqual(cmds.getAttr("a.still", time=frame),      still)
+                self.assertEqual(set(cmds.keyTangent("b_visibility", query=True, outTangentType=True)), {"step"})
+        np.testing.assert_array_equal(np.ravel(clip["a"].amount), amounts)
 
     def test_the_scene_evaluates_them_at_its_current_time(self):
         clip  = _clip()

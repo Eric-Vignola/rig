@@ -4,6 +4,7 @@ Transform node class
 
 from __future__ import annotations
 
+import fnmatch
 import logging
 import os
 import re
@@ -197,10 +198,10 @@ def _frame_values(hierarchy: HierarchyData | ClipData) -> list[tuple[dict, dict]
     the plain values a node takes (a TransformData's ``to_attributes()``) and its user-defined
     attributes. A HierarchyData's nodes hold them. A node of a ClipData answers for every
     frame, so a clip's are read off the pose of its first frame (``clip.frames[0]``): what a
-    channel with no key takes, and with it what a clip holds frame by frame and rig does not
-    key, a node's visibility and its keyable user attributes. A clip of no frames holds the
-    one pose its nodes do. Plain dicts, read once: a pose is never copied, as its nodes'
-    names may hold their Maya nodes by then (a node does not copy)."""
+    channel with no key takes, a node's visibility and its keyable user attributes too, which
+    a clip holds frame by frame (`_clip_rows` keys the ones that change). A clip of no frames
+    holds the one pose its nodes do. Plain dicts, read once: a pose is never copied, as its
+    nodes' names may hold their Maya nodes by then (a node does not copy)."""
     from cgmath.hierarchy import ClipData
 
     nodes = hierarchy.list
@@ -331,6 +332,11 @@ def _clip_rows(hierarchy: HierarchyData | ClipData, solved: dict, only: set | No
     `only` (the ids of the nodes `key_hierarchy` paired) leaves every other node without a
     row, so a NaN in a node that takes no key is no error.
 
+    A node's visibility and its keyable user attributes are keyed the same way, where they
+    change along the frames (a double3 / float3 one child at a time). What holds a whole
+    number steps from key to key, as Maya keys it: the visibility, a bool, an enum, a long,
+    short, byte or char.
+
     Key k lands on frame ``start_frame + k`` whatever the scene's rate: another rate logs
     one warning, keys or none, and the scene's time unit and playback range are not touched.
     The tangents are Maya's global default, read once and given to every curve, as
@@ -338,6 +344,7 @@ def _clip_rows(hierarchy: HierarchyData | ClipData, solved: dict, only: set | No
     one) or a missing undo plug-in refuses with nothing made."""
     from cgmath.hierarchy import MAYA_ATTRIBUTE_MAP, ClipData
     from rig import plugins
+    from rig.nodetypes import _clip_sample
     from rig.nodetypes.anim_curve import AnimCurve
 
     if not isinstance(hierarchy, ClipData) or not hierarchy.frame_count:
@@ -349,8 +356,9 @@ def _clip_rows(hierarchy: HierarchyData | ClipData, solved: dict, only: set | No
         "in_tangents":  cmds.keyTangent(query=True, g=True, inTangentType=True)[0],
         "out_tangents": cmds.keyTangent(query=True, g=True, outTangentType=True)[0],
     }
-    grain = np.array([_SOLVE_GRAIN if id(node) in solved else 0.0 for node in nodes])[:, None]
-    rows  = []
+    stepped = {**tangents, "out_tangents": "step"}
+    grain   = np.array([_SOLVE_GRAIN if id(node) in solved else 0.0 for node in nodes])[:, None]
+    rows    = []
     for channel in ClipData.FRAMED_CHANNELS:
         attr  = MAYA_ATTRIBUTE_MAP[channel]
         block = getattr(frames, channel.lstrip("_"))
@@ -360,6 +368,25 @@ def _clip_rows(hierarchy: HierarchyData | ClipData, solved: dict, only: set | No
                 continue
             keys = AnimCurve(block[:, node, axis], times=times, **tangents)
             rows.append((nodes[node], f"{attr}{'XYZ'[axis]}", keys))
+
+    shown = np.asarray(frames.visibility, dtype=bool)
+    for node in np.flatnonzero((shown != shown[:1]).any(axis=0)).tolist():
+        if only is None or id(nodes[node]) in only:
+            rows.append((nodes[node], "visibility", AnimCurve(shown[:, node].astype(float), times=times, **stepped)))
+
+    for place, node in enumerate(nodes):
+        if only is not None and id(node) not in only:
+            continue
+        attrs = node.user_defined_attributes or {}
+        for name, leaves in _clip_sample._user_candidates(attrs).items():
+            if not attrs[name].get("keyable"):
+                continue
+            held = np.asarray(getattr(hierarchy[place], name), dtype=float).reshape(len(times), -1)
+            for column in np.flatnonzero((held != held[:1]).any(axis=0)).tolist():
+                whole = attrs[leaves[column]].get("attributeType") in _clip_sample._WHOLE
+                keys  = AnimCurve(held[:, column], times=times, **(stepped if whole else tangents))
+                rows.append((node, leaves[column], keys))
+
     for node in nodes:
         if only is not None and id(node) not in only:
             continue
@@ -446,29 +473,158 @@ def _is_parent(parent: DAGNode, child: DAGNode) -> bool:
     return above == [type(parent).get_long_name(parent)]
 
 
-def _walk_hierarchy(root: DAGNode) -> tuple[list, dict]:
+def _walk_hierarchy(root: DAGNode, kinds: tuple | None = None, exclude: tuple = ()) -> tuple[list, dict, dict]:
     """`root` and the transforms and joints below it, parents first, typed: the nodes
     `serialize_hierarchy` reads and `key_hierarchy` pairs by order, in the one order. With
     them, the count per type of the nodes left out: ``type="transform"`` also lists every
     type derived from it (constraints, ikHandles...), which no TransformData describes, so
-    each is skipped with what is under it."""
+    each is skipped with what is under it.
+
+    `kinds` (`_node_kinds`: the node types the caller keeps) and `exclude` (`_name_patterns`:
+    patterns of the names it leaves out) narrow the walk. A node they leave out goes with
+    what is under it, `root` is kept whatever it is, and the third dict counts, per type,
+    the nodes they would have kept under one they left out: the nodes the caller lost
+    without naming them. A node no TransformData describes is not counted as skipped when
+    the caller left it out: by its name, or, with `kinds`, by not asking for its type."""
+    wanted  = SERIALIZED_NODE_TYPES if kinds is None else kinds
     nodes   = [root]
     skipped = {}
+    lost    = {}
+
+    def _named(name):
+        short = name.rsplit("|", 1)[-1]
+        return any(fnmatch.fnmatchcase(short, pattern) for pattern in exclude)
 
     def _recurse(leaf):
         # a hierarchy the way it should be, unlike listRelatives(ad=True), whose order is its own
         for child in leaf.get_children(c=True, noIntermediate=True, type="transform") or []:
-            if cmds.nodeType(_name_of(child)) not in SERIALIZED_NODE_TYPES:
-                below = cmds.listRelatives(_name_of(child), ad=True, type="transform", f=True)
-                for name in [_name_of(child)] + (below or []):
-                    node_type          = cmds.nodeType(name)
-                    skipped[node_type] = skipped.get(node_type, 0) + 1
+            name      = _name_of(child)
+            node_type = cmds.nodeType(name)
+            named     = _named(name)
+            if not named and node_type not in SERIALIZED_NODE_TYPES:
+                if kinds is None:
+                    below = cmds.listRelatives(name, ad=True, type="transform", f=True)
+                    for under in [name] + (below or []):
+                        under_type          = cmds.nodeType(under)
+                        skipped[under_type] = skipped.get(under_type, 0) + 1
+                continue
+            if named or node_type not in wanted:
+                for under in cmds.listRelatives(name, ad=True, type="transform", f=True) or []:
+                    under_type = cmds.nodeType(under)
+                    if under_type in wanted and not _named(under):
+                        lost[under_type] = lost.get(under_type, 0) + 1
                 continue
             nodes.append(child)
             _recurse(child)
 
     _recurse(root)
-    return nodes, skipped
+    return nodes, skipped, lost
+
+
+def _node_kinds(method: str, kinds: Any) -> tuple | None:
+    """What ``type=`` says: None (every type a TransformData describes), or the tuple of the
+    node types kept. A TypeError for anything that is no str and no list of them, a
+    ValueError for a type no TransformData describes, both before anything is read."""
+    if kinds is None:
+        return None
+    given = (kinds,) if isinstance(kinds, str) else kinds
+    if not isinstance(given, (list, tuple)) or not given or not all(isinstance(kind, str) for kind in given):
+        raise TypeError(f"{method}: type= takes a node type or a list of them, {SERIALIZED_NODE_TYPES}, not {kinds!r}")
+    unknown = [kind for kind in given if kind not in SERIALIZED_NODE_TYPES]
+    if unknown:
+        raise ValueError(
+            f"{method}: type= takes the node types a TransformData describes, {SERIALIZED_NODE_TYPES}, "
+            f"not {', '.join(map(repr, unknown))}"
+        )
+    return tuple(given)
+
+
+def _name_patterns(method: str, exclude: Any) -> tuple:
+    """What ``exclude=`` says: the tuple of the name patterns left out (none for None). A
+    TypeError for anything that is no str and no list of them, before anything is read."""
+    if exclude is None:
+        return ()
+    given = (exclude,) if isinstance(exclude, str) else exclude
+    if not isinstance(given, (list, tuple)) or not all(isinstance(pattern, str) for pattern in given):
+        raise TypeError(f"{method}: exclude= takes a name pattern or a list of them ('*helper__*'), not {exclude!r}")
+    return tuple(given)
+
+
+def _warn_left_out(method: str, skipped: dict, lost: dict) -> None:
+    """The one warning of a walk (`_walk_hierarchy`): the nodes no TransformData describes,
+    and the nodes the caller's own filter kept that sat under one it left out."""
+    if skipped:
+        counts = ", ".join(f"{v} {k}" for k, v in sorted(skipped.items()))
+        LOGGER.warning(f"Skipped nodes that can't be serialized: {counts}")
+    if lost:
+        counts = ", ".join(f"{v} {k}" for k, v in sorted(lost.items()))
+        LOGGER.warning(f"{method}: left out with the node above them, which type= or exclude= leaves out: {counts}")
+
+
+def _serialize_hierarchy(
+    root:     DAGNode,
+    bindpose: bool    | str  | DGNode,
+    kinds:    tuple   | None,
+    exclude:  tuple,
+) -> HierarchyData:
+    """`Transform.serialize_hierarchy`, its ``type=`` and ``exclude=`` checked (`_node_kinds`,
+    `_name_patterns`): the method's keyword ``type`` hides the builtin there."""
+    from cgmath.hierarchy import HierarchyData
+
+    # the argument is checked before the walk; bool before int (True is an int)
+    if bindpose is not False:
+        if isinstance(bindpose, bool):
+            pass
+        elif isinstance(bindpose, DGNode):
+            bindpose = _name_of(bindpose)
+        elif not isinstance(bindpose, str) or isinstance(bindpose, Attribute):
+            raise TypeError(
+                f"bindpose= takes False, True or a dagPose name, not {bindpose!r}"
+            )
+
+    # serialize the root
+    top = root.serialize()
+    _set_parent_uuid(top, None)
+
+    # then the nodes below it, in the walk's order
+    nodes, skipped, lost = _walk_hierarchy(root, kinds, exclude)
+    tree = [top] + [node.serialize() for node in nodes[1:]]
+    objs = [type(node)._raw_get_mobject(node) for node in nodes]  # their MObjects, for the bind pose
+
+    if bindpose is not False:
+        from rig.nodetypes import _bindpose
+
+        for index, entry in _bindpose.resolve(type(root).get_short_name(root), objs, bindpose).items():
+            _bindpose.apply(tree[index], entry, objs[index])
+
+    _warn_left_out("serialize_hierarchy", skipped, lost)
+    return HierarchyData(tree)
+
+
+def _serialize_clip(
+    root:    DAGNode,
+    first:   int,
+    last:    int,
+    kinds:   tuple | None,
+    exclude: tuple,
+    mode:    str,
+    names:   tuple,
+) -> ClipData:
+    """`Transform.serialize_clip`, its arguments checked: the walk, then the frames
+    (`rig.nodetypes._clip_sample`), which read the nodes once with the timeline on `first`."""
+    from rig.nodetypes import _clip_sample
+
+    nodes, skipped, lost = _walk_hierarchy(root, kinds, exclude)
+    objs = [type(node)._raw_get_mobject(node) for node in nodes]
+
+    def read_rest():
+        tree = [node.serialize() for node in nodes]
+        _set_parent_uuid(tree[0], None)
+        return tree
+
+    clip = _clip_sample.record("serialize_clip", objs, read_rest, first, last, mode, names)
+    _warn_left_out("serialize_clip", skipped, lost)
+    return clip
 
 
 # what `key_hierarchy`'s flags say (`_key_flag`)
@@ -1051,7 +1207,13 @@ class Transform(DAGNode):
         data["channel_box"] = type(att).is_channel_box(att)
         return data
 
-    def serialize_hierarchy(self, bindpose: bool | str | DGNode = False) -> HierarchyData:
+    def serialize_hierarchy(
+        self,
+        bindpose: bool | str  | DGNode = False,
+        *,
+        type:     str  | list | None   = None,
+        exclude:  str  | list | None   = None,
+    ) -> HierarchyData:
         """Serialize a whole hierarchy: this node and the transforms and joints
         below it, parents first.
 
@@ -1064,6 +1226,18 @@ class Transform(DAGNode):
                 A dagPose name (``"bindPose5"``, ``"char:bindPose1"``) or node
                 (``Node("bindPose5")``) reads it at that one pose; any dagPose
                 qualifies, a saved ``tPose`` too.
+            type: By keyword only, the node types kept: ``"joint"``,
+                ``"transform"`` or a list of them. None (the default): both.
+            exclude: By keyword only, a name pattern or a list of them
+                (``"*helper__*"``): a node whose name matches one is left
+                out. The pattern is matched against the name with its
+                namespace and without its path (``char:root``), case
+                sensitive, with ``*``, ``?`` and ``[seq]``.
+
+        A node `type` or `exclude` leaves out goes with everything under it
+        (its children would have no parent in the data), and this node is
+        kept whatever it is. When that takes nodes the filter itself would
+        have kept, one warning counts them by type.
 
         The result is what ``serialize_hierarchy()`` would return after Maya's
         own Go to Bind Pose (``dagPose -restore -global``), and nothing is
@@ -1081,7 +1255,8 @@ class Transform(DAGNode):
         value never loads back.
 
         Raises (every check runs before anything is read into the result):
-            TypeError: ``bindpose`` is not False, True, a str or a node.
+            TypeError: ``bindpose`` is not False, True, a str or a node;
+                ``type`` or ``exclude`` is no str and no list of them.
             NodeNotFoundError / AmbiguousNodeError: the name names no node,
                 or several.
             NodeTypeError: the name is not a dagPose.
@@ -1089,44 +1264,111 @@ class Transform(DAGNode):
                 hierarchy; the named pose holds none of its nodes; ``True``
                 and the bind poses disagree on a node (name one); a member's
                 DAG parent is not the parent it was posed under (a member is
-                stored relative to it: restore the parent or save a new pose).
+                stored relative to it: restore the parent or save a new pose);
+                ``type`` names a node type no TransformData describes.
 
         Returns:
             A HierarchyData object.
         """
-        from cgmath.hierarchy import HierarchyData
+        kinds    = _node_kinds("serialize_hierarchy", type)
+        patterns = _name_patterns("serialize_hierarchy", exclude)
+        return _serialize_hierarchy(self, bindpose, kinds, patterns)
 
-        # the argument is checked before the walk; bool before int (True is an int)
-        if bindpose is not False:
-            if isinstance(bindpose, bool):
-                pass
-            elif isinstance(bindpose, DGNode):
-                bindpose = _name_of(bindpose)
-            elif not isinstance(bindpose, str) or isinstance(bindpose, Attribute):
-                raise TypeError(
-                    f"bindpose= takes False, True or a dagPose name, not {bindpose!r}"
-                )
+    def serialize_clip(
+        self,
+        start:    int | None        = None,
+        end:      int | None        = None,
+        *,
+        type:     str | list | None = None,
+        exclude:  str | list | None = None,
+        channels: str | list        = "driven",
+    ) -> ClipData:
+        """Serialize a whole hierarchy over a range of frames: this node and
+        the transforms and joints below it as a ClipData, one frame of the
+        clip per frame of the timeline, at the scene's frame rate.
 
-        # serialize the root
-        root = self.serialize()
-        _set_parent_uuid(root, None)
+            clip = Node("char:root").serialize_clip(type="joint", exclude="*helper__*")
 
-        # then the nodes below it, in the walk's order
-        nodes, skipped = _walk_hierarchy(self)
-        tree = [root] + [node.serialize() for node in nodes[1:]]
-        objs = [type(node)._raw_get_mobject(node) for node in nodes]  # their MObjects, for the bind pose
+        Args:
+            start: The first frame, a whole number. None (the default): the
+                start of the playback range, taken inward to a whole frame
+                (a range that starts at 1.25 is recorded from 2).
+            end: The last frame, a whole number, recorded too. None: the end
+                of the playback range, taken inward the same way.
+            type: By keyword only, the node types kept: ``"joint"``,
+                ``"transform"`` or a list of them. None (the default): both.
+            exclude: By keyword only, a name pattern or a list of them: a
+                node whose name matches one is left out. Both as
+                `serialize_hierarchy` takes them: a node left out goes with
+                everything under it, this node is kept whatever it is, and
+                one warning counts what that took of the nodes the filter
+                would have kept. A node left out is not read at all.
+            channels: By keyword only, what is read on every frame.
+                ``"driven"`` (the default): what has an input, a key, a
+                constraint or any other connection, on the channel or on one
+                of its axes; and the rotate and translate of the joints an
+                ikHandle turns, which the solver writes with no connection.
+                ``"all"``: every channel of every node, whatever drives it
+                (a callback, a script: what no connection shows).
+                A name or a list of them (``["rotate", "flash"]``): those
+                channels on every node that has them, driven or not, and
+                nothing else.
 
-        if bindpose is not False:
-            from rig.nodetypes import _bindpose
+        The channels: ``scale``, ``rotate``, ``translate``, ``rotateAxis``, a
+        joint's ``jointOrient``, ``visibility``, and the user defined
+        attributes that are one number (a number, a bool or an enum) or a
+        double3 / float3. ``channels=`` names a built-in one as Maya does or
+        as the clip does (``rotate_axis``), a user defined one by its name.
 
-            for index, entry in _bindpose.resolve(type(self).get_short_name(self), objs, bindpose).items():
-                _bindpose.apply(tree[index], entry, objs[index])
+        A channel is animated in the clip where its value changes along the
+        frames, each axis on its own (cgmath's rule): one that is read and
+        never moves is one static value, as is everything that is not read,
+        at its value on the first frame. So ``"all"`` gives the clip
+        ``"driven"`` gives unless something moves with no connection.
 
-        if skipped:
-            counts = ", ".join(f"{v} {k}" for k, v in sorted(skipped.items()))
-            LOGGER.warning(f"Skipped nodes that can't be serialized: {counts}")
+        A clip holds a user attribute frame by frame only when it is
+        keyable. One that changes along the frames and is not keyable is
+        made keyable in the clip (and in a scene made from it), and one
+        warning names every such attribute. A user attribute that holds
+        geometry is skipped, as `serialize` skips it.
 
-        return HierarchyData(tree)
+        The scene is left as it was: the timeline is stepped by the API and
+        put back, the viewports are not refreshed meanwhile, and the
+        selection and the undo queue are unchanged. The graph does evaluate
+        on every frame, so what listens to a time change runs (expressions,
+        ``timeChanged`` script jobs).
+
+        With the evaluation manager off (DG) what is read is the frame's
+        value. With it on (serial, parallel) it is what the manager
+        computed, which can lag a frame behind on some channels: what is
+        read is checked against DG's value (a read at a time context) on the
+        first frame and on up to three more, picked where the most channels
+        move, and a channel that fails is read at a time context on every
+        frame, about ten times slower, with one warning naming it. The check
+        samples: a channel that lags on other frames only passes. A
+        hierarchy that depends on its own history (a simulation) has no
+        value at a time context: record it with the evaluation manager off.
+
+        Raises (every check but the last runs before anything is read):
+            TypeError: ``start`` or ``end`` is no whole number; ``type``,
+                ``exclude`` or ``channels`` is no str and no list of them.
+            ValueError: ``end`` is before ``start``, or the playback range
+                holds no whole frame; ``type`` names a node type no
+                TransformData describes; ``channels`` names a channel no
+                node recorded has.
+
+        Returns:
+            A ClipData object: ``frame_count`` frames from ``start_frame``,
+            at the scene's ``fps``. `create_hierarchy` and `key_hierarchy`
+            key it back.
+        """
+        from rig.nodetypes import _clip_sample
+
+        kinds    = _node_kinds("serialize_clip", type)
+        patterns = _name_patterns("serialize_clip", exclude)
+        first, last = _clip_sample.frame_range("serialize_clip", start, end)
+        mode, names = _clip_sample.channel_choice("serialize_clip", channels)
+        return _serialize_clip(self, first, last, kinds, patterns, mode, names)
 
     @classmethod
     @_typed_creator
@@ -1195,10 +1437,13 @@ class Transform(DAGNode):
         changes gets keys: a column (x, y or z) of a node's scale, rotate,
         translate, rotate axis or joint orient with any difference across the
         frames gets one curve, with a key on every frame; a flat one is a plain
-        value, with no curve, so a one-frame clip makes no curve. A channel
-        with no key takes its value on the clip's first frame; a node's
-        visibility and its keyable user attributes get no key, and take the
-        first frame's too. Frame for frame: key k lands on frame
+        value, with no curve, so a one-frame clip makes no curve. A node's
+        visibility and its keyable user attributes that are numbers (a number,
+        a bool, an enum, a double3 or float3) are keyed the same way where they
+        change, stepped where they hold a whole number (the visibility, a bool,
+        an enum, an integer), as Maya keys them. What gets no key takes its
+        value on the clip's first frame (what `serialize_clip` records comes
+        back this way). Frame for frame: key k lands on frame
         ``start_frame + k`` whatever the scene's rate; a clip at another fps
         logs one warning naming both, keys or none, and the scene's time unit
         and playback range are not touched. A clip defines no tangents: the
@@ -1281,8 +1526,12 @@ class Transform(DAGNode):
                 poses the nodes, no key (the pose of one frame of a clip is
                 one: ``clip.frames[i]``, or ``clip.at(n)`` by frame number). A
                 channel of a clip with no key takes its value on the clip's
-                first frame, and so does a node's visibility; no user
-                attribute is written. The data is left as it was.
+                first frame, and so does a node's visibility where it does
+                not change. A user attribute of the clip that changes along
+                the frames is keyed on a node that has an attribute of its
+                name, and left out on one that has none (no error, whatever
+                `strict` is); no other user attribute is written. The data
+                is left as it was.
             uuids: By keyword only, a bool or None. None (the default): as
                 ``with rig.uuids():`` or ``rig.set_options(uuids=)`` says,
                 False unless one does. False: the nodes are
