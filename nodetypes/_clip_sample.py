@@ -196,6 +196,16 @@ def _ik_joints() -> set:
     return found
 
 
+def holds_any_user_attribute() -> bool:
+    """True when this cgmath's clip holds a numeric user attribute frame by frame whatever
+    its ``keyable`` says, and lists the ones it animates: its ``ClipData`` has
+    ``user_channels`` (cgmath of 2026-12-11 on). An older cgmath's clip holds a keyable one
+    only, and refuses rows for another."""
+    from cgmath.hierarchy import ClipData
+
+    return hasattr(ClipData, "user_channels")
+
+
 def _user_candidates(attrs: dict) -> dict:
     """``{name: the names of its numbers}`` of the user defined attributes `attrs` (a
     TransformData's specs) a clip can hold frame by frame, keyable or not: a number, a bool
@@ -462,14 +472,16 @@ def _scale(units: list) -> np.ndarray:
 
 def _clip(method: str, tree: list, plan: _Plan, threes: np.ndarray, ones: np.ndarray, first: int) -> Any:
     """The ClipData of `tree` (the nodes at the first frame) and what was read (`_stepped`):
-    each channel one block, a node's visibility, then the user attributes that change. A
-    clip holds a user attribute frame by frame when it is keyable only: one that changes
-    and is not is keyable in the data, named in one warning."""
+    each channel one block, a node's visibility, then the user attributes that change,
+    keyable or not. An older cgmath's clip holds a keyable one only
+    (`holds_any_user_attribute`): there, one that changes and is not keyable is keyable in
+    the data, named in one warning."""
     from cgmath.hierarchy import ClipData, HierarchyData
 
     count  = len(threes)
     threes = threes * _scale(plan.three_unit)[None, :, None]
     ones   = ones * _scale(plan.scalar_unit)[None, :]
+    either = holds_any_user_attribute()
 
     moving, marked = [], []
     for index, name, leaves, columns in plan.users:
@@ -477,7 +489,7 @@ def _clip(method: str, tree: list, plan: _Plan, threes: np.ndarray, ones: np.nda
         if count < 2 or not np.any(rows != rows[:1]):
             continue
         attrs = tree[index].user_defined_attributes
-        if not attrs[name].get("keyable"):
+        if not either and not attrs[name].get("keyable"):
             for held in {name, *leaves}:
                 attrs[held]["keyable"] = True
             marked.append(f"{tree[index].name}.{name}")
@@ -508,7 +520,8 @@ def _clip(method: str, tree: list, plan: _Plan, threes: np.ndarray, ones: np.nda
 
     if marked:
         LOGGER.warning(
-            f"{method}: {len(marked)} user attribute(s) change along the frames and are not keyable; a clip "
-            f"holds a keyable one frame by frame only, so they are keyable in the clip: {', '.join(marked)}"
+            f"{method}: {len(marked)} user attribute(s) change along the frames and are not keyable; this "
+            f"cgmath's clip holds a keyable one frame by frame only (a cgmath of 2026-12-11 on holds either), so "
+            f"they are keyable in the clip: {', '.join(marked)}"
         )
     return clip

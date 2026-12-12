@@ -9,14 +9,16 @@ of 2026-12-11; rig/nodetypes/README.md, Serialisation and files).
 * ``channels="driven"`` (the default) reads what has an input, and the joints an ikHandle turns;
   ``"all"`` reads everything; a list of names reads those. What moves is animated in the clip
   (cgmath's rule), the rest is one static value, the first frame's.
-* User attributes come across: a number, a bool, an enum, a double3 / float3. One that changes
-  and is not keyable is keyable in the clip, with one warning.
+* User attributes come across: a number, a bool, an enum, a double3 / float3. One that is not
+  keyable comes across as it is where cgmath's clip holds it (``ClipData.user_channels``,
+  2026-12-11 on); on an older cgmath one that changes is keyable in the clip, with one warning.
 * The scene is left as it was: the current time, the selection, the undo queue.
 * With the evaluation manager on, what is read is checked against a time context, and a
   channel that is not its frame's value is read there.
 * `create_hierarchy` and `key_hierarchy` key a clip's visibility and user attributes back.
 """
 
+import unittest
 from unittest import mock
 
 import numpy as np
@@ -292,6 +294,7 @@ class TestUserAttributes(_Case):
         self.assertEqual(clip.list[0].user_defined_attributes["note"]["value"], "kept")
         self.assertEqual(float(np.ravel(clip["root"].flash)[-1]), 4.5)
 
+    @unittest.skipIf(_clip_sample.holds_any_user_attribute(), "this cgmath's clip holds a user attribute keyable or not")
     def test_one_that_changes_and_is_not_keyable_is_keyable_in_the_clip(self):
         root = _skeleton()
         cmds.addAttr("root", longName="gain",   attributeType="double")
@@ -311,6 +314,24 @@ class TestUserAttributes(_Case):
         np.testing.assert_allclose(np.ravel(clip["root"].gain)[[0, -1]], [1.0, 3.0])
         self.assertEqual(attrs["held"]["value"], 70.0)
         self.assertFalse(cmds.getAttr("root.gain", keyable=True))  # the scene is not touched
+
+    @unittest.skipUnless(_clip_sample.holds_any_user_attribute(), "this cgmath's clip holds a keyable user attribute only")
+    def test_one_that_is_not_keyable_comes_across_as_it_is(self):
+        root = _skeleton()
+        cmds.addAttr("root", longName="gain",   attributeType="double")
+        cmds.addAttr("root", longName="held",   attributeType="double")
+        cmds.addAttr("grp",  longName="source", attributeType="double")
+        cmds.setAttr("grp.source", 70.0)
+        cmds.connectAttr("grp.source", "root.held")  # driven, and it never moves
+        _key("root.gain", {1: 1.0, 10: 3.0})
+        with self.assertNoLogs(_LOG, level="WARNING"):
+            clip = root.serialize_clip(1, 10)
+        attrs = clip.list[0].user_defined_attributes
+        self.assertFalse(attrs["gain"]["keyable"])
+        self.assertFalse(attrs["held"]["keyable"])
+        np.testing.assert_allclose(np.ravel(clip["root"].gain)[[0, -1]], [1.0, 3.0])
+        self.assertEqual(list(clip.user_channels[clip.list[0].uuid]), ["gain"])  # held is one value
+        self.assertEqual(attrs["held"]["value"], 70.0)
 
     def test_a_user_attribute_by_name(self):
         root = _skeleton()
@@ -629,6 +650,25 @@ class TestTheClipKeysBack(_Case):
             self.assertEqual(set(cmds.keyTangent(curve, query=True, outTangentType=True)), {"step"}, curve)
         self.assertNotIn("step", cmds.keyTangent("root_flash", query=True, outTangentType=True))
         self.assertEqual(cmds.getAttr("root.mode", time=7.9), 1)
+
+    @unittest.skipUnless(_clip_sample.holds_any_user_attribute(), "this cgmath's clip holds a keyable user attribute only")
+    def test_one_that_is_not_keyable_is_keyed_back_as_it_is(self):
+        root = _skeleton()
+        cmds.addAttr("root", longName="gain", attributeType="double")
+        _key("root.gain", {1: 1.0, 10: 3.0})
+        clip = root.serialize_clip(1, 10)
+        self.new_scene()
+        made = Transform.create_hierarchy(clip)
+        self.assertFalse(cmds.getAttr("root.gain", keyable=True))
+        self.assertIn("root_gain", cmds.ls(type="animCurve"))
+        np.testing.assert_allclose(np.ravel(made[0].serialize_clip(1, 10)["root"].gain), np.ravel(clip["root"].gain), atol=1e-9)
+        self.new_scene()
+        root = _skeleton()
+        cmds.addAttr("root", longName="gain", attributeType="double")  # it holds 0, with no key
+        root.key_hierarchy(clip)
+        self.assertAlmostEqual(cmds.getAttr("root.gain", time=1), 1.0)
+        self.assertAlmostEqual(cmds.getAttr("root.gain", time=10), 3.0)
+        self.assertFalse(cmds.getAttr("root.gain", keyable=True))
 
     def test_key_hierarchy_keys_them_on_the_nodes_that_have_them(self):
         clip = self.record()

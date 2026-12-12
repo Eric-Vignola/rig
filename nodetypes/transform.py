@@ -198,10 +198,10 @@ def _frame_values(hierarchy: HierarchyData | ClipData) -> list[tuple[dict, dict]
     the plain values a node takes (a TransformData's ``to_attributes()``) and its user-defined
     attributes. A HierarchyData's nodes hold them. A node of a ClipData answers for every
     frame, so a clip's are read off the pose of its first frame (``clip.frames[0]``): what a
-    channel with no key takes, a node's visibility and its keyable user attributes too, which
-    a clip holds frame by frame (`_clip_rows` keys the ones that change). A clip of no frames
-    holds the one pose its nodes do. Plain dicts, read once: a pose is never copied, as its
-    nodes' names may hold their Maya nodes by then (a node does not copy)."""
+    channel with no key takes, a node's visibility and its user attributes too, which a clip
+    holds frame by frame (`_clip_rows` keys the ones that change). A clip of no frames holds
+    the one pose its nodes do. Plain dicts, read once: a pose is never copied, as its nodes'
+    names may hold their Maya nodes by then (a node does not copy)."""
     from cgmath.hierarchy import ClipData
 
     nodes = hierarchy.list
@@ -332,10 +332,11 @@ def _clip_rows(hierarchy: HierarchyData | ClipData, solved: dict, only: set | No
     `only` (the ids of the nodes `key_hierarchy` paired) leaves every other node without a
     row, so a NaN in a node that takes no key is no error.
 
-    A node's visibility and its keyable user attributes are keyed the same way, where they
-    change along the frames (a double3 / float3 one child at a time). What holds a whole
-    number steps from key to key, as Maya keys it: the visibility, a bool, an enum, a long,
-    short, byte or char.
+    A node's visibility and the user attributes the clip animates are keyed the same way,
+    where they change along the frames (a double3 / float3 one child at a time): keyable or
+    not where the clip lists them (``clip.user_channels``, a cgmath of 2026-12-11 on), the
+    keyable ones on an older cgmath. What holds a whole number steps from key to key, as
+    Maya keys it: the visibility, a bool, an enum, a long, short, byte or char.
 
     Key k lands on frame ``start_frame + k`` whatever the scene's rate: another rate logs
     one warning, keys or none, and the scene's time unit and playback range are not touched.
@@ -374,18 +375,23 @@ def _clip_rows(hierarchy: HierarchyData | ClipData, solved: dict, only: set | No
         if only is None or id(nodes[node]) in only:
             rows.append((nodes[node], "visibility", AnimCurve(shown[:, node].astype(float), times=times, **stepped)))
 
+    listed = hierarchy.user_channels if _clip_sample.holds_any_user_attribute() else None
     for place, node in enumerate(nodes):
         if only is not None and id(node) not in only:
             continue
-        attrs = node.user_defined_attributes or {}
-        for name, leaves in _clip_sample._user_candidates(attrs).items():
-            if not attrs[name].get("keyable"):
-                continue
-            held = np.asarray(getattr(hierarchy[place], name), dtype=float).reshape(len(times), -1)
+        attrs  = node.user_defined_attributes or {}
+        leaves = _clip_sample._user_candidates(attrs)
+        if listed is None:  # an older cgmath: its clip holds a keyable one only, and lists none
+            read = {name: getattr(hierarchy[place], name) for name in leaves if attrs[name].get("keyable")}
+        else:
+            read = {name: held for name, held in listed.get(node.uuid, {}).items() if name in leaves}
+        for name, held in read.items():
+            held = np.asarray(held, dtype=float).reshape(len(times), -1)
             for column in np.flatnonzero((held != held[:1]).any(axis=0)).tolist():
-                whole = attrs[leaves[column]].get("attributeType") in _clip_sample._WHOLE
+                leaf  = leaves[name][column]
+                whole = attrs[leaf].get("attributeType") in _clip_sample._WHOLE
                 keys  = AnimCurve(held[:, column], times=times, **(stepped if whole else tangents))
-                rows.append((node, leaves[column], keys))
+                rows.append((node, leaf, keys))
 
     for node in nodes:
         if only is not None and id(node) not in only:
@@ -1326,11 +1332,13 @@ class Transform(DAGNode):
         at its value on the first frame. So ``"all"`` gives the clip
         ``"driven"`` gives unless something moves with no connection.
 
-        A clip holds a user attribute frame by frame only when it is
-        keyable. One that changes along the frames and is not keyable is
-        made keyable in the clip (and in a scene made from it), and one
-        warning names every such attribute. A user attribute that holds
-        geometry is skipped, as `serialize` skips it.
+        A user attribute comes across with the ``keyable`` it has, on a
+        cgmath whose clip holds one keyable or not (its ``ClipData`` has
+        ``user_channels``, 2026-12-11 on). An older cgmath's clip holds a
+        keyable one only: there, one that changes along the frames and is
+        not keyable is made keyable in the clip (and in a scene made from
+        it), and one warning names every such attribute. A user attribute
+        that holds geometry is skipped, as `serialize` skips it.
 
         The scene is left as it was: the timeline is stepped by the API and
         put back, the viewports are not refreshed meanwhile, and the
@@ -1438,10 +1446,11 @@ class Transform(DAGNode):
         translate, rotate axis or joint orient with any difference across the
         frames gets one curve, with a key on every frame; a flat one is a plain
         value, with no curve, so a one-frame clip makes no curve. A node's
-        visibility and its keyable user attributes that are numbers (a number,
-        a bool, an enum, a double3 or float3) are keyed the same way where they
-        change, stepped where they hold a whole number (the visibility, a bool,
-        an enum, an integer), as Maya keys them. What gets no key takes its
+        visibility and the user attributes the clip animates (a number, a bool,
+        an enum, a double3 or float3; keyable or not, the keyable ones only on
+        a cgmath before 2026-12-11) are keyed the same way where they change,
+        stepped where they hold a whole number (the visibility, a bool, an
+        enum, an integer), as Maya keys them. What gets no key takes its
         value on the clip's first frame (what `serialize_clip` records comes
         back this way). Frame for frame: key k lands on frame
         ``start_frame + k`` whatever the scene's rate; a clip at another fps
