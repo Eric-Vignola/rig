@@ -4153,8 +4153,13 @@ unit and playback range are not touched. The keys take Maya's global default
 tangents, given explicitly (`AnimCurve(...)` alone is linear), in one
 `List(plugs) << [AnimCurve(...), ...]` inside the build's one undo step. A clip
 holds every frame and has no current one: a channel with no key takes its value
-on the first frame. The pose of one frame, `clip.frames[i]` or `clip.at(n)` by
-frame number, is a plain `HierarchyData`: it builds the nodes as on that frame,
+on the first frame. A node's visibility and its keyable user attributes that
+are numbers are keyed too where they change, stepped where they hold a whole
+number. `node.serialize_clip()` records one from the timeline, fast: only what
+is driven is read, once a frame, and `type=` / `exclude=` pick the nodes
+([`nodetypes` section 6](nodetypes/CHEATSHEET.md#6-transform)). The pose of
+one frame, `clip.frames[i]` or `clip.at(n)` by frame number, is a plain
+`HierarchyData`: it builds the nodes as on that frame,
 without keys ([`nodetypes` section 6](nodetypes/CHEATSHEET.md#6-transform)).
 
 ```python
@@ -4179,6 +4184,14 @@ print(cmds.getAttr("tip.ty", time=1002), AnimCurve.of(made[1].ty))  # 5.0 List([
 print(cmds.undoInfo(query=True, undoName=True))                     # rig.Transform.create_hierarchy
 cmds.undo()
 print(cmds.ls(type="animCurve"), cmds.ls(type="joint"))             # [] []
+```
+
+<!-- notest -->
+```python
+clip = Node("char:root").serialize_clip(type="joint", exclude="*helper__*")  # the playback range, a ClipData
+clip = root.serialize_clip(1, 150, channels="all")                           # every channel, whatever drives it
+clip = root.serialize_clip(channels=["rotate", "flash"])                     # those channels only
+pose = root.serialize_hierarchy(type="joint", exclude="*helper__*")          # the same filter, one pose
 ```
 
 ---

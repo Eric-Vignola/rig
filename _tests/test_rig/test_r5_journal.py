@@ -60,13 +60,13 @@ QUERY = frozenset({
     "help", "isConnected", "listAttr", "listConnections", "listHistory", "listNodeTypes", "listRelatives",
     "listSets", "ls", "namespaceInfo", "nodeType", "nodeTypeHierarchy", "objExists", "objectType",
     "pluginInfo", "pointPosition", "polyEvaluate", "polyListComponentConversion", "referenceQuery",
-    "warning", "whatIs",
+    "refresh", "warning", "whatIs",
 })
 
 DUAL = frozenset({
     "addAttr", "aliasAttr", "componentTag", "container", "currentTime", "currentUnit", "dagPose",
-    "deformer", "editDisplayLayerMembers", "file", "keyTangent", "lockNode", "namespace", "optionVar",
-    "playbackOptions", "sets", "skinCluster", "skinPercent", "undoInfo", "xform",
+    "deformer", "editDisplayLayerMembers", "evaluationManager", "file", "keyTangent", "lockNode", "namespace",
+    "optionVar", "playbackOptions", "sets", "skinCluster", "skinPercent", "undoInfo", "xform",
 })
 
 # the flags that make a DUAL command a query whatever their value (``namespace -exists x``)

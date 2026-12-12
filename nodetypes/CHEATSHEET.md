@@ -21,7 +21,7 @@ Concepts, the resolution rules and the verified behaviour live in [`README.md`](
 | 3 | [`DGNode`](#3-dgnode) | identity, rename, namespace, attributes, connections, lifecycle, `lock()` / `unlock()` / `is_locked()`, equality |
 | 4 | [`DAGNode`](#4-dagnode) | parents, children, shapes, bounding box, deformers |
 | 5 | [`Attribute`](#5-attribute) | get / set, `lock()` / `unlock()`, `>>` and `//` on `find_attr` results, typed arrays, multis, slicing with list keys, components |
-| 6 | [`Transform`](#6-transform) | shapes, matrices, pivots, `duplicate_geometry`, `serialize`, hierarchies, `save_hierarchy` / `load_hierarchy` (files), a `ClipData` built and keyed, `serialize_hierarchy(bindpose=True)` |
+| 6 | [`Transform`](#6-transform) | shapes, matrices, pivots, `duplicate_geometry`, `serialize`, hierarchies, `save_hierarchy` / `load_hierarchy` (files), a `ClipData` built and keyed, `serialize_clip` (a range of frames), `serialize_hierarchy(bindpose=True)` |
 | 7 | [`Joint`](#7-joint) | skeleton traversal, duplicate / rename a chain, orients, skinclusters |
 | 8 | [`Geometry` — component tags](#8-geometry--component-tags) | `get_injection_node()`, add / set / query / serialize, `tag_references` |
 | 9 | [`Mesh`](#9-mesh) | points, UV sets, `serialize` / `create` (the hard edges and locked normals back, the first colour set too; `transform=`: a shape under an existing transform), `save` / `load` (files: the class creates, a mesh updates), paintable maps, colour sets, materials, transfer |
@@ -731,8 +731,10 @@ decides. Only what changes gets keys: a column (x, y or z) of a node's scale,
 rotate, translate, rotate axis or joint orient with any difference across the
 frames gets one curve, with a key on every frame; a flat one is a plain value,
 with no curve, so a one-frame clip makes no curve. A clip has no current frame:
-a channel with no key takes its value on the first frame, and so do a node's
-visibility and its keyable user attributes, which get no key. Key k lands on frame
+a channel with no key takes its value on the first frame. A node's visibility
+and its keyable user attributes that are numbers (a number, a bool, an enum, a
+double3 or float3) are keyed the same way where they change, stepped where
+they hold a whole number, as Maya keys them. Key k lands on frame
 `start_frame + k` whatever the scene's rate: a clip at another fps logs one
 warning naming both, keys or none, and the scene's time unit and playback range
 are not touched. A clip defines no tangents, so the keys take Maya's global
@@ -784,6 +786,51 @@ print(len(AnimCurve.of(Joint.load_hierarchy(path))))   # 2
 still = Transform.create_hierarchy(clip.frames[2])     # the pose of one frame, a plain HierarchyData: no keys
 print(still[1].ty.get(), AnimCurve.of(still))  # 7.0 List([])
 ```
+
+Over a range of frames: `serialize_clip` records the hierarchy as a `ClipData`,
+one frame of the clip per frame of the timeline, at the scene's rate. It is
+built for speed: the plugs are planned once, a frame is one time change and
+one raw read per channel, with no viewport refresh, and by default only what
+is driven is read (a key, a constraint, any connection; and the joints an
+ikHandle turns). What moves is animated in the clip, the rest is one static
+value, the first frame's. `type=` and `exclude=` pick the nodes, on
+`serialize_hierarchy` too: a node left out goes with what is under it (one
+warning counts what that took of the nodes kept), and is not read at all.
+
+```python
+cmds.file(new=True, force=True)
+hips = Joint.create(name="hips")
+knee = Joint.create(name="knee", parent=hips)
+knee.t.set(0, -4, 0)
+Transform.create(name="helper__knee__1", parent=knee)  # a helper the export does not want
+cmds.addAttr("hips", longName="flash", attributeType="double", keyable=True)
+for plug, last in (("hips.translateY", 2.0), ("knee.rotateX", 90.0), ("hips.flash", 1.0)):
+    cmds.setKeyframe(plug, time=1, value=0.0)
+    cmds.setKeyframe(plug, time=5, value=last)
+
+walk = hips.serialize_clip(1, 5, type="joint")  # frames 1 to 5 of the joints
+print(len(walk), walk.frame_count, walk.start_frame, walk.fps)                                            # 2 5 1 24.0
+print(walk["knee"].rotate[[0, -1], 0].tolist(), walk["hips"].flash[[0, -1], 0].tolist())                  # [0.0, 90.0] [0.0, 1.0]
+print(walk.keyed.tolist(), cmds.currentTime(query=True))                                                  # [True, True] 1.0
+print(len(hips.serialize_clip(1, 5, exclude="*helper__*")), len(hips.serialize_hierarchy(type="joint")))  # 2 2
+cmds.file(new=True, force=True)
+again = Transform.create_hierarchy(walk)  # built and keyed, the user attribute too
+print(sorted(str(curve) for curve in AnimCurve.of(again)))            # ['hips_flash', 'hips_translateY', 'knee_rotateX']
+```
+
+<!-- notest -->
+```python
+clip = root.serialize_clip()                              # the playback range, whole frames (1.25 to 150 is 2 to 150)
+clip = root.serialize_clip(channels="all")                # every channel, whatever drives it
+clip = root.serialize_clip(channels=["rotate", "flash"])  # those channels only, driven or not
+```
+
+| | |
+|---|---|
+| The channels | `scale`, `rotate`, `translate`, `rotateAxis`, a joint's `jointOrient`, `visibility`, and the user attributes that are one number (a number, a bool, an enum) or a double3 / float3 |
+| A user attribute that is not keyable | a clip holds a keyable one frame by frame only: one that changes is keyable in the clip (and in a scene made from it), and one warning names it |
+| The scene | left as it was: the timeline is stepped by the API and put back, and the selection and the undo queue are not touched. What listens to a time change runs (expressions, `timeChanged` script jobs) |
+| Evaluation | with the evaluation manager off (DG) a read is the frame's value. With it on, what is read is checked against DG's value on a few frames, where the most channels move: a channel that fails is read at a time context on every frame, ten times slower, and one warning names it. A simulation is recorded with the manager off |
 
 At its bind pose: `serialize_hierarchy(bindpose=True)` is what a serialize
 would give after Maya's Go to Bind Pose (`dagPose -restore -global`), and

@@ -61,6 +61,7 @@ rig/nodetypes/
 ├── dag_node.py        DAGNode                dagNode
 ├── transform.py       Transform              transform
 ├── _bindpose.py       (private) the dagPose read of serialize_hierarchy(bindpose=...)
+├── _clip_sample.py    (private) the frames of serialize_clip(): the plan, the stepped reads, the clip
 ├── _files.py          (private) the file side of save / load: read and check a cgmath file, the
 │                      two-form load (from the class it creates, from a node it updates)
 ├── joint.py           Joint                  joint           replace_suffix()
@@ -708,7 +709,7 @@ data to a `cgmath` file and `load` reads it back.
 
 | Node | `serialize()` | Back in | Save | Load |
 |---|---|---|---|---|
-| `Transform` / `Joint` | `TransformData`; `serialize_hierarchy()` a `HierarchyData`, `serialize_hierarchy(bindpose=True \| "bindPose5")` at its bind pose | `Transform.create(transform_data)` / `Joint.create(joint_data)` (one node), `Transform.create_hierarchy` (a `ClipData`: built and keyed) | `node.save_hierarchy(path, *, bindpose=False)` | `Transform.load_hierarchy(path, *, parent=None, world_space=False, container=None)` creates, a typed `List`, parents first (a file that holds a `ClipData`: built and keyed) |
+| `Transform` / `Joint` | `TransformData`; `serialize_hierarchy()` a `HierarchyData`, `serialize_hierarchy(bindpose=True \| "bindPose5")` at its bind pose; `serialize_clip()` a `ClipData`, a range of frames | `Transform.create(transform_data)` / `Joint.create(joint_data)` (one node), `Transform.create_hierarchy` (a `ClipData`: built and keyed) | `node.save_hierarchy(path, *, bindpose=False)` | `Transform.load_hierarchy(path, *, parent=None, world_space=False, container=None)` creates, a typed `List`, parents first (a file that holds a `ClipData`: built and keyed) |
 | `Mesh` | `(MeshData, UVList)`, or a `MeshData` with `uvs=False`: object space, the shape's `uuid` and the transform's in `parent_uuid` (`world_space=True`: world space, no transform named), its shading as the fewest fields that say it (`hard_edges`, or stored normals: below) and the colours of its first colour set (`normals=False` / `colors=False` leave them out); `serialize_uv()` a `UVData`; `serialize_maps()` `MapData`s | `Mesh.create`, `set_points`, `set_uv_data`, `set_map_values` | `mesh.save(path, uvs=None, *, world_space=False, normals=True, colors=True)`: two files, the mesh and the UVs | `Mesh.load(path, uvs=None, *, name=, container=, normals=True, colors=True, transform=None, world_space=False, hierarchy=None, **attrs)` creates (with `transform=`, the shape under it); `Mesh('x').load(path, uvs=None, *, world_space=False, normals=True, colors=True, hierarchy=None)` updates |
 | `Geometry` | `serialize_tags()` -> `GeomSubsetData`s | `set_tag_contents` | | |
 | `NurbsCurve` / `NurbsSurface` | `NurbsCurveData` (a periodic curve's own points; its knots when not Maya's default ones) / `NurbsSurfaceData` (its knots likewise, `knots_u` / `knots_v`); each with the `weights` of a rational shape (one per point; `None` when every weight is 1), its `uuid` and the transform's `parent_uuid` as a `MeshData`, and no name | `NurbsCurve.create`, `NurbsSurface.create` | `shape.save(path, *, world_space=False)` | `NurbsCurve.load(path, *, name=, container=, transform=None, world_space=False, hierarchy=None, **attrs)` creates (with `transform=`, the shape under it); `NurbsCurve('x').load(path, *, world_space=False, hierarchy=None)` updates its CVs and their weights (the same for `NurbsSurface`) |
@@ -1001,13 +1002,39 @@ holds geometry (typed `mesh`, `nurbsCurve`, `nurbsSurface`, `lattice` ...
 data, empty or not) is skipped, with a warning: its value never loads back
 (a compound keeps its other children, and goes when it has none left).
 
+**`type=` and `exclude=` pick the nodes**, on `serialize_hierarchy` and
+`serialize_clip`: `type="joint"` (or `"transform"`, or a list) keeps those
+node types, and `exclude="*helper__*"` (a pattern or a list, matched
+against the name with its namespace and without its path, case sensitive)
+leaves out the nodes it names. A node left out goes with everything under
+it, as its children would have no parent in the data; the node the call is
+made on is kept whatever it is. One warning counts what that took of the
+nodes the filter would have kept.
+
+**`node.serialize_clip()` records a range of frames as a `ClipData`**: one
+frame of the clip per frame of the timeline, at the scene's rate.
+
+| | |
+|---|---|
+| Call | `root.serialize_clip(start=None, end=None, *, type=None, exclude=None, channels="driven")`; `start` and `end` are whole frames, both recorded, and default to the playback range taken inward to whole frames |
+| Speed | the plugs to read are planned once, as `MPlug` objects; a frame is one time change (by the API), then one data handle per channel of three and one read per number, into numpy rows; the clip is built once, a block per channel. A node `type=` or `exclude=` leaves out is not read. About 9 ms a frame on a game skeleton of 220 joints (1.8 s for 149 frames, where `serialize_hierarchy` on each frame takes 100 s) |
+| `channels="driven"` | the default: what has an input (a key, a constraint, any connection, on the channel or one of its axes), and the rotate and translate of the joints an ikHandle turns, which the solver writes with no connection |
+| `channels="all"` | every channel of every node, whatever drives it: what no connection shows (a callback, a script) |
+| `channels=["rotate", "flash"]` | those channels on every node that has them, driven or not, and nothing else; a built-in one as Maya names it or as the clip does (`rotate_axis`). A name no node has is a `ValueError` |
+| The channels | `scale`, `rotate`, `translate`, `rotateAxis`, a joint's `jointOrient`, `visibility`, and the user attributes that are one number (a number, a bool, an enum) or a double3 / float3 |
+| What is animated | what moves (cgmath's rule): a channel read that never changes is one static value, as is everything that is not read, at its value on the first frame |
+| A user attribute that is not keyable | a clip holds a keyable one frame by frame only: one that changes along the frames is keyable in the clip (and in a scene made from it), with one warning naming each; the scene's own attribute is not touched |
+| The scene | left as it was: the timeline is put back, the viewports are not refreshed meanwhile (`refresh -suspend`), and the selection and the undo queue are not touched. The graph evaluates on every frame, so what listens to a time change runs |
+| Evaluation | with the evaluation manager off (DG) a read is the frame's value. With it on (serial, parallel) it is what the manager computed, which can lag a frame behind on some channels: what is read is checked against DG's value (a read at a time context) on the first frame and on up to three more, picked where the most channels move; a channel that fails is read at a time context on every frame, ten times slower, with one warning naming it. The check samples. A hierarchy that depends on its own history (a simulation) is recorded with the manager off |
+| Back in Maya | `Transform.create_hierarchy(clip)` and `node.key_hierarchy(clip)` key it, user attributes and visibility too |
+
 **A `ClipData` is built and keyed.** `Transform.create_hierarchy(clip)` (the
 object) and `Transform.load_hierarchy(clip)` (the object, or a file that holds
 one) build the hierarchy and key it, with no keyword: the type decides.
 
 | | |
 |---|---|
-| What gets keys | only what changes: a column (x, y or z) of a node's scale, rotate, translate, rotate axis or joint orient with any difference across the frames gets one curve, with a key on every frame. A flat column is a plain value, with no curve and no key, so a one-frame clip makes no curve. A channel the node has not (a transform's joint orient) is left out, as its plain value is. Rotate axis and joint orient plugs are not keyable, so Maya's node-wide key tools pass over their curves (`cmds.keyframe("root", query=True, name=True)` leaves them out, `cmds.cutKey("root", clear=True)` leaves them on): name the plug (`cmds.keyframe("root.jointOrientY", ...)`), or use `AnimCurve.of(...)` |
+| What gets keys | only what changes: a column (x, y or z) of a node's scale, rotate, translate, rotate axis or joint orient with any difference across the frames gets one curve, with a key on every frame. A flat column is a plain value, with no curve and no key, so a one-frame clip makes no curve. A node's visibility and its keyable user attributes that are numbers (a number, a bool, an enum, a double3 or float3) are keyed the same way where they change, stepped where they hold a whole number (the visibility, a bool, an enum, an integer), as Maya keys them; `key_hierarchy` keys a user attribute on a node that has one of its name, and writes no other. A channel the node has not (a transform's joint orient) is left out, as its plain value is. Rotate axis and joint orient plugs are not keyable, so Maya's node-wide key tools pass over their curves (`cmds.keyframe("root", query=True, name=True)` leaves them out, `cmds.cutKey("root", clear=True)` leaves them on): name the plug (`cmds.keyframe("root.jointOrientY", ...)`), or use `AnimCurve.of(...)` |
 | Which frame | frame for frame: key k lands on frame `start_frame + k` whatever the scene's rate. A clip at another fps logs one warning naming both, keys or none; the scene's time unit and playback range are not touched. A clip holds every frame and has no current one: a channel with no key takes its value on the clip's first frame, and so do a node's visibility and its keyable user attributes, which get no key |
 | Tangents | a clip defines none, so Maya's global default (`keyTangent -query -global`), as it is when the clip is built, given explicitly: a plain `AnimCurve(...)` is linear |
 | The statement | one `List(plugs) << [AnimCurve(...), ...]`: every row planned, then every curve written. Refused before any node is made: a NaN in a column that is keyed, a missing undo plug-in |
