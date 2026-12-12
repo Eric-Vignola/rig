@@ -732,9 +732,10 @@ rotate, translate, rotate axis or joint orient with any difference across the
 frames gets one curve, with a key on every frame; a flat one is a plain value,
 with no curve, so a one-frame clip makes no curve. A clip has no current frame:
 a channel with no key takes its value on the first frame. A node's visibility
-and its keyable user attributes that are numbers (a number, a bool, an enum, a
-double3 or float3) are keyed the same way where they change, stepped where
-they hold a whole number, as Maya keys them. Key k lands on frame
+and the user attributes the clip animates (a number, a bool, an enum, a double3
+or float3; keyable or not, the keyable ones only on a cgmath before 2026-12-11)
+are keyed the same way where they change, stepped where they hold a whole
+number, as Maya keys them. Key k lands on frame
 `start_frame + k` whatever the scene's rate: a clip at another fps logs one
 warning naming both, keys or none, and the scene's time unit and playback range
 are not touched. A clip defines no tangents, so the keys take Maya's global
@@ -828,7 +829,7 @@ clip = root.serialize_clip(channels=["rotate", "flash"])  # those channels only,
 | | |
 |---|---|
 | The channels | `scale`, `rotate`, `translate`, `rotateAxis`, a joint's `jointOrient`, `visibility`, and the user attributes that are one number (a number, a bool, an enum) or a double3 / float3 |
-| A user attribute that is not keyable | a clip holds a keyable one frame by frame only: one that changes is keyable in the clip (and in a scene made from it), and one warning names it |
+| A user attribute that is not keyable | comes across as it is, and is keyed back as it is, on a cgmath whose `ClipData` has `user_channels` (2026-12-11 on). An older cgmath's clip holds a keyable one only: there, one that changes is keyable in the clip (and in a scene made from it), and one warning names it |
 | The scene | left as it was: the timeline is stepped by the API and put back, and the selection and the undo queue are not touched. What listens to a time change runs (expressions, `timeChanged` script jobs) |
 | Evaluation | with the evaluation manager off (DG) a read is the frame's value. With it on, what is read is checked against DG's value on a few frames, where the most channels move: a channel that fails is read at a time context on every frame, ten times slower, and one warning names it. A simulation is recorded with the manager off |
 

@@ -4153,8 +4153,8 @@ unit and playback range are not touched. The keys take Maya's global default
 tangents, given explicitly (`AnimCurve(...)` alone is linear), in one
 `List(plugs) << [AnimCurve(...), ...]` inside the build's one undo step. A clip
 holds every frame and has no current one: a channel with no key takes its value
-on the first frame. A node's visibility and its keyable user attributes that
-are numbers are keyed too where they change, stepped where they hold a whole
+on the first frame. A node's visibility and the numeric user attributes the
+clip animates are keyed too where they change, stepped where they hold a whole
 number. `node.serialize_clip()` records one from the timeline, fast: only what
 is driven is read, once a frame, and `type=` / `exclude=` pick the nodes
 ([`nodetypes` section 6](nodetypes/CHEATSHEET.md#6-transform)). The pose of
