@@ -143,23 +143,32 @@ LEGACY_DATA_TYPES = (
 )
 
 
-def _holds_geometry(attribute: OpenMaya.MObject) -> bool:
-    """True for an attribute (its MObject) of a `_GEOMETRY_DATA` type, or a compound whose
-    children all are (nothing of it loads back). A generic slot, of any data, is not: only the
-    numbers it holds are written."""
+def _loads_nothing(attribute: OpenMaya.MObject) -> bool:
+    """True for an attribute (its MObject) nothing of which loads back: one of a
+    `_GEOMETRY_DATA` type, a message attribute, or a compound whose children all are such,
+    nested or not. A generic slot, of any data, is not: only the numbers it holds are written."""
     if attribute.hasFn(OpenMaya.MFn.kTypedAttribute):
         return OpenMaya.MFnTypedAttribute(attribute).attrType() in _GEOMETRY_DATA
+    if attribute.hasFn(OpenMaya.MFn.kMessageAttribute):
+        return True
     if not attribute.hasFn(OpenMaya.MFn.kCompoundAttribute):
         return False
     compound = OpenMaya.MFnCompoundAttribute(attribute)
     children = [compound.child(i) for i in range(compound.numChildren())]
-    return bool(children) and all(_holds_geometry(child) for child in children)
+    return bool(children) and all(_loads_nothing(child) for child in children)
 
 
 def _is_message(attribute: OpenMaya.MObject) -> bool:
-    """True for a message attribute (its MObject), a multi of them too: it holds a connection
-    and no value, and serialization carries no connection, so nothing of it is written."""
-    return attribute.hasFn(OpenMaya.MFn.kMessageAttribute)
+    """True for a message attribute (its MObject), a multi of them too, and for a compound
+    whose children all are, nested or not: it holds connections and no value, and
+    serialization carries no connection, so nothing of it is written."""
+    if attribute.hasFn(OpenMaya.MFn.kMessageAttribute):
+        return True
+    if not attribute.hasFn(OpenMaya.MFn.kCompoundAttribute):
+        return False
+    compound = OpenMaya.MFnCompoundAttribute(attribute)
+    children = [compound.child(i) for i in range(compound.numChildren())]
+    return bool(children) and all(_is_message(child) for child in children)
 
 
 def _create_nested(node_type: str, **kwargs) -> DAGNode:
@@ -1133,8 +1142,9 @@ class Transform(DAGNode):
         if attrs:
             node.user_defined_attributes = {}
             for att in attrs:
-                # a message attribute has no value to write: left out, and with no warning (a
-                # rig holds one on every joint, a warning each says nothing a caller can act on)
+                # a message attribute has no value to write, a compound of nothing else neither:
+                # left out, and with no warning (a rig holds one on every joint, a warning each
+                # says nothing a caller can act on)
                 if _is_message(type(att)._raw_get_mobject(att)):
                     LOGGER.debug("Skipped user defined attr %s: a message attribute holds no value", att)
                     continue
@@ -1153,13 +1163,16 @@ class Transform(DAGNode):
         """Returns the cmds.addAttr() spec of a user defined attr, with its value,
         keyable and channel box states. Compound parents carry no value, their
         children do. Multi values are [logical index, value] pairs. An attr that
-        holds geometry (`_holds_geometry`) raises, whatever it holds right now:
-        `serialize` skips it, with a warning (a compound's spec counts the
-        children that load back). A message attribute never gets here:
-        `serialize` leaves it out with no warning, as it holds no value.
+        holds geometry raises, whatever it holds right now, and so does a
+        compound none of whose children loads back (`_loads_nothing`):
+        `serialize` skips it, with a warning. A compound's spec counts the
+        children that load back: neither the ones that hold geometry nor the
+        message ones. A message attribute, or a compound of nothing else,
+        never gets here: `serialize` leaves it out with no warning, as it
+        holds no value.
         """
         mobject = type(att)._raw_get_mobject(att)
-        if _holds_geometry(mobject):
+        if _loads_nothing(mobject):
             raise ValueError("it holds geometry, whose value never loads back")
 
         data = {}
@@ -1210,7 +1223,7 @@ class Transform(DAGNode):
             if att._mplug.isCompound:
                 compound = OpenMaya.MFnCompoundAttribute(mobject)
                 data["numberOfChildren"] = sum(
-                    not _holds_geometry(compound.child(i)) for i in range(compound.numChildren())
+                    not _loads_nothing(compound.child(i)) for i in range(compound.numChildren())
                 )
             else:
                 data["value"] = att.get()

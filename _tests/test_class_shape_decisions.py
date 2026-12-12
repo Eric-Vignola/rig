@@ -10,7 +10,8 @@ commits 3 and 4), one test class each:
 * Q3, ``Mesh.get_face_vertex_normals(*, world_space=False)``: object space by default.
 * Q5, ``serialize_hierarchy`` skips user attributes that hold geometry, with a warning: their
   value never loads back (no file takes it; it broke every save of the hierarchy). A message
-  attribute (2026-12-11) is left out with no warning: it holds a connection and no value.
+  attribute (2026-12-11) is left out with no warning: it holds a connection and no value. A
+  compound keeps its other children, and goes when none of them loads back.
 * Q6, ``world_space=True`` without ``transform=`` freezes the shape at its world positions, on
   ``create`` and on the class-form ``load``: where the data sits goes in the points, a mesh's
   locked normals through its inverse transpose, and the new transform sits at the origin with
@@ -423,6 +424,49 @@ class TestQ5GeometryAttrsAreSkipped(_Case):
             [f"Skipped user defined attr linked.{name}: a message attribute holds no value" for name in ("free", "many", "owner")],
         )
         self.assertEqual({line.levelname for line in logs.records}, {"DEBUG"})
+
+    def test_a_compound_keeps_its_children_that_are_no_message(self):
+        """It was lost whole on the way back: its spec counted the child that is not written."""
+        node = cmds.createNode("transform", name="grouped")
+        cmds.addAttr(node, longName="group", attributeType="compound", numberOfChildren=3)
+        cmds.addAttr(node, longName="first", attributeType="double",   parent="group")
+        cmds.addAttr(node, longName="link",  attributeType="message",  parent="group")
+        cmds.addAttr(node, longName="last",  attributeType="double",   parent="group")
+        cmds.setAttr(f"{node}.last", 2.5)
+        cmds.connectAttr("box.message", f"{node}.link")
+        with self.assertNoLogs("rig.nodetypes.transform", level="WARNING"):
+            data = Transform(node).serialize_hierarchy()
+            made = Transform.create_hierarchy(data, uuids=False)[0]
+        kept = data.list[0].user_defined_attributes
+        self.assertEqual(sorted(kept), ["first", "group", "last"])
+        self.assertEqual(kept["group"]["numberOfChildren"], 2)
+        self.assertEqual(cmds.attributeQuery("group", node=str(made), listChildren=True), ["first", "last"])
+        self.assertEqual(cmds.getAttr(f"{made}.last"), 2.5)
+
+    def test_a_compound_of_nothing_but_messages_goes_with_them(self):
+        """Nested too, and with no warning: nothing of the parent loads back."""
+        node = cmds.createNode("transform", name="grouped")
+        cmds.addAttr(node, longName="outer", attributeType="compound", numberOfChildren=2)
+        cmds.addAttr(node, longName="inner", attributeType="compound", numberOfChildren=2, parent="outer")
+        cmds.addAttr(node, longName="plain", attributeType="double",  parent="outer")
+        cmds.addAttr(node, longName="one",   attributeType="message", parent="inner")
+        cmds.addAttr(node, longName="two",   attributeType="message", parent="inner")
+        with self.assertNoLogs("rig.nodetypes.transform", level="WARNING"):
+            data = Transform(node).serialize_hierarchy()
+            made = Transform.create_hierarchy(data, uuids=False)[0]
+        kept = data.list[0].user_defined_attributes
+        self.assertEqual(sorted(kept), ["outer", "plain"])
+        self.assertEqual(kept["outer"]["numberOfChildren"], 1)
+        self.assertEqual(cmds.attributeQuery("outer", node=str(made), listChildren=True), ["plain"])
+
+    def test_a_compound_of_geometry_and_messages_goes_with_a_warning(self):
+        """None of its children loads back; the warning is the geometry's."""
+        node = cmds.createNode("transform", name="grouped")
+        cmds.addAttr(node, longName="group", attributeType="compound", numberOfChildren=2)
+        cmds.addAttr(node, longName="geo",   dataType="mesh",          parent="group")
+        cmds.addAttr(node, longName="link",  attributeType="message",  parent="group")
+        kept, skipped = self.skipped(node)
+        self.assertEqual((kept, sorted(skipped)), ({}, ["geo", "group"]))
 
     def test_a_generic_slot_stays(self):
         """guard: a typed attr of any data keeps its spec; what a connection fed it is not saved."""
