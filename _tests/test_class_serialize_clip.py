@@ -13,8 +13,13 @@ of 2026-12-11; rig/nodetypes/README.md, Serialisation and files).
   keyable comes across as it is where cgmath's clip holds it (``ClipData.user_channels``,
   2026-12-11 on); on an older cgmath one that changes is keyable in the clip, with one warning.
 * The scene is left as it was: the current time, the selection, the undo queue.
-* With the evaluation manager on, what is read is checked against a time context, and a
-  channel that is not its frame's value is read there.
+* With the evaluation manager on, what is read is what the manager computed (the decision
+  of 2026-12-12: nothing is checked by default). ``verify_evaluation=True`` checks it against a
+  time context, and when a channel fails every frame is read once more with the manager off.
+* ``step=`` is the distance between two samples, in frames: the clip's rate is the scene's
+  divided by it.
+* A node moved by its ``offsetParentMatrix`` has the offset in its scale, rotate and translate
+  (the decision of 2026-12-12: "the motion would be converted to local SRTs").
 * `create_hierarchy` and `key_hierarchy` key a clip's visibility and user attributes back.
 """
 
@@ -62,6 +67,58 @@ def _moving(clip, channel):
     moved = (block != block[:1]).any(axis=0)
     moved = moved.any(axis=1) if moved.ndim > 1 else moved
     return [node.name for node, moves in zip(clip.list, moved.tolist()) if moves]
+
+
+def _offset_chain(scale=(1.0, 1.0, 1.0), kind="joint"):
+    """root > mid > tip > end, nodes of `kind` (a joint's inverse scale wired to its parent's
+    scale), and end > box, a transform whose offsetParentMatrix is set. The offset of mid is
+    driven by a composeMatrix that moves and turns from frame 1 to 10 and scales by `scale`;
+    mid's rotate and tip's rotate and scale are keyed too. The long names, parents first."""
+    names, above = [], None
+    for name, place in (("root", (0, 0, 0)), ("mid", (0, 3, 0)), ("tip", (0, 2, 0)), ("end", (1, 1, 0))):
+        if above is None:
+            cmds.createNode(kind, name=name)
+        else:
+            cmds.createNode(kind, name=name, parent=above)
+            if kind == "joint":
+                cmds.connectAttr(f"{above}.scale", f"{name}.inverseScale")
+        cmds.setAttr(f"{name}.translate", *place)
+        names.append(name if above is None else f"{names[-1]}|{name}")
+        above = name
+    if kind == "joint":
+        cmds.setAttr("mid.jointOrient", 10, 20, 30)
+        cmds.setAttr("tip.jointOrient", 0, 0, 25)
+    cmds.createNode("transform", name="box", parent="end")
+    cmds.setAttr("box.translate", 0, 0, 2)
+    cmds.setAttr("box.offsetParentMatrix", _trs((1, 2, 3), (0, 40, 0)).ravel().tolist(), type="matrix")
+    names.append(f"{names[-1]}|box")
+    cmds.createNode("composeMatrix", name="offset")
+    cmds.setAttr("offset.inputScale", *scale)
+    _key("offset.inputTranslateX", {1: 0.0, 10: 10.0})
+    _key("offset.inputRotateZ", {1: 0.0, 10: 90.0})
+    cmds.connectAttr("offset.outputMatrix", "mid.offsetParentMatrix")
+    _key("mid.rotateX", {1: 0.0, 10: 45.0})
+    _key("tip.rotateY", {1: 0.0, 10: 30.0})
+    _key("tip.scaleX",  {1: 1.0, 10: 1.5})
+    cmds.select(clear=True)
+    return names
+
+
+def _trs(t=(0, 0, 0), r=(0, 0, 0), s=(1, 1, 1)):
+    """The matrix of a translate, a rotate (degrees, xyz) and a scale, 4x4."""
+    matrix = OpenMaya.MTransformationMatrix()
+    matrix.setScale(s, OpenMaya.MSpace.kTransform)
+    matrix.setRotation(OpenMaya.MEulerRotation([np.radians(v) for v in r]))
+    matrix.setTranslation(OpenMaya.MVector(*t), OpenMaya.MSpace.kTransform)
+    return np.array(matrix.asMatrix()).reshape(4, 4)
+
+
+def _worlds(names, frames=range(1, 11)):
+    """Maya's world matrix of each node of `names` on each frame, (F, N, 4, 4)."""
+    return np.array([
+        [np.array(cmds.getAttr(f"{name}.worldMatrix[0]", time=frame)).reshape(4, 4) for name in names]
+        for frame in frames
+    ])
 
 
 class _Case(MayaTestCase):
@@ -147,6 +204,75 @@ class TestTheFrames(_Case):
         for name in ("reach", "turn"):
             want = [cmds.getAttr(f"root.{name}", time=frame) for frame in range(1, 11)]
             np.testing.assert_allclose(np.ravel(getattr(clip["root"], name)), want, atol=1e-12)
+
+
+# ---------------------------------------------------------------------------------------------
+class TestTheStep(_Case):
+    """``step=``: the distance between two samples, in frames. A sample is a frame of the clip."""
+
+    def setUp(self):
+        super().setUp()
+        mode = cmds.evaluationManager(query=True, mode=True)[0]
+        self.addCleanup(cmds.evaluationManager, mode=mode)
+
+    def assert_samples(self, clip, times):
+        self.assertEqual(clip.frame_count, len(times))
+        for name, attr, axis in (("mid", "rotate", 2), ("root", "translate", 0)):
+            want = [cmds.getAttr(f"{name}.{attr}{'XYZ'[axis]}", time=time) for time in times]
+            np.testing.assert_allclose(getattr(clip[name], attr)[:, axis], want, atol=1e-9, err_msg=f"{name}.{attr}")
+
+    def test_half_a_frame(self):
+        root = _skeleton()
+        cmds.keyTangent("mid", attribute="rotateZ", inTangentType="spline", outTangentType="spline")
+        for mode in ("off", "parallel"):
+            with self.subTest(mode):
+                cmds.evaluationManager(mode=mode)
+                with self.assertNoLogs(_LOG, level="WARNING"):
+                    clip = root.serialize_clip(1, 10, step=0.5)
+                self.assertEqual((clip.frame_count, clip.start_frame, clip.fps), (19, 2, 48.0))
+                self.assert_samples(clip, [1 + 0.5 * at for at in range(19)])
+
+    def test_every_other_frame(self):
+        root = _skeleton()
+        clip = root.serialize_clip(1, 10, step=2)
+        self.assertEqual((clip.frame_count, clip.fps), (5, 12.0))
+        self.assert_samples(clip, [1, 3, 5, 7, 9])  # 10 is past the last sample
+        clip = root.serialize_clip(2, 10, step=2)
+        self.assertEqual((clip.frame_count, clip.start_frame, clip.fps), (5, 1, 12.0))
+        self.assert_samples(clip, [2, 4, 6, 8, 10])
+
+    def test_one_is_every_frame(self):
+        root = _skeleton()
+        want = root.serialize_clip(1, 10)
+        for step in (1, 1.0):
+            with self.subTest(step=step):
+                got = root.serialize_clip(1, 10, step=step)
+                self.assertEqual((got.frame_count, got.start_frame, got.fps), (10, 1, 24.0))
+                for channel in _CHANNELS:
+                    np.testing.assert_array_equal(getattr(got, channel), getattr(want, channel))
+
+    def test_a_step_longer_than_the_range(self):
+        root = _skeleton()
+        clip = root.serialize_clip(3, 6, step=10)
+        self.assertEqual(clip.frame_count, 1)
+        self.assert_samples(clip, [3])
+
+    def test_the_time_is_put_back(self):
+        root = _skeleton()
+        cmds.currentTime(6.5)
+        root.serialize_clip(1, 10, step=0.25)
+        self.assertEqual(cmds.currentTime(query=True), 6.5)
+
+    def test_what_is_no_step(self):
+        root = _skeleton()
+        for step in ("2", None, True, [1]):
+            with self.subTest(step=step):
+                with self.assertRaisesRegex(TypeError, r"serialize_clip: step= takes a number of frames"):
+                    root.serialize_clip(1, 10, step=step)
+        for step in (0, -1, 0.0, float("nan"), float("inf")):
+            with self.subTest(step=step):
+                with self.assertRaisesRegex(ValueError, r"serialize_clip: step= takes a number of frames above 0"):
+                    root.serialize_clip(1, 10, step=step)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -492,6 +618,16 @@ class TestTheSceneIsLeftAsItWas(_Case):
                 root.serialize_clip(1, 10)
         self.assertEqual(cmds.currentTime(query=True), 6.0)
 
+    def test_nothing_is_read_before_the_arguments_are_checked(self):
+        root = _skeleton()
+        cmds.currentTime(6)
+        with mock.patch.object(_clip_sample, "record") as record:
+            for keywords in ({"verify_evaluation": 1}, {"verify_evaluation": None}, {"verify_evaluation": "yes"}):
+                with self.subTest(**keywords):
+                    with self.assertRaisesRegex(TypeError, r"serialize_clip: verify_evaluation= takes a bool"):
+                        root.serialize_clip(1, 10, **keywords)
+        record.assert_not_called()
+
     def test_the_viewports_are_suspended_where_there_are_some(self):
         root  = _skeleton()
         about = cmds.about
@@ -517,7 +653,8 @@ class TestTheSceneIsLeftAsItWas(_Case):
 
 # ---------------------------------------------------------------------------------------------
 class TestTheEvaluationManager(_Case):
-    """With the evaluation manager on, a stepped read is checked against a time context."""
+    """With the evaluation manager on, a stepped read is what the clip holds; with
+    ``verify_evaluation=True`` it is checked against a time context first."""
 
     def setUp(self):
         super().setUp()
@@ -530,42 +667,168 @@ class TestTheEvaluationManager(_Case):
         want = root.serialize_clip(1, 10)
         cmds.currentTime(5)
         cmds.evaluationManager(mode="parallel")
-        with self.assertNoLogs(_LOG, level="WARNING"):
-            got = root.serialize_clip(1, 10)
-        for channel in _CHANNELS:
-            np.testing.assert_allclose(getattr(got, channel), getattr(want, channel), atol=1e-9)
-        self.assertEqual(cmds.currentTime(query=True), 5.0)
+        for keywords in ({}, {"verify_evaluation": False}, {"verify_evaluation": True}):
+            with self.subTest(**keywords):
+                with self.assertNoLogs(_LOG, level="WARNING"):
+                    got = root.serialize_clip(1, 10, **keywords)
+                for channel in _CHANNELS:
+                    np.testing.assert_allclose(getattr(got, channel), getattr(want, channel), atol=1e-9)
+                self.assertEqual(cmds.currentTime(query=True), 5.0)
+
+    def test_right_after_the_mode_is_switched_on(self):
+        """The first time change after a change of mode evaluates nothing (measured): the
+        throwaway change takes it, with nothing verified too."""
+        root = _skeleton()
+        cmds.evaluationManager(mode="off")
+        want = root.serialize_clip(1, 10)
+        for mode in ("parallel", "serial"):
+            with self.subTest(mode):
+                cmds.evaluationManager(mode="off")
+                cmds.currentTime(7)
+                cmds.evaluationManager(mode=mode)
+                got = root.serialize_clip(1, 10)
+                for channel in _CHANNELS:
+                    np.testing.assert_allclose(getattr(got, channel), getattr(want, channel), atol=1e-9)
 
     def test_off_checks_nothing(self):
         root = _skeleton()
         cmds.evaluationManager(mode="off")
         with mock.patch.object(_clip_sample, "_suspects") as suspects:
-            root.serialize_clip(1, 10)
+            root.serialize_clip(1, 10, verify_evaluation=True)
         suspects.assert_not_called()
 
-    def test_a_channel_that_lags_is_read_at_a_time_context(self):
-        """A stepped read that is one frame behind on one channel (measured under serial
-        evaluation) is found where the channel moves, read again, and named."""
+    def lagging(self, seen=None):
+        """A `_stepped` whose read of ``mid.rotate`` is one frame behind while the evaluation
+        manager is on, as measured under serial evaluation; `seen` takes the mode of each call."""
+        real = _clip_sample._stepped
+
+        def stepped(plan, times, unit):
+            threes, ones, moved = real(plan, times, unit)
+            mode = cmds.evaluationManager(query=True, mode=True)[0]
+            if seen is not None:
+                seen.append(mode)
+            if mode != "off":
+                column             = [plug.name() for plug in plan.threes].index("mid.rotate")
+                threes[1:, column] = threes[:-1, column].copy()
+            return threes, ones, moved
+
+        return mock.patch.object(_clip_sample, "_stepped", side_effect=stepped)
+
+    def test_a_channel_that_lags_has_the_frames_read_with_the_manager_off(self):
+        """A stepped read that is one frame behind on one channel is found where the channel
+        moves: every frame is read once more with the manager off, the mode put back, and the
+        channel named."""
         root = _skeleton()
         cmds.evaluationManager(mode="off")
         want = root.serialize_clip(1, 10)
+        for mode in ("parallel", "serial"):
+            with self.subTest(mode):
+                cmds.evaluationManager(mode=mode)
+                cmds.currentTime(5)
+                seen = []
+                with self.lagging(seen):
+                    with self.assertLogs(_LOG, level="WARNING") as logs:
+                        got = root.serialize_clip(1, 10, verify_evaluation=True)
+                self.assertEqual(seen, [mode, "off"])
+                self.assertEqual(len(logs.output), 1)
+                self.assertRegex(logs.output[0], rf"serialize_clip: under {mode} evaluation 1 channel\(s\) read off the "
+                                                 r"timeline were not what a time context gives \(mid\.rotate\)")
+                self.assertRegex(logs.output[0], r"read once more with the evaluation manager off")
+                for channel in _CHANNELS:
+                    np.testing.assert_allclose(getattr(got, channel), getattr(want, channel), atol=1e-9)
+                self.assertEqual(cmds.evaluationManager(query=True, mode=True)[0], mode)
+                self.assertEqual(cmds.currentTime(query=True), 5.0)
+
+    def test_the_scene_is_right_once_the_mode_is_back(self):
+        """The mode's graph is built again after the call: what the scene shows on the frame
+        the timeline went back to is that frame's value."""
+        root = _skeleton()
+        cmds.evaluationManager(mode="parallel")
+        cmds.currentTime(5)
+        with self.lagging(), self.assertLogs(_LOG, level="WARNING"):
+            root.serialize_clip(1, 10, verify_evaluation=True)
+        self.assertAlmostEqual(cmds.getAttr("mid.rotateZ"), cmds.getAttr("mid.rotateZ", time=5))
+        self.assertAlmostEqual(cmds.getAttr("root.translateX"), cmds.getAttr("root.translateX", time=5))
+
+    def test_nothing_is_verified_by_default(self):
+        """What the manager computes is what the clip holds, a channel that lags included."""
+        root = _skeleton()
+        cmds.evaluationManager(mode="off")
+        want = root.serialize_clip(1, 10)
+        cmds.evaluationManager(mode="parallel")
+        for keywords in ({}, {"verify_evaluation": False}):
+            with self.subTest(**keywords):
+                seen = []
+                with self.lagging(seen), mock.patch.object(_clip_sample, "_suspects") as suspects:
+                    with self.assertNoLogs(_LOG, level="WARNING"):
+                        got = root.serialize_clip(1, 10, **keywords)
+                suspects.assert_not_called()
+                self.assertEqual(seen, ["parallel"])
+                np.testing.assert_allclose(got["mid"].rotate[1:], want["mid"].rotate[:-1], atol=1e-9)  # what the manager gave
+                self.assertEqual(cmds.evaluationManager(query=True, mode=True)[0], "parallel")
+
+    def test_the_mode_is_put_back_when_the_second_read_fails(self):
+        root = _skeleton()
         real = _clip_sample._stepped
 
-        def lagging(plan, frames, unit):
-            threes, ones = real(plan, frames, unit)
-            column             = [plug.name() for plug in plan.threes].index("mid.rotate")
-            threes[1:, column] = threes[:-1, column].copy()
-            return threes, ones
+        def failing(plan, times, unit):
+            if cmds.evaluationManager(query=True, mode=True)[0] == "off":
+                raise RuntimeError("no read")
+            threes, ones, moved = real(plan, times, unit)
+            threes[1:] = threes[:-1].copy()
+            return threes, ones, moved
 
         cmds.evaluationManager(mode="parallel")
-        with mock.patch.object(_clip_sample, "_stepped", side_effect=lagging):
-            with self.assertLogs(_LOG, level="WARNING") as logs:
-                got = root.serialize_clip(1, 10)
+        cmds.currentTime(6)
+        with mock.patch.object(_clip_sample, "_stepped", side_effect=failing):
+            with self.assertRaisesRegex(RuntimeError, "no read"):
+                root.serialize_clip(1, 10, verify_evaluation=True)
+        self.assertEqual(cmds.evaluationManager(query=True, mode=True)[0], "parallel")
+        self.assertEqual(cmds.currentTime(query=True), 6.0)
+
+    def test_a_change_of_mode_is_no_undo_entry(self):
+        root = _skeleton()
+        cmds.setAttr("probe.translateX", 2.0)
+        cmds.evaluationManager(mode="parallel")
+        self.undo_on()
+        cmds.setAttr("probe.translateX", 3.0)  # the last entry of the undo queue
+        before = (cmds.undoInfo(query=True, undoName=True), cmds.undoInfo(query=True, redoName=True))
+        with self.lagging(), self.assertLogs(_LOG, level="WARNING"):
+            root.serialize_clip(1, 10, verify_evaluation=True)
+        self.assertEqual((cmds.undoInfo(query=True, undoName=True), cmds.undoInfo(query=True, redoName=True)), before)
+        cmds.undo()
+        self.assertEqual(cmds.getAttr("probe.translateX"), 2.0)
+        self.assertEqual(cmds.evaluationManager(query=True, mode=True)[0], "parallel")
+
+    def test_a_simulation_is_recorded_as_dg_records_it(self):
+        """Under the manager a rigid body's stepped values are the simulation's, as DG's are. It
+        has no value at a time context: verified, its channel fails the check, and the frames
+        read with the manager off are the simulation's too."""
+        cmds.select(clear=True)
+        cmds.joint(name="root")
+        cmds.joint(name="bob")
+        cmds.polyCube(name="brick")
+        cmds.setAttr("brick.translateY", 20)
+        cmds.rigidBody("brick", active=True, mass=1)
+        field = cmds.gravity(position=(0, 0, 0), magnitude=9.8, directionX=0, directionY=-1, directionZ=0)[0]
+        cmds.connectDynamic("brick", fields=field)
+        cmds.pointConstraint("brick", "bob")
+        cmds.playbackOptions(minTime=1, maxTime=20)
+        cmds.currentTime(1)
+        root = Node("root")
+        cmds.evaluationManager(mode="off")
+        want = root.serialize_clip(1, 20, type="joint")["bob"].translate
+        self.assertLess(want[-1, 1], want[0, 1] - 1.0)  # it falls
+        cmds.evaluationManager(mode="parallel")
+        with self.assertLogs(_LOG, level="WARNING") as logs:
+            got = root.serialize_clip(1, 20, type="joint", verify_evaluation=True)["bob"].translate
         self.assertEqual(len(logs.output), 1)
-        self.assertRegex(logs.output[0], r"serialize_clip: under parallel evaluation 1 channel\(s\) read off the "
-                                         r"timeline were not their frame's value \(mid\.rotate\)")
-        for channel in _CHANNELS:
-            np.testing.assert_allclose(getattr(got, channel), getattr(want, channel), atol=1e-9)
+        self.assertRegex(logs.output[0], r"1 channel\(s\) read off the timeline were not what a time context gives \(bob\.translate\)")
+        np.testing.assert_allclose(got, want, atol=1e-6)
+        self.assertEqual(cmds.evaluationManager(query=True, mode=True)[0], "parallel")
+        with self.assertNoLogs(_LOG, level="WARNING"):  # by default: the manager's own values are the simulation's too
+            got = root.serialize_clip(1, 20, type="joint")["bob"].translate
+        np.testing.assert_allclose(got, want, atol=1e-6)
 
     def test_a_stale_first_frame_is_stepped_again(self):
         """The first time change after the evaluation graph is invalidated evaluates nothing
@@ -574,20 +837,21 @@ class TestTheEvaluationManager(_Case):
         real  = _clip_sample._stepped
         calls = []
 
-        def stale_once(plan, frames, unit):
-            threes, ones = real(plan, frames, unit)
-            calls.append(len(frames))
+        def stale_once(plan, times, unit):
+            threes, ones, moved = real(plan, times, unit)
+            calls.append(len(times))
             if len(calls) == 1:
                 threes[0] = threes[-1]
-            return threes, ones
+            return threes, ones, moved
 
         cmds.evaluationManager(mode="off")
         want = root.serialize_clip(1, 10)
         cmds.evaluationManager(mode="parallel")
         with mock.patch.object(_clip_sample, "_stepped", side_effect=stale_once):
             with self.assertNoLogs(_LOG, level="WARNING"):
-                got = root.serialize_clip(1, 10)
+                got = root.serialize_clip(1, 10, verify_evaluation=True)
         self.assertEqual(calls, [10, 10])
+        self.assertEqual(cmds.evaluationManager(query=True, mode=True)[0], "parallel")
         for channel in _CHANNELS:
             np.testing.assert_allclose(getattr(got, channel), getattr(want, channel), atol=1e-9)
 
@@ -598,13 +862,141 @@ class TestTheEvaluationManager(_Case):
         threes[3:, 1] = 2.0  # channel 1 too
         threes[5:, 2] = 3.0  # channel 2 at row 5
         ones          = np.zeros((6, 0))
-        self.assertEqual(_clip_sample._checked_rows(threes, ones), [0, 3, 5])
-        self.assertEqual(_clip_sample._checked_rows(np.zeros((6, 3, 3)), ones), [0, 3])
-        self.assertEqual(_clip_sample._checked_rows(np.zeros((1, 3, 3)), np.zeros((1, 0))), [0])
+        none          = np.zeros((6, 0, 4, 4))
+        self.assertEqual(_clip_sample._checked_rows(threes, ones, none), [0, 3, 5])
+        self.assertEqual(_clip_sample._checked_rows(np.zeros((6, 3, 3)), ones, none), [0, 3])
+        self.assertEqual(_clip_sample._checked_rows(np.zeros((1, 3, 3)), np.zeros((1, 0)), np.zeros((1, 0, 4, 4))), [0])
         many = np.zeros((9, 8, 3))
         for column in range(8):
             many[column + 1:, column] = 1.0
-        self.assertEqual(len(_clip_sample._checked_rows(many, np.zeros((9, 0)))), 1 + _clip_sample._CHECKED)
+        self.assertEqual(len(_clip_sample._checked_rows(many, np.zeros((9, 0)), np.zeros((9, 0, 4, 4)))), 1 + _clip_sample._CHECKED)
+        moved        = np.zeros((6, 1, 4, 4))
+        moved[2:, 0] = np.eye(4)  # an offset that moves at row 2, and nothing else
+        self.assertEqual(_clip_sample._checked_rows(np.zeros((6, 3, 3)), ones, moved), [0, 2])
+
+
+# ---------------------------------------------------------------------------------------------
+class TestOffsets(_Case):
+    """A node moved by its offsetParentMatrix: the offset is in its scale, rotate and translate,
+    so the clip places the node where Maya has it, and holds no offset."""
+
+    def setUp(self):
+        super().setUp()
+        mode = cmds.evaluationManager(query=True, mode=True)[0]
+        self.addCleanup(cmds.evaluationManager, mode=mode)
+
+    def test_a_driven_offset_is_in_the_channels(self):
+        names = _offset_chain()
+        want  = _worlds(names)
+        held  = (cmds.getAttr("mid.translate"), cmds.getAttr("mid.rotate", time=10), cmds.getAttr("mid.offsetParentMatrix", time=10))
+        for mode in ("off", "parallel"):
+            with self.subTest(mode):
+                cmds.evaluationManager(mode=mode)
+                with self.assertNoLogs(_LOG, level="WARNING"):
+                    clip = Node("root").serialize_clip(1, 10)
+                self.assertEqual([node.name for node in clip.list], ["root", "mid", "tip", "end", "box"])
+                np.testing.assert_allclose(np.asarray(clip.world_matrix), want, atol=1e-9)
+                self.assert_frames(clip, Node("root"))
+        # nothing of the scene is edited: the node's own channels and its offset are as they were
+        self.assertEqual((cmds.getAttr("mid.translate"), cmds.getAttr("mid.rotate", time=10), cmds.getAttr("mid.offsetParentMatrix", time=10)), held)
+        self.assertTrue(cmds.isConnected("offset.outputMatrix", "mid.offsetParentMatrix"))
+
+    def test_an_offset_that_is_set_stays_one_static_value(self):
+        names = _offset_chain()
+        clip  = Node("root").serialize_clip(1, 10)
+        for channel in ("scale", "rotate", "translate"):
+            self.assertNotIn("box", _moving(clip, channel))
+        want = np.array(cmds.getAttr("box.dagLocalMatrix")).reshape(4, 4)
+        np.testing.assert_allclose(np.asarray(clip.at(4)["box"].matrix), want, atol=1e-9)
+        self.assertEqual(_moving(clip, "translate"), ["mid"])  # the offset moves it, its translate has no key
+
+    def test_a_node_with_no_offset_reads_as_before(self):
+        root = _skeleton()
+        want = root.serialize_clip(1, 10)
+        cmds.createNode("composeMatrix", name="still")
+        cmds.connectAttr("still.outputMatrix", "mid.offsetParentMatrix")  # driven, and identity on every frame
+        got = root.serialize_clip(1, 10)
+        for channel in _CHANNELS:
+            np.testing.assert_array_equal(getattr(got, channel), getattr(want, channel))
+
+    def test_an_offset_that_scales_reaches_the_compensating_joints_under_it(self):
+        """Maya's segment scale compensate takes out the parent's scale channel, never its
+        offset's: the joints under a node an offset scales take that scale themselves."""
+        names = _offset_chain(scale=(2.0, 2.0, 2.0))
+        with self.assertNoLogs(_LOG, level="WARNING"):
+            clip = Node("root").serialize_clip(1, 10)
+        np.testing.assert_allclose(np.asarray(clip.world_matrix), _worlds(names), atol=1e-9)
+        np.testing.assert_allclose(clip["mid"].scale, np.full((10, 3), 2.0), atol=1e-9)
+        self.assert_frames(clip, Node("root"))
+
+    def test_a_joint_an_offset_would_shear_is_named(self):
+        _offset_chain(scale=(1.0, 2.0, 1.0))
+        with self.assertLogs(_LOG, level="WARNING") as logs:
+            Node("root").serialize_clip(1, 10)
+        self.assertEqual(len(logs.output), 1)
+        self.assertRegex(logs.output[0], r"serialize_clip: 2 node\(s\) cannot hold the transform an offsetParentMatrix "
+                                         r"gives them, their own or one above them \(mid, tip\)")
+
+    def test_a_transform_takes_the_shear(self):
+        names = _offset_chain(scale=(1.0, 2.0, 1.0), kind="transform")
+        want  = _worlds(names)
+        with self.assertNoLogs(_LOG, level="WARNING"):
+            clip = Node("root").serialize_clip(1, 10)
+        np.testing.assert_allclose(np.asarray(clip.world_matrix), want, atol=1e-9)
+        self.assertTrue(np.abs(np.asarray(clip.shear)).max() > 0.1)
+
+    def test_built_back_it_holds_no_offset(self):
+        for scale, kind in (((1.0, 1.0, 1.0), "joint"), ((2.0, 2.0, 2.0), "joint"), ((1.0, 2.0, 1.0), "transform")):
+            with self.subTest(scale=scale, kind=kind):
+                self.new_scene()
+                names = _offset_chain(scale, kind)
+                want  = _worlds(names)
+                clip  = Node("root").serialize_clip(1, 10)
+                self.new_scene()
+                made = Transform.create_hierarchy(clip)
+                np.testing.assert_allclose(_worlds([Transform.get_long_name(node) for node in made]), want, atol=1e-9)
+                for node in made:
+                    np.testing.assert_array_equal(np.array(cmds.getAttr(f"{node}.offsetParentMatrix")).reshape(4, 4), np.eye(4))
+
+    def test_the_offset_is_read_whatever_channels_says(self):
+        names = _offset_chain()
+        cmds.cutKey("mid", attribute="rotateX", clear=True)  # the offset alone moves mid
+        cmds.setAttr("mid.rotateX", 0.0)
+        clip = Node("root").serialize_clip(1, 10, channels=["visibility"])
+        self.assertEqual(_moving(clip, "translate"), ["mid"])
+        np.testing.assert_allclose(np.asarray(clip.world_matrix)[:, 1], _worlds(names[1:2])[:, 0], atol=1e-9)
+
+    def test_the_check_reads_the_offset(self):
+        """An offset that lags a frame behind under the manager fails the check as a channel does."""
+        names = _offset_chain()
+        want  = _worlds(names)
+        real  = _clip_sample._stepped
+
+        def lagging(plan, times, unit):
+            threes, ones, moved = real(plan, times, unit)
+            if cmds.evaluationManager(query=True, mode=True)[0] != "off":
+                moved[1:] = moved[:-1].copy()
+            return threes, ones, moved
+
+        cmds.evaluationManager(mode="parallel")
+        with mock.patch.object(_clip_sample, "_stepped", side_effect=lagging):
+            with self.assertLogs(_LOG, level="WARNING") as logs:
+                clip = Node("root").serialize_clip(1, 10, verify_evaluation=True)
+        self.assertEqual(len(logs.output), 1)
+        self.assertRegex(logs.output[0], r"1 channel\(s\) read off the timeline were not what a time context gives "
+                                         r"\(mid\.offsetParentMatrix\)")
+        np.testing.assert_allclose(np.asarray(clip.world_matrix), want, atol=1e-9)
+
+    def test_keyed_back_onto_nodes_that_hold_their_offset_is_one_warning(self):
+        """`key_hierarchy` leaves an offset as it is: on the nodes the clip was read off, it
+        counts twice, and the warning names them."""
+        _offset_chain()
+        clip = Node("root").serialize_clip(1, 10)
+        with self.assertLogs(_LOG, level="WARNING") as logs:
+            Node("root").key_hierarchy(clip)
+        self.assertEqual(len(logs.output), 1)
+        self.assertRegex(logs.output[0], r"Joint\.key_hierarchy: 2 node\(s\) keyed hold an offsetParentMatrix \(mid, box\)")
+        self.assertTrue(cmds.isConnected("offset.outputMatrix", "mid.offsetParentMatrix"))
 
 
 # ---------------------------------------------------------------------------------------------

@@ -4156,8 +4156,10 @@ holds every frame and has no current one: a channel with no key takes its value
 on the first frame. A node's visibility and the numeric user attributes the
 clip animates are keyed too where they change, stepped where they hold a whole
 number. `node.serialize_clip()` records one from the timeline, fast: only what
-is driven is read, once a frame, and `type=` / `exclude=` pick the nodes
-([`nodetypes` section 6](nodetypes/CHEATSHEET.md#6-transform)). The pose of
+is driven is read, once a frame, and `type=` / `exclude=` pick the nodes;
+`step=` sets the distance between two samples (0.5: two a frame), and a node
+moved by its `offsetParentMatrix` has the offset in its scale, rotate and
+translate ([`nodetypes` section 6](nodetypes/CHEATSHEET.md#6-transform)). The pose of
 one frame, `clip.frames[i]` or `clip.at(n)` by frame number, is a plain
 `HierarchyData`: it builds the nodes as on that frame,
 without keys ([`nodetypes` section 6](nodetypes/CHEATSHEET.md#6-transform)).
@@ -4191,6 +4193,8 @@ print(cmds.ls(type="animCurve"), cmds.ls(type="joint"))             # [] []
 clip = Node("char:root").serialize_clip(type="joint", exclude="*helper__*")  # the playback range, a ClipData
 clip = root.serialize_clip(1, 150, channels="all")                           # every channel, whatever drives it
 clip = root.serialize_clip(channels=["rotate", "flash"])                     # those channels only
+clip = root.serialize_clip(step=0.5)                                         # two samples a frame
+clip = root.serialize_clip(verify_evaluation=True)                           # checked against DG's values on a few frames
 pose = root.serialize_hierarchy(type="joint", exclude="*helper__*")          # the same filter, one pose
 ```
 

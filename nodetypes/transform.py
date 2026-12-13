@@ -343,7 +343,8 @@ def _clip_rows(hierarchy: HierarchyData | ClipData, solved: dict, only: set | No
     none, and a plain HierarchyData none at all). `solved` holds the roots solved under a
     parent (`_build_hierarchy`), whose round-off is no difference: a turning root's scale, 1
     in the clip, comes back 1 give or take 1e-15 (`_SOLVE_GRAIN`). A joint that has to take
-    out a scale no plug gives it (`_held_scale`) has its own rows, on ``inverseScale``.
+    out a scale no plug gives it (`_held_scale`) has its own rows, on ``inverseScale``. A
+    shear's columns are Maya's ``shearXY``, ``shearXZ`` and ``shearYZ``.
     `only` (the ids of the nodes `key_hierarchy` paired) leaves every other node without a
     row, so a NaN in a node that takes no key is no error.
 
@@ -377,13 +378,14 @@ def _clip_rows(hierarchy: HierarchyData | ClipData, solved: dict, only: set | No
     rows    = []
     for channel in ClipData.FRAMED_CHANNELS:
         attr  = MAYA_ATTRIBUTE_MAP[channel]
+        axes  = ("XY", "XZ", "YZ") if attr == "shear" else "XYZ"  # Maya's shearXY, shearXZ, shearYZ
         block = getattr(frames, channel.lstrip("_"))
         moved = ~(np.abs(block - block[0]) <= grain * (1.0 + np.abs(block[0])))
         for node, axis in np.argwhere(moved.any(axis=0)).tolist():
             if only is not None and id(nodes[node]) not in only:
                 continue
             keys = AnimCurve(block[:, node, axis], times=times, **tangents)
-            rows.append((nodes[node], f"{attr}{'XYZ'[axis]}", keys))
+            rows.append((nodes[node], f"{attr}{axes[axis]}", keys))
 
     shown = np.asarray(frames.visibility, dtype=bool)
     for node in np.flatnonzero((shown != shown[:1]).any(axis=0)).tolist():
@@ -591,6 +593,7 @@ def _serialize_hierarchy(
     """`Transform.serialize_hierarchy`, its ``type=`` and ``exclude=`` checked (`_node_kinds`,
     `_name_patterns`): the method's keyword ``type`` hides the builtin there."""
     from cgmath.hierarchy import HierarchyData
+    from rig.nodetypes import _offsets
 
     # the argument is checked before the walk; bool before int (True is an int)
     if bindpose is not False:
@@ -603,13 +606,13 @@ def _serialize_hierarchy(
                 f"bindpose= takes False, True or a dagPose name, not {bindpose!r}"
             )
 
-    # serialize the root
-    top = root.serialize()
+    # serialize the root: every node's channels as they are, the offsets go in last
+    top = root._serialize_channels()
     _set_parent_uuid(top, None)
 
     # then the nodes below it, in the walk's order
     nodes, skipped, lost = _walk_hierarchy(root, kinds, exclude)
-    tree = [top] + [node.serialize() for node in nodes[1:]]
+    tree = [top] + [node._serialize_channels() for node in nodes[1:]]
     objs = [type(node)._raw_get_mobject(node) for node in nodes]  # their MObjects, for the bind pose
 
     if bindpose is not False:
@@ -619,31 +622,42 @@ def _serialize_hierarchy(
             _bindpose.apply(tree[index], entry, objs[index])
 
     _warn_left_out("serialize_hierarchy", skipped, lost)
-    return HierarchyData(tree)
+    data = HierarchyData(tree)
+
+    # a node moved by its offsetParentMatrix: the offset goes into its channels, parents
+    # first (a bind pose holds the channels only, and a restore leaves the offset where it is)
+    offsets = _offsets.read(objs)
+    if offsets:
+        place = {node.uuid: at for at, node in enumerate(data.list)}
+        _offsets.fold(data, {place[tree[index].uuid]: matrix for index, matrix in offsets.items()}, "serialize_hierarchy")
+    return data
 
 
 def _serialize_clip(
     root:    DAGNode,
     first:   int,
     last:    int,
-    kinds:   tuple | None,
+    kinds:   tuple   | None,
     exclude: tuple,
     mode:    str,
     names:   tuple,
+    verify:  bool,
+    step:    int     | float,
 ) -> ClipData:
     """`Transform.serialize_clip`, its arguments checked: the walk, then the frames
-    (`rig.nodetypes._clip_sample`), which read the nodes once with the timeline on `first`."""
+    (`rig.nodetypes._clip_sample`), which read the nodes once with the timeline on `first`,
+    their channels as they are (the frames put the offsets in)."""
     from rig.nodetypes import _clip_sample
 
     nodes, skipped, lost = _walk_hierarchy(root, kinds, exclude)
     objs = [type(node)._raw_get_mobject(node) for node in nodes]
 
     def read_rest():
-        tree = [node.serialize() for node in nodes]
+        tree = [node._serialize_channels() for node in nodes]
         _set_parent_uuid(tree[0], None)
         return tree
 
-    clip = _clip_sample.record("serialize_clip", objs, read_rest, first, last, mode, names)
+    clip = _clip_sample.record("serialize_clip", objs, read_rest, first, last, mode, names, verify, step)
     _warn_left_out("serialize_clip", skipped, lost)
     return clip
 
@@ -1104,7 +1118,29 @@ class Transform(DAGNode):
 
     def serialize(self) -> TransformData:
         """Serialize this node to a TransformData, the inverse of
-        ``Transform.create(transform_data)``."""
+        ``Transform.create(transform_data)``.
+
+        The data holds no ``offsetParentMatrix``: a node moved by one, set or
+        driven, has it put into its scale, rotate and translate, so the data
+        places the node where it is under its parent (its rotate order and
+        axis and a joint's orient are kept; a transform takes a shear when
+        the offset needs one). A joint holds no shear: one whose offset
+        scales unevenly under a rotation is as close as its channels get,
+        with one warning. A node with no offset reads as its channels are.
+        """
+        from rig.nodetypes import _offsets
+
+        node   = self._serialize_channels()
+        offset = _offsets.read([type(self)._raw_get_mobject(self)]).get(0)
+        if offset is not None:
+            _offsets.fold_alone(node, offset, "serialize")
+        return node
+
+    def _serialize_channels(self) -> TransformData:
+        """[Internal] `serialize`, the node's channels as they are: its
+        ``offsetParentMatrix`` is not read. `serialize_hierarchy` and
+        `serialize_clip` read every node this way, then put the offsets into
+        the channels with the parents known (`rig.nodetypes._offsets`)."""
         from cgmath.hierarchy import TransformData
 
         node   = TransformData(name=type(self).get_short_name(self), uuid=type(self)._raw_get_uuid(self))
@@ -1310,18 +1346,22 @@ class Transform(DAGNode):
 
     def serialize_clip(
         self,
-        start:    int | None        = None,
-        end:      int | None        = None,
+        start:             int  | None        = None,
+        end:               int  | None        = None,
         *,
-        type:     str | list | None = None,
-        exclude:  str | list | None = None,
-        channels: str | list        = "driven",
+        type:              str  | list | None = None,
+        exclude:           str  | list | None = None,
+        channels:          str  | list        = "driven",
+        verify_evaluation: bool               = False,
+        step:              int  | float       = 1,
     ) -> ClipData:
         """Serialize a whole hierarchy over a range of frames: this node and
         the transforms and joints below it as a ClipData, one frame of the
         clip per frame of the timeline, at the scene's frame rate.
 
             clip = Node("char:root").serialize_clip(type="joint", exclude="*helper__*")
+            clip = Node("char:root").serialize_clip(step=0.5)                 # two samples a frame
+            clip = Node("char:root").serialize_clip(verify_evaluation=True)   # checked against DG's values on a few frames
 
         Args:
             start: The first frame, a whole number. None (the default): the
@@ -1347,6 +1387,16 @@ class Transform(DAGNode):
                 A name or a list of them (``["rotate", "flash"]``): those
                 channels on every node that has them, driven or not, and
                 nothing else.
+            verify_evaluation: By keyword only, a bool, read with the
+                evaluation manager on. False (the default): what the manager
+                computes is what the clip holds. True: it is checked against
+                DG's values on a few frames, as said below.
+            step: By keyword only, the distance between two samples, in
+                frames: a number above 0. 1 (the default): every frame.
+                0.5: two samples a frame. 2: every other frame. The samples
+                are ``start``, ``start + step`` and so on up to ``end``,
+                and each is one frame of the clip, whose rate is the
+                scene's divided by `step` (48 for 0.5 in a scene at 24).
 
         The channels: ``scale``, ``rotate``, ``translate``, ``rotateAxis``, a
         joint's ``jointOrient``, ``visibility``, and the user defined
@@ -1374,29 +1424,47 @@ class Transform(DAGNode):
         on every frame, so what listens to a time change runs (expressions,
         ``timeChanged`` script jobs).
 
+        A node moved by its ``offsetParentMatrix`` has the offset put into
+        its scale, rotate and translate on every frame, as `serialize` does
+        for one node: the clip holds no offset and places the node where it
+        is. An offset with an input is read on every frame, whatever
+        `channels` says. A joint that compensates its parent's scale, under
+        a node whose offset scales, takes that scale into its own channels.
+        A joint holds no shear: one an uneven offset scale would shear is as
+        close as its channels get, with one warning.
+
         With the evaluation manager off (DG) what is read is the frame's
         value. With it on (serial, parallel) it is what the manager
-        computed, which can lag a frame behind on some channels: what is
-        read is checked against DG's value (a read at a time context) on the
-        first frame and on up to three more, picked where the most channels
-        move, and a channel that fails is read at a time context on every
-        frame, about ten times slower, with one warning naming it. The check
-        samples: a channel that lags on other frames only passes. A
-        hierarchy that depends on its own history (a simulation) has no
-        value at a time context: record it with the evaluation manager off.
+        computed, and that is what the clip holds: on the game skeleton
+        measured, DG's value on every frame under parallel evaluation, and
+        the value of the frame before on two joints under serial
+        evaluation. With `verify_evaluation`, what is read is compared with
+        DG's value (a read at a time context) on the first frame and on up
+        to three more, picked where the most channels move. When a channel
+        fails, every frame is read once more with the evaluation manager
+        off, the mode is put back (its graph is built again afterwards) and
+        one warning names the channels. A simulation has no value at a time
+        context, so it fails the check and is recorded with the manager off,
+        which is right (and so is what the manager computes for it). The
+        check samples: a channel that lags on other frames only passes.
 
         Raises (every check but the last runs before anything is read):
             TypeError: ``start`` or ``end`` is no whole number; ``type``,
-                ``exclude`` or ``channels`` is no str and no list of them.
+                ``exclude`` or ``channels`` is no str and no list of them;
+                ``verify_evaluation`` is no bool; ``step`` is no number.
             ValueError: ``end`` is before ``start``, or the playback range
-                holds no whole frame; ``type`` names a node type no
-                TransformData describes; ``channels`` names a channel no
-                node recorded has.
+                holds no whole frame; ``step`` is not above 0; ``type``
+                names a node type no TransformData describes; ``channels``
+                names a channel no node recorded has.
 
         Returns:
             A ClipData object: ``frame_count`` frames from ``start_frame``,
-            at the scene's ``fps``. `create_hierarchy` and `key_hierarchy`
-            key it back.
+            at the scene's ``fps`` divided by `step`. ``start_frame`` is
+            ``start`` in the clip's own frames (``start / step``, a whole
+            number: the nearest when `start` is no multiple of `step`).
+            `create_hierarchy` and `key_hierarchy` key it back, key k on
+            frame ``start_frame + k`` whatever the scene's rate: a clip
+            with ``step=0.5`` lands twice as long.
         """
         from rig.nodetypes import _clip_sample
 
@@ -1404,7 +1472,10 @@ class Transform(DAGNode):
         patterns = _name_patterns("serialize_clip", exclude)
         first, last = _clip_sample.frame_range("serialize_clip", start, end)
         mode, names = _clip_sample.channel_choice("serialize_clip", channels)
-        return _serialize_clip(self, first, last, kinds, patterns, mode, names)
+        if not isinstance(verify_evaluation, bool):
+            raise TypeError(f"serialize_clip: verify_evaluation= takes a bool, not {verify_evaluation!r}")
+        step = _clip_sample.step_size("serialize_clip", step)
+        return _serialize_clip(self, first, last, kinds, patterns, mode, names, verify_evaluation, step)
 
     @classmethod
     @_typed_creator
@@ -1429,9 +1500,10 @@ class Transform(DAGNode):
                 default): the roots take their values as local values under
                 `parent`, so a hierarchy made again under the node it was
                 serialized under lands where it was, as far as the channels
-                place it (the data holds no offset parent matrix, pivot or
-                shear, and a joint made from it has no inverse scale wired; a
-                ClipData's has, below).
+                place it (the data holds no pivot and none of a node's own
+                shear; an offset parent matrix is in its values, where
+                `serialize` puts it, and the new node has none; a joint made
+                from it has no inverse scale wired; a ClipData's has, below).
                 True: each root keeps its world matrix in the data, its values
                 read as world values (its place in the scene it came from only
                 if its root sat at the world). A joint root lands off under a
@@ -1471,9 +1543,11 @@ class Transform(DAGNode):
 
         A ClipData is built and keyed, no keyword: the type decides. Only what
         changes gets keys: a column (x, y or z) of a node's scale, rotate,
-        translate, rotate axis or joint orient with any difference across the
-        frames gets one curve, with a key on every frame; a flat one is a plain
-        value, with no curve, so a one-frame clip makes no curve. A node's
+        translate, rotate axis or joint orient (or of a transform's shear,
+        which the data holds when an offset parent matrix needed one) with
+        any difference across the frames gets one curve, with a key on
+        every frame; a flat one is a plain value, with no curve, so a
+        one-frame clip makes no curve. A node's
         visibility and the user attributes the clip animates (a number, a bool,
         an enum, a double3 or float3; keyable or not, the keyable ones only on
         a cgmath before 2026-12-11) are keyed the same way where they change,
@@ -1624,6 +1698,12 @@ class Transform(DAGNode):
         when its parent in the data is a joint keyed onto its parent in Maya.
         Keys a channel holds already are replaced on the clip's frames.
 
+        A node's ``offsetParentMatrix`` is left as it is: the data goes onto
+        the channels, and an offset the node holds still moves it. Data
+        serialized off a node with an offset holds the offset in its values
+        already (`serialize`), so keyed back onto that node the offset
+        counts twice: one warning names the nodes keyed that hold one.
+
         Returns:
             A List of the nodes keyed, typed, in the data's order (parents first).
 
@@ -1633,6 +1713,7 @@ class Transform(DAGNode):
         """
         from cgmath.hierarchy import ClipData, HierarchyData
         from rig._internal.list import List as _List
+        from rig.nodetypes import _offsets
 
         method = f"{type(self).__name__}.key_hierarchy"
         if isinstance(clip, (str, os.PathLike)):
@@ -1683,6 +1764,14 @@ class Transform(DAGNode):
         skips.extend(plan[2])
         if skips:
             notes.append(f"{method}: strict=False skipped {'; '.join(skips)}")
+        offset = [str(node) for _, node in pairs if _offsets.holds(type(node)._raw_get_mobject(node))]
+        if offset:
+            shown = ", ".join(offset[:6]) + (f" and {len(offset) - 6} more" if len(offset) > 6 else "")
+            notes.append(
+                f"{method}: {len(offset)} node(s) keyed hold an offsetParentMatrix ({shown}): the data went "
+                f"onto their channels and the offset still moves them. Data serialized off a node with an "
+                f"offset holds it in its values already: there the offset counts twice"
+            )
         for note in notes:
             LOGGER.warning(note)
         return _List([node for _, node in pairs])
@@ -1919,7 +2008,7 @@ class Transform(DAGNode):
                 # a new uuid: a clip's columns go by uuid, and a clip taken from the
                 # outside node's own branch holds a column, animated, under the old one
                 outside  = _cast(parent)
-                obj      = outside.serialize()
+                obj      = outside._serialize_channels()  # its matrix is set below, the world one
                 obj.uuid = generate_uuid()
                 scales   = {}
                 _set_parent_uuid(obj, None)
