@@ -826,6 +826,9 @@ print(sorted(str(curve) for curve in AnimCurve.of(again)))            # ['hips_f
 clip = root.serialize_clip()                              # the playback range, whole frames (1.25 to 150 is 2 to 150)
 clip = root.serialize_clip(channels="all")                # every channel, whatever drives it
 clip = root.serialize_clip(channels=["rotate", "flash"])  # those channels only, driven or not
+clip = root.serialize_clip(step=0.5)                      # two samples a frame: a clip at twice the scene's rate
+clip = root.serialize_clip(step=2)                        # every other frame: half the rate
+clip = root.serialize_clip(verify_evaluation=True)        # checked against DG's values on a few frames
 ```
 
 | | |
@@ -833,7 +836,9 @@ clip = root.serialize_clip(channels=["rotate", "flash"])  # those channels only,
 | The channels | `scale`, `rotate`, `translate`, `rotateAxis`, a joint's `jointOrient`, `visibility`, and the user attributes that are one number (a number, a bool, an enum) or a double3 / float3 |
 | A user attribute that is not keyable | comes across as it is, and is keyed back as it is, on a cgmath whose `ClipData` has `user_channels` (2026-12-11 on). An older cgmath's clip holds a keyable one only: there, one that changes is keyable in the clip (and in a scene made from it), and one warning names it |
 | The scene | left as it was: the timeline is stepped by the API and put back, and the selection and the undo queue are not touched. What listens to a time change runs (expressions, `timeChanged` script jobs) |
-| Evaluation | with the evaluation manager off (DG) a read is the frame's value. With it on, what is read is checked against DG's value on a few frames, where the most channels move: a channel that fails is read at a time context on every frame, ten times slower, and one warning names it. A simulation is recorded with the manager off |
+| `step=` | the distance between two samples, in frames, a number above 0 (1 by default). The samples are `start`, `start + step` and so on up to `end`, each one frame of the clip: its `fps` is the scene's divided by `step`, its `start_frame` is `start / step`. Keyed back, key k lands on frame `start_frame + k`, so a clip with `step=0.5` lands twice as long |
+| An `offsetParentMatrix` | the clip holds none: a node moved by one, set or driven, has it in its scale, rotate and translate on every frame, and lands where Maya has it (`serialize` and `serialize_hierarchy` do the same). A driven offset is read on every frame whatever `channels=` says. A compensating joint under a node whose offset scales takes that scale itself. A transform takes a shear when the offset needs one; a joint holds none, lands as close as its channels get, and one warning names it. `key_hierarchy` leaves a node's offset as it is: keyed back onto the nodes the clip was read off, the offset counts twice, and one warning names them |
+| Evaluation | with the evaluation manager off (DG) a read is the frame's value. With it on, what the manager computes is what the clip holds. `verify_evaluation=True` checks it against DG's value on a few frames, where the most channels move: when a channel fails, every frame is read once more with the manager off, the mode is put back, and one warning names the channels. A simulation fails the check (it has no value at a time context) and is recorded with the manager off, which is right, as is what the manager computes for it |
 
 At its bind pose: `serialize_hierarchy(bindpose=True)` is what a serialize
 would give after Maya's Go to Bind Pose (`dagPose -restore -global`), and

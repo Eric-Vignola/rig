@@ -1075,6 +1075,130 @@ class TestBoundingBoxSpaces(MayaTestCase):
                                            (4.5, 9.5, -0.5, 5.5, 10.5, 0.5), atol=1e-9)
 
 
+class TestSerializeAnOffset(MayaTestCase):
+    """A node moved by its offsetParentMatrix serializes with the offset in its scale, rotate and
+    translate: the data holds no offset and places the node where it is under its parent (the
+    user's decision of 2026-12-12). Maya's local with the offset in is ``dagLocalMatrix``."""
+
+    TEST_START_NEW_SCENE = True
+    LOG                  = "rig.nodetypes"
+
+    def test_a_node_with_no_offset_reads_its_channels(self):
+        _make("joint", "j", t=(1, 2, 3), r=(10, 20, 30), s=(1.5, 1, 2), jo=(0, 45, 0), ro=2)
+        data = Joint("j").serialize()
+        for field, attr in (("translate", "t"), ("rotate", "r"), ("scale", "s"), ("joint_orient", "jo")):
+            self.assertEqual(tuple(getattr(data, field)), cmds.getAttr(f"j.{attr}")[0], field)
+
+    def test_an_offset_that_is_set(self):
+        _make("transform", "grp", t=(3, -2, 5), r=(30, 45, 60))
+        _make("transform", "xf", "grp", t=(1, 2, 3), r=(10, 20, 30), s=(1.2, 0.8, 1.1), ro=3)
+        offset = _trs(t=(0, 0, 3), r=(0, 90, 0), s=(2, 2, 2))
+        cmds.setAttr("xf.offsetParentMatrix", offset.ravel().tolist(), type="matrix")
+        held = _matrix("xf")
+        with self.assertNoLogs(self.LOG, level="WARNING"):
+            data = Transform("xf").serialize()
+        np.testing.assert_allclose(np.asarray(data.matrix), _matrix("xf", "dagLocalMatrix"), atol=1e-9)
+        self.assertEqual(data.rotate_order, cmds.getAttr("xf.rotateOrder"))
+        self.assertFalse(np.allclose(data.translate, cmds.getAttr("xf.t")[0]))
+        # read only: the node keeps its channels and its offset
+        np.testing.assert_array_equal(_matrix("xf"), held)
+        np.testing.assert_array_equal(_matrix("xf", "offsetParentMatrix"), offset)
+
+    def test_an_offset_that_is_driven(self):
+        _make("transform", "xf", t=(1, 2, 3), r=(10, 20, 30))
+        _make("composeMatrix", "offset", inputTranslate=(4, 0, 0), inputRotate=(0, 0, 90))
+        cmds.connectAttr("offset.outputMatrix", "xf.offsetParentMatrix")
+        data = Transform("xf").serialize()
+        np.testing.assert_allclose(np.asarray(data.matrix), _matrix("xf", "dagLocalMatrix"), atol=1e-9)
+        cmds.setAttr("offset.inputTranslateX", -6)
+        np.testing.assert_allclose(np.asarray(Transform("xf").serialize().matrix), _matrix("xf", "dagLocalMatrix"), atol=1e-9)
+
+    def test_a_joint_keeps_its_orient_and_its_axis(self):
+        _make("joint", "j", t=(1, 2, 3), r=(10, 20, 30), jo=(0, 45, 15), ra=(5, 0, 0), ro=1)
+        cmds.setAttr("j.offsetParentMatrix", _trs(t=(2, 0, 1), r=(40, 0, 70)).ravel().tolist(), type="matrix")
+        data = Joint("j").serialize()
+        np.testing.assert_allclose(np.asarray(data.matrix), _matrix("j", "dagLocalMatrix"), atol=1e-9)
+        np.testing.assert_allclose(data.joint_orient,       cmds.getAttr("j.jo")[0],        atol=1e-12)
+        np.testing.assert_allclose(data.rotate_axis,        cmds.getAttr("j.ra")[0],        atol=1e-12)
+        self.assertEqual(data.rotate_order, 1)
+
+    def test_the_scene_s_linear_unit(self):
+        """The data's translate is in the scene's unit, as the channels read: the offset's is too."""
+        _make("transform", "xf", t=(1, 2, 3), r=(0, 0, 90))
+        cmds.setAttr("xf.offsetParentMatrix", _trs(t=(0, 50, 0)).ravel().tolist(), type="matrix")
+        want = np.asarray(Transform("xf").serialize().translate)
+        self.addCleanup(cmds.currentUnit, linear="cm")
+        cmds.currentUnit(linear="m")
+        np.testing.assert_allclose(Transform("xf").serialize().translate, want / 100.0, atol=1e-12)
+        np.testing.assert_allclose(Transform("xf").serialize_hierarchy()[0].translate, want / 100.0, atol=1e-12)
+
+    def test_a_joint_an_offset_would_shear_is_named(self):
+        _make("joint", "j", r=(10, 20, 30))
+        cmds.setAttr("j.offsetParentMatrix", _trs(s=(1, 2, 1)).ravel().tolist(), type="matrix")
+        with self.assertLogs(self.LOG, level="WARNING") as logs:
+            Joint("j").serialize()
+        self.assertEqual(len(logs.output), 1)
+        self.assertRegex(logs.output[0], r"serialize: 1 node\(s\) cannot hold the transform an offsetParentMatrix gives "
+                                         r"them, their own or one above them \(j\)")
+
+    def chain(self, scale=(1, 1, 1)):
+        """root > mid > tip > end joints, inverse scales wired, the offset of mid set (it scales
+        by `scale`), end > box with an offset too; the names."""
+        _make("joint", "root", t=(1, 0, 0), jo=(0, 0, 30))
+        _make("joint", "mid", "root", t=(2, 0, 0), r=(0, 0, 20), jo=(10, 0, 0))
+        _make("joint", "tip", "mid", t=(2, 1, 0), r=(0, 35, 0), jo=(0, 0, 25), s=(1, 1.5, 1))
+        _make("joint", "end", "tip", t=(1, 1, 0))
+        _make("transform", "box", "end", t=(0, 0, 2))
+        for above, below in (("root", "mid"), ("mid", "tip"), ("tip", "end")):
+            cmds.connectAttr(f"{above}.scale", f"{below}.inverseScale")
+        cmds.setAttr("mid.offsetParentMatrix", _trs(t=(0, 4, 0), r=(0, 60, 20), s=scale).ravel().tolist(), type="matrix")
+        cmds.setAttr("box.offsetParentMatrix", _trs(t=(1, 0, 0), r=(90, 0, 0)).ravel().tolist(), type="matrix")
+        return ["root", "mid", "tip", "end", "box"]
+
+    def test_a_hierarchy_lands_where_maya_has_it(self):
+        for scale in ((1, 1, 1), (2, 2, 2)):
+            with self.subTest(scale=scale):
+                self.new_scene()
+                names = self.chain(scale)
+                want  = np.array([_matrix(name, "worldMatrix[0]") for name in names])
+                with self.assertNoLogs(self.LOG, level="WARNING"):
+                    data = Joint("root").serialize_hierarchy()
+                self.assertEqual([node.name for node in data.list], names)
+                np.testing.assert_allclose(np.asarray(data.world_matrix), want, atol=1e-9)
+                # built back: the same worlds, and no offset on the new nodes (a plain
+                # HierarchyData wires no inverse scale, a clip does: wired here as Maya wires it)
+                self.new_scene()
+                made = Transform.create_hierarchy(data)
+                for above, below in zip(made[:3], made[1:4]):
+                    cmds.connectAttr(f"{above}.scale", f"{below}.inverseScale")
+                for node, world in zip(made, want):
+                    np.testing.assert_allclose(_matrix(str(node), "worldMatrix[0]"), world, atol=1e-9)
+                    np.testing.assert_array_equal(_matrix(str(node), "offsetParentMatrix"), np.eye(4))
+
+    def test_a_hierarchy_with_no_offset_reads_as_its_nodes_do(self):
+        names = self.chain()
+        for name in ("mid", "box"):
+            cmds.setAttr(f"{name}.offsetParentMatrix", np.eye(4).ravel().tolist(), type="matrix")
+        data = Joint("root").serialize_hierarchy()
+        for name, node in zip(names, data.list):
+            for field, attr in (("translate", "t"), ("rotate", "r"), ("scale", "s")):
+                self.assertEqual(tuple(getattr(node, field)), cmds.getAttr(f"{name}.{attr}")[0], f"{name}.{field}")
+
+    def test_the_bind_pose_keeps_the_offset(self):
+        """A dagPose holds a member's channels, and a restore leaves its offset where it is:
+        at the bind pose the hierarchy reads as it does with no pose asked."""
+        names = self.chain()
+        cmds.polyCube(name="skin")
+        cmds.skinCluster("root", "mid", "tip", "skin", toSelectedBones=True)
+        want = Joint("root").serialize_hierarchy()
+        cmds.setAttr("tip.rotate", 50, -20, 10)
+        cmds.setAttr("mid.translateX", 7)
+        got = Joint("root").serialize_hierarchy(True)
+        self.assertEqual([node.name for node in got.list], names)
+        for field in ("scale", "rotate", "translate", "joint_orient"):
+            np.testing.assert_allclose(getattr(got, field), getattr(want, field), atol=1e-9, err_msg=field)
+
+
 class TestHierarchySpaces(MayaTestCase):
     """create_hierarchy / load_hierarchy under a parent: by default the data's values as local
     values (the data is local: made again under the node it was serialized under, it lands where
