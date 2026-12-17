@@ -3065,6 +3065,12 @@ def _inject_value(
     """
     types = _lazy().types
 
+    # A numpy number (``np.arange(3)[1]``, each item of an array given to a List or
+    # a multi) is the Python number it holds: Maya's commands read no numpy int,
+    # float32 or bool (`_NUMPY_NUMBERS`).
+    if isinstance(src, _NUMPY_NUMBERS):
+        src = src.item()
+
     # 1. Disconnect (a generic slot also drops the data its old input left).
     if src is None:
         _disconnect_and_drop(dst)
@@ -3451,6 +3457,13 @@ def _inject_value(
         _fanout_channel(s, d)
 
 
+# The numpy scalars `_inject_value` and `_set_or_connect` take as the Python number each
+# holds (``.item()``): ``setAttr`` refuses a numpy int and a bool ("embedded null
+# character") and a float32 ("bad argument type"); a float64 is a Python float already.
+# A complex number is no plug value and stays as it is, refused as before.
+_NUMPY_NUMBERS = (np.integer, np.floating, np.bool_)
+
+
 def _inject_generic(dst: Any, src: Any) -> None:
     """``dst << src`` for ``dst`` a generic slot (`_is_generic_slot`) that is an
     element or a single attr, its lock already checked: a plug source is one
@@ -3634,6 +3647,8 @@ def _set_or_connect(src: Any, dst: Any, _dst_compound: bool | None = None) -> No
     """
     if src is None:
         return
+    if isinstance(src, _NUMPY_NUMBERS):
+        src = src.item()                  # as `_inject_value` does: Maya reads no numpy number
 
     # Lazy-bound to avoid circular dep at module load.
     lazy      = _lazy()
