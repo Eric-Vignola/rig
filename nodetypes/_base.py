@@ -2631,6 +2631,35 @@ _register_held_callbacks()
 # typed array attrs cmds.setAttr() sets as (count, *items) instead of a list
 COUNTED_ARRAY_TYPES = ("stringArray", "vectorArray", "pointArray")
 
+# `Attribute.set`'s argument types that need no look inside (the common case), and the numpy
+# scalars it takes as the Python number each holds
+_PLAIN_ARGS    = frozenset((float, int, bool, str))
+_NUMPY_NUMBERS = (np.integer, np.floating, np.bool_)
+
+
+def _python_values(args: tuple) -> tuple:
+    """`Attribute.set`'s ``args`` with every numpy number the Python number it holds
+    (``.item()``): a numpy scalar, and the items of a list or tuple given as one
+    argument; a numeric array (bool, int or float) becomes its ``tolist()``. Maya's
+    commands read no numpy int, float32 or bool: ``setAttr`` raises "embedded null
+    character" or "bad argument type". Anything else comes back as it is, and
+    arguments of a plain type (a float, an int, a bool, a str) cost one type test each."""
+    for arg in args:
+        if type(arg) not in _PLAIN_ARGS:
+            return tuple(map(_python_value, args))
+    return args
+
+
+def _python_value(arg: Any) -> Any:
+    """One argument of `_python_values`."""
+    if isinstance(arg, _NUMPY_NUMBERS):
+        return arg.item()
+    if isinstance(arg, np.ndarray):
+        return arg.tolist() if arg.dtype.kind in "biuf" else arg
+    if (type(arg) is list or type(arg) is tuple) and any(isinstance(x, _NUMPY_NUMBERS) for x in arg):
+        return type(arg)(x.item() if isinstance(x, _NUMPY_NUMBERS) else x for x in arg)
+    return arg
+
 # Geometry data type strings as reported by `cmds.getAttr(..., type=True)`.
 # `cmds.getAttr` cannot serialize these to Python values (it returns None and
 # emits a Maya error), so `Attribute.get()` dispatches to a smart fallback
@@ -4248,10 +4277,15 @@ class Attribute(str, metaclass=_PlugMeta):
         value (`rig._internal.api_edits.api_set`: one undo step per statement); any other
         set takes cmds.setAttr(), which raises its errors.
 
+        A numpy number is the Python number it holds (`_python_values`): a numpy
+        scalar, and the items of a list, tuple or numeric array given as one
+        argument. Maya's commands read no numpy int, float32 or bool.
+
         Args:
             args, kwargs: args supported by cmds.setAttr()
         """
         _ensure_owner_alive(self)
+        args = _python_values(args)
         # a field name given to an enum (a plain str, never a plug)
         if (
             len(args) == 1

@@ -173,11 +173,12 @@ _MORE = [
 ]
 
 
-# the numpy scalars cmds.setAttr reads differently from one call to the next (the same call
-# sets the value, or raises "embedded null character", or a SystemError, with or without an
-# "Error reading data element" line): both routes call cmds.setAttr with them, so only the
-# route is compared (np.float64, a float, reads the same every time)
-_CMDS_UNSTABLE = (np.float32, np.int64, np.int32, np.bool_)
+# A numpy scalar is the Python number it holds before either route (`_base._python_values`):
+# cmds.setAttr read one differently from one call to the next (the same call set the value,
+# or raised "embedded null character", or a SystemError), so `Attribute.set` never hands one
+# to it. Its route and outcome are the number's.
+def _held(value):
+    return value.item() if isinstance(value, np.generic) else value
 
 
 def _int_in(lo, hi):
@@ -251,17 +252,14 @@ class TestTheCoercionMatrix(_SetCase):
                 with self.subTest(attr=name, value=repr(value)):
                     on, printed_on, routes, cmds_on = self.outcome(plug, value, True)
                     off, printed_off, _, cmds_off = self.outcome(plug, value, False)
-                    if type(value) in _CMDS_UNSTABLE:
-                        pass  # cmds.setAttr on both routes; its outcome varies call to call
-                    elif on[0] == "value" and off[0] == "value":
+                    if on[0] == "value" and off[0] == "value":
                         self.assertTrue(_same(on[1], off[1]), (on, off))
                     else:
                         self.assertEqual(on, off)
-                    if type(value) not in _CMDS_UNSTABLE:
-                        self.assertEqual(printed_on, printed_off)
-                    takes = _TAKES[name](value)
+                    self.assertEqual(printed_on, printed_off)
+                    takes = _TAKES[name](_held(value))
                     self.assertEqual(routes, [takes] if routes else [])
-                    if type(value) in (int, float, bool):
+                    if type(_held(value)) in (int, float, bool):
                         self.assertEqual(routes, [takes])
                     # the cmds-routed values reach cmds.setAttr, the API-routed ones do not
                     self.assertEqual((cmds_on, cmds_off), (0 if takes else 1, 1))
@@ -293,9 +291,11 @@ class TestTheCoercionMatrix(_SetCase):
         # a byte's addAttr min / max are not kept: its own 0..255 (cmds sets 0 and 11 too)
         self.assertEqual(self.compare(_MORE, [0, 1, 2, 10, 11, 255, 256, -1], attrs={"qby2"}), 6)
 
-    def test_numpy_scalars_and_a_bool_into_a_double_take_cmds(self):
+    def test_numpy_scalars_take_the_route_of_the_number_they_hold(self):
+        # the four numbers into a double take the API, as 2.5 and 3 do; a bool, numpy's or
+        # Python's, takes cmds there
         values = [np.float32(2.5), np.float64(2.5), np.int64(3), np.int32(3), np.bool_(True), True, False]
-        self.assertEqual(self.compare(_SIX, values, attrs={"qdb"}), 0)
+        self.assertEqual(self.compare(_SIX, values, attrs={"qdb"}), 4)
 
     def test_the_units(self):
         values = [2.7, -2.7, 0.4, 90, 300, 1e10, float("nan"), float("inf")]
