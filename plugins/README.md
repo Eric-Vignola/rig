@@ -6,7 +6,7 @@ rig's two Maya plug-ins, and the code that loads them.
 |---|---|
 | `__init__.py` | `load_plugin()`, a context manager (a plug-in shipped here loads by full path, any other by name), `bundled_plugin_path()`, and the route of rig's API edits onto the undo queue |
 | `undoable_api_command.py` | the undo plug-in: `rigUndoableAPICommand`, which puts API edits on Maya's undo queue |
-| `src/rig.cpp` | rig.mll's node, `rigExpression`: its attributes, the program's format and validation, the instruction loop, the plug-in (`"rig"`, version 1.2) |
+| `src/rig.cpp` | rig.mll's node, `rigExpression`: its attributes, the program's format and validation, the instruction loop, the plug-in (`"rig"`, version 1.3) |
 | `src/rig_math.h` | rig.mll's math by hand: matrices, quaternions, slerp, aim, rotate orders (Maya's nodes' rules), and rig.random's hash |
 | `build.bat` | Windows: builds `<version>/rig.mll` here, one folder per Maya version |
 | `build.sh` | macOS: builds `<version>/rig.bundle` here, one folder per Maya version |
@@ -33,10 +33,12 @@ program back into rig's network.
 
 **Windows:** `build.bat 2025` builds for Maya 2025, `build.bat 2025 2027` for both; a
 double-click (no version) builds for every Maya installed with its headers
-(`C:\Program Files\Autodesk\Maya<version>\include`), then waits for a key. It needs MSVC 2022
-with the C++ tools. The source is compiled and linked in `%TEMP%` and only `rig.mll` is
-copied back, so the folder can be on a streamed drive (Google Drive). A Maya that has the
-plug-in loaded keeps the file locked: close it before building again.
+(`C:\Program Files\Autodesk\Maya<version>\include`), then waits for a key. It needs Visual
+Studio 2022 or later with the C++ x64 tools ("Desktop development with C++"): the newest one
+installed, or the one of an open x64 developer prompt (to pick an older one). The source is
+compiled and linked in `%TEMP%` and only `rig.mll` is copied back, so the folder can be on a
+streamed drive (Google Drive). A Maya that has the plug-in loaded keeps the file locked:
+close it before building again.
 
 **macOS:** `./build.sh 2025` builds `2025/rig.bundle`, `./build.sh 2025 2026` both; with no
 version it builds for every Maya in `/Applications/Autodesk` with its headers

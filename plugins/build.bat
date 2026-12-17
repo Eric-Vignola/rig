@@ -6,7 +6,9 @@ rem Usage: build.bat [maya version ...]   e.g. build.bat 2025 2027
 rem   No version (a double-click): every Maya installed with its headers, then a pause.
 rem
 rem The recipe follows MPyNode's native toolchain:
-rem   * MSVC 2022 (v143) located through vswhere, set up with vcvarsall x64;
+rem   * MSVC: an open x64 developer prompt is used as it is; otherwise the newest Visual Studio
+rem     with the C++ x64 tools (2022 or later), located through vswhere and set up with
+rem     vcvarsall x64;
 rem   * the source (src\) is copied to a local %TEMP% folder, compiled and linked there, and
 rem     only the .mll is copied back: on a streamed drive (Google Drive) the linker's
 rem     memory-mapped write never completes and the process cannot be killed. /IMPLIB and /Fo
@@ -24,12 +26,21 @@ for /d %%d in ("%ProgramFiles%\Autodesk\Maya20??") do if exist "%%d\include\maya
 if not defined VERSIONS (echo no Maya with its headers in "%ProgramFiles%\Autodesk" 1>&2 & set FAILED=1 & goto done)
 :versions
 
+rem an x64 developer prompt (vcvarsall / VsDevCmd set VSCMD_ARG_TGT_ARCH) is used as it is
+if /i "%VSCMD_ARG_TGT_ARCH%"=="x64" goto msvc_ready
+rem else the newest Visual Studio with the C++ x64 tools, a prerelease when it is the only one
 set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
-for /f "usebackq tokens=*" %%i in (`"%VSWHERE%" -version [17.0^,18.0^) -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSINST=%%i"
-if not defined VSINST (echo Visual Studio 2022 with the C++ tools not found 1>&2 & set FAILED=1 & goto done)
+set VSINST=
+if exist "%VSWHERE%" for /f "usebackq tokens=*" %%i in (`"%VSWHERE%" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSINST=%%i"
+if not defined VSINST if exist "%VSWHERE%" for /f "usebackq tokens=*" %%i in (`"%VSWHERE%" -prerelease -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSINST=%%i"
+if not defined VSINST (echo no Visual Studio with the C++ x64 tools found: install the "Desktop development with C++" workload, or run this from an "x64 Native Tools Command Prompt" 1>&2 & set FAILED=1 & goto done)
 rem vcvarsall runs vswhere.exe by name: its folder on PATH (else "'vswhere.exe' is not recognized")
 set "PATH=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer;%PATH%"
 call "%VSINST%\VC\Auxiliary\Build\vcvarsall.bat" x64 >nul || (set FAILED=1 & goto done)
+:msvc_ready
+where cl >nul 2>nul || (echo no MSVC compiler, cl, on PATH: run this from an "x64 Native Tools Command Prompt" 1>&2 & set FAILED=1 & goto done)
+rem a cl on PATH with no INCLUDE is a stray toolchain, not a set-up one
+if not defined INCLUDE (echo cl is on PATH but INCLUDE is empty: run this from an "x64 Native Tools Command Prompt" 1>&2 & set FAILED=1 & goto done)
 
 for %%v in (%VERSIONS%) do call :build %%v || set FAILED=1
 
