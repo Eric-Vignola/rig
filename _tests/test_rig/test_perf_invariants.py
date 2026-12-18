@@ -732,10 +732,14 @@ class TestSetTypeArgument(MayaTestCase):
         gone = Plug(f"{network('gone')}.cmpY")
         str(gone)
         cmds.delete("gone")
+        # re-pinned (user decision 2026-12-17, two additions to set): one number on a
+        # compound of plain numbers sets every child, on both paths (it raised Maya's
+        # "Error reading data element number 2"); two numbers for three children still raise
         cases = [
             (lambda: loc.tx.set(1.0), True),  # connected destination
             (lambda: Plug("net.dbl").set("text"), True),
-            (lambda: Plug("net.cmp").set(1.0), True),
+            (lambda: Plug("net.cmp").set(1.0), False),
+            (lambda: Plug("net.cmp").set(1.0, 2.0), True),
             (lambda: Plug("net.cmpX").set(1.0, 2.0), False),  # Maya drops the extra value
             (lambda: Plug("net.dbl").set(), False),  # no value: Maya sets nothing
             (lambda: gone.set(1.0), True),
@@ -751,7 +755,7 @@ class TestSetTypeArgument(MayaTestCase):
                 self.assertEqual(fast, legacy)
                 self.assertEqual(fast is not None, raises)
         self.assertTrue(cmds.isConnected("net.dbl", "loc.tx"))
-        self.assertEqual(cmds.getAttr("net.cmp"), [(1.0, 0.0, 0.0)])
+        self.assertEqual(cmds.getAttr("net.cmp"), [(1.0, 1.0, 1.0)])
 
     def test_set_on_a_connected_destination_keeps_the_connection(self):
         net = cmds.createNode("network", name="net")

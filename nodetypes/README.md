@@ -552,8 +552,17 @@ list also stands for the `(count, *items)` form of `stringArray` /
 `vectorArray` / `pointArray`), and on an enum takes a field name as well
 as the int (`find_attr("ro").set("zyx")`). Like `cmds.setAttr`, `set()` leaves
 the input alone: a wired plug refuses it, and a keyed or constrained one
-takes it until the next evaluation. The DSL's `plug << value` replaces
-whatever drives the plug, then sets. `a >> b` connects with force, `a // b`
+takes it until the next evaluation. One number on a compound whose every
+child is a number (numeric, unit, time or enum; no array root) sets every
+child, in one `setAttr` (`find_attr("t").set(0)` is `set(0, 0, 0)`); a
+wired or locked child refuses it, with nothing changed, and a nested
+compound, a string or a message child gives Maya's own error, as before.
+A `List` of plugs has its own `set` (`List(...).tx.set(5)`, the root
+[CHEATSHEET section 6](../CHEATSHEET.md#6-list)). The DSL's `plug << value`
+sets over keys or a constraint the same way, and replaces a wire or an
+expression, which `set()` refuses, then sets; a static matrix written to a
+transform removes every input of the channels it writes, keys and
+constraints included. `a >> b` connects with force, `a // b`
 disconnects, `connect(other, force=False)` refuses an occupied input. The
 DSL spelling, `node.tx`, is a `Plug`: the same methods, the DSL's
 operators, a numpy-shaped `get()`.
@@ -1411,9 +1420,10 @@ Verified on Maya 2025; not bugs to work around blindly.
   not take a time curve (`animCurveTT`: one `addKey` per key); rig refuses
   times that are not strictly increasing and converts from the UI's units.
   Maya's `setAttr` takes a value on a keyed or constrained plug and the DG
-  overrides it at the next evaluation; `plug << value` and `plug <<
-  AnimCurve(...)` replace the input first. A tangent slope reads back in
-  single precision (`5.0` set, `4.99999994` read).
+  overrides it at the next evaluation; `plug << value` does the same, and
+  `plug << AnimCurve(...)` replaces the input first, as a static matrix
+  written to a transform does. A tangent slope reads back in single
+  precision (`5.0` set, `4.99999994` read).
 - **What a `cgmath` file does not carry** (its data class has no field for
   it), so a `save` / `load` round trip loses it: a mesh's current UV set (the
   first set comes back current), its colour sets, paintable maps and component

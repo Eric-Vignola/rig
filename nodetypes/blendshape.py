@@ -62,8 +62,8 @@ _BLENDSHAPE_LOAD_DOC = """Loads blendShape targets from a cgmath file (a MorphLi
     offsets of its target of that name, or is added when there is none; the
     blendShape's other targets stay. A target the file replaces gives up its
     live target mesh (its ``inputGeomTarget`` input, logged at INFO), as a
-    value replaces a plug's driver: a live mesh would write its own offsets
-    over the file's at the next evaluation::
+    value replaces a plain wire into a plug: a live mesh would write its own
+    offsets over the file's at the next evaluation::
 
         BlendShape("face_bs").load("body_face.npz")
 

@@ -13,7 +13,9 @@
 * `TestNoneUnderAnUnsplittableWire`: ``cube.rx << None`` on a key Maya's setKeyframe put
   next to a whole wire through a unitConversion (no matching children to split) removes the
   key, logged at INFO; the wire is then the channel's one driver (773641c refused it). A
-  value, a plug or keys there still raise with nothing changed.
+  plug or keys there still raise with nothing changed. A value follows Maya (re-pinned by the
+  kept-driver rule, 2026-12-17; it raised with nothing changed before): Maya's setAttr takes
+  it over the key, and nothing is removed.
 * `TestTheCheapTest`: a compound connect with nothing connected or locked below it walks
   nothing (773641c walked every child in Python on every compound connect).
 
@@ -243,16 +245,34 @@ class TestNoneUnderAnUnsplittableWire(_OneDriver):
             self.check_one_step(state0, lambda: self.assertEqual(_inputs("cube.rx"), [curve]))
         self.each_route(body)
 
-    def test_a_value_a_plug_or_keys_still_raise(self):
+    def test_a_plug_or_keys_still_raise(self):
         def body():
             cube, curve = self.keyed()
             state0 = self.scene_state()
-            for rhs in (5, Node("b").ty, AnimCurve([0, 1], times=[0, 10])):
+            for rhs in (Node("b").ty, AnimCurve([0, 1], times=[0, 10])):
                 with self.subTest(rhs=repr(rhs)):
                     with self.assertRaises(InjectionError) as caught:
                         cube.rx << rhs
                     self.assertIn("cube.rotate << None", str(caught.exception))
                     self.assert_state_equal(self.scene_state(), state0, "refused")
+        self.each_route(body)
+
+    def test_a_value_follows_maya(self):
+        """Re-pinned by the kept-driver rule (2026-12-17; "still raise" before): Maya's
+        setAttr takes a value on a channel with a key of its own, also under a compound
+        connected whole (``cmds.setAttr('cube.rx', 5)`` is accepted there), so ``cube.rx <<
+        5`` sets it and removes nothing: the key and the whole wire stay (two drivers, as
+        Maya's setKeyframe left them). One undo step."""
+        def body():
+            cube, curve = self.keyed()
+            wire   = _inputs("cube.r")
+            state0 = self.scene_state()
+            cube.rx << 5
+            self.assertAlmostEqual(cmds.getAttr("cube.rx"), 5.0)
+            self.assertEqual(_inputs("cube.rx"), [curve])
+            self.assertEqual(_inputs("cube.r"),  wire)
+            self.assertEqual(_doubles("cube"),   [("cube.rotateX", "cube.rotate")])
+            self.check_one_step(state0)
         self.each_route(body)
 
 

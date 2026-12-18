@@ -12,7 +12,10 @@ compound. rig keeps one driver per channel, so the leaf supersedes in the graph 
 * an existing double is normalised by any write to a leaf, a value included: the whole input
   is split, the written leaf's own input replaced, and a sibling with an input of its own
   keeps it (the leaf one) and takes no part of the whole wire. On 3e34727 a value over such a
-  leaf removed its own input and then raised "locked or connected" (a half edit);
+  leaf removed its own input and then raised "locked or connected" (a half edit). Re-pinned
+  by the kept-driver rule (2026-12-17): a value over a leaf whose own input is one Maya's
+  setAttr takes a value over (a key, `TestMayasSetKeyframe`) follows Maya, the set is taken
+  and nothing is removed; over a plain connection it normalises as above;
 * every such statement is one undo step, and its undo gives back the original state, the
   double included.
 
@@ -332,15 +335,24 @@ class TestMayasSetKeyframe(_OneDriver):
         return c, g, d, curve
 
     def test_a_value(self):
-        """``g.tx << 5`` sets 5 (3e34727 removed the curve and raised "locked or connected")."""
+        """Re-pinned by the kept-driver rule (2026-12-17; it split the whole wire and removed
+        the curve before; 3e34727 removed the curve and raised "locked or connected"): Maya's
+        setAttr takes ``g.tx << 5`` over the key, under the whole wire too, so the set
+        follows Maya and removes nothing (two drivers, as Maya's setKeyframe left them). g.tx
+        reads 5 until the next evaluation, then the whole wire's 4: getAttr reads the
+        compound (see the module's note). One undo step."""
         def body():
             c, g, d, curve = self.keyed()
+            wiring = _connections("g")
             state0 = self.scene_state()
             g.tx << 5
-            _settle()
             self.assertEqual(cmds.getAttr("g.tx"), 5.0)
-            self.assertEqual(_connections("g"), [("c.translateY", "g.translateY"), ("c.translateZ", "g.translateZ")])
-            self.check_one_step(state0, lambda: self.assertEqual(_inputs("g.tx"), [curve]))
+            self.assertEqual(_connections("g"),    wiring)
+            self.assertEqual(_inputs("g.tx"),      [curve])
+            self.assertEqual(_doubles("g"),        [("g.translateX", "g.translate")])
+            _settle()
+            self.assertEqual(cmds.getAttr("g.tx"), 4.0)
+            self.check_one_step(state0)
         self.each_route(body)
 
     def test_the_same_keys(self):

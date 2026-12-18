@@ -77,7 +77,7 @@ listed in [CHEATSHEET section 2](CHEATSHEET.md#2-plug--read-set-connect).
 
 | Spelling | Meaning | Returns |
 |---|---|---|
-| `a << b` | **inject**: `b` flows into `a`. A value is `setAttr` (an enum also takes a field name, `t.ro << "zxy"`), a plug is `connectAttr`, `None` disconnects. A value or a plug over any connection (a constraint, a curve, a pairBlend, a wire) replaces it; one driver per channel: on a compound, the inputs its children have of their own go too | `a`, so it chains |
+| `a << b` | **inject**: `b` flows into `a`. A value is `setAttr` (an enum also takes a field name, `t.ro << "zxy"`), a plug is `connectAttr`, `None` disconnects. A plug over any connection (a constraint, a curve, a pairBlend, a wire) replaces it; a value replaces a wire or an expression, and over keys, a constraint or a pairBlend sets as `setAttr` does and keeps them (`a << None << 5` removes them and holds 5; a static matrix written to a transform removes them); one driver per channel: on a compound, a plug or `None` removes the inputs its children have of their own too | `a`, so it chains |
 | `a >> None` | **introspect**: read the value (`getAttr`); on a node, the node itself | a float, a NumPy array, a string... |
 | `a >> node` | clone `a`'s attribute definition onto `node` | the new plug |
 | `node << Float("x")` | declare an attribute: any `rig.spec` type, then modifiers such as `<< lock` / `<< hide`; declaring it again applies the settings given and keeps the value | the new plug, so its value goes next |
@@ -198,15 +198,15 @@ print(repr(Transform.create(name="rig")))        # Transform("rig1") -- create i
 - **`List` vectorizes, under one broadcast rule.** Attribute access
   maps over the list (`cubes.t` is a `List` of plugs, and so is
   `cubes.__tag__` when every element has that attr). The
-  **operators** (`<<`, `+`, `==`...) and the **function libraries**
-  (`rig.functions`, `lerp`, `dist`...) pair the same NumPy-strict way:
-  every list must be the same length, or length 1, or a scalar, and a
-  mismatch is a `ValueError` raised before anything is written or built
-  (`cubes.ty << [1, 2]` on three cubes: a shorter side does not repeat
-  its last value, and a longer one is not cut). A plain list that is one
-  value of the elements' shape goes to each of them whole:
-  `cubes.t << [0, 5, 0]` puts every cube at (0, 5, 0), as long as the
-  List or not (a `range` counts elements: one value each). A function's
+  **operators** (`<<`, `+`, `==`...), a plug List's `set(...)` and the
+  **function libraries** (`rig.functions`, `lerp`, `dist`...) pair the
+  same NumPy-strict way: every list must be the same length, or length 1,
+  or a scalar, and a mismatch is a `ValueError` raised before anything is
+  written or built (`cubes.ty << [1, 2]` on three cubes: a shorter side
+  does not repeat its last value, and a longer one is not cut). A plain
+  list that is one value of the elements' shape goes to each of them
+  whole: `cubes.t << [0, 5, 0]` puts every cube at (0, 5, 0), as long as
+  the List or not (a `range` counts elements: one value each). A function's
   layout says what one call takes (`help()` shows it): a plain list of
   vectors is rows (`v.slerp([a.t, b.t], c.t, 0.5)` is two slerps, a
   `List` of 2), and `[0, 0, 10]` is one vector. An operand is a plug, a
@@ -520,15 +520,31 @@ Not bugs to work around blindly; things a rigger meets in the first hour.
   otherwise draw the container as leaking.
 - **`//` is floor division**, not PyMEL's disconnect. `plug << None`
   disconnects.
-- **A value over a driven plug replaces the driver.** Maya's `setAttr`
-  takes a value on a keyed, constrained or pairBlend-driven plug and the
-  next evaluation overrides it; `cube.tx << 5` first disconnects whatever
-  drives `cube.tx` (logged at INFO, `breaking incoming connection(s)`),
-  then sets 5, as `cube.tx << other.ty` replaces it. A constraint or a
-  pairBlend keeps its other channels. The statement is one undo step
-  (`rig.replace`): one undo brings the driver back. A locked plug still
-  raises `InjectionError` with nothing changed, and `cube.tx.set(5)` is
-  Maya's `setAttr`, which refuses a wired plug.
+- **A value over keys is Maya's `setAttr`; over a wire it replaces the
+  wire.** On a plug driven by keys, a driven key, a constraint, a
+  pairBlend, an anim layer or a mute, `cube.tx << 5` keeps the driver and
+  sets as Maya's `setAttr` does (logged at INFO, `keeping incoming
+  connection(s)`): `cube.tx` reads 5 until its next evaluation, then the
+  driver's value. With auto key on, Maya adds a key at the current frame
+  where the channel has keys of its own (a keyed channel, a pairBlend's
+  key over a constraint, a muted channel), and none over a driven key, a
+  constraint or an anim layer. On a plain wire or an expression, which
+  `setAttr` refuses, `cube.tx << 5` first disconnects the input (logged at
+  INFO, `breaking incoming connection(s)`), then sets 5, which stays; the
+  statement is one undo step (`rig.replace`): one undo brings the input
+  back. A plug or keys replace any driver (`cube.tx << other.ty`) and
+  `None` removes it, so `cube.tx << None << 5` removes the driver and
+  holds 5. A static matrix (a 4x4 or 3x3 numpy array or nested list)
+  written to a transform (`cube << m`, `cube.matrix << m`, `cube.t << m`)
+  or to a quaternion attribute is the exception: it removes every input
+  of the channels it writes, keys and constraints included, and logs
+  nothing. From 2.0.0a6 to 2.0.0a20 a value removed every driver first. A
+  locked plug still raises `InjectionError` with nothing changed.
+  `cube.tx.set(5)` is Maya's `setAttr`, which refuses a wired plug;
+  `cube.t.set(5)` sets every child of a compound of numbers, and a
+  `List`'s `set` (`List(cubes).tx.set(5)`) every element, its values
+  paired as `<<` pairs them, each element checked before the first write,
+  in one undo step.
 - **One driver per channel.** Maya takes a compound connected whole and an
   input on one of its children at once (`c.t` into `cube.t`, and a wire or
   a curve on `cube.tx`: Maya's `setKeyframe` on `cube.tx` makes one, so do
@@ -541,13 +557,17 @@ Not bugs to work around blindly; things a rigger meets in the first hour.
   `cube.tx`'s: `cube.ty` and `cube.tz` keep following `c`. A child that
   already has an input of its own under that wire keeps it (the leaf one;
   the INFO line names it) and takes no part of the compound's, so a write
-  to any leaf of such a double drive, a value included, leaves one driver
-  on each channel. A plug or `None` on the compound itself also removes
-  the inputs its children have of their own (each logged at INFO), as a
-  value on it (`cube.t << [1, 2, 3]`, `cube.t << 1`) replaces each one:
+  to any leaf of such a double drive leaves one driver on each channel. A
+  value on a leaf that has keys of its own there is set as Maya sets it
+  instead: `setAttr` takes it and nothing is disconnected, so the double
+  drive stays. A plug or `None` on the compound itself also removes the
+  inputs its children have of their own (each logged at INFO):
   `cube.t << None` frees every channel, the per-child wires of a split
-  and the plugs below a nested compound included; a list with a `skip` or
-  a `None` splits instead. Each statement is one undo step (`rig.replace`,
+  and the plugs below a nested compound included. A value on it
+  (`cube.t << [1, 2, 3]`, `cube.t << 1`) replaces the compound's input
+  and meets each child's own input as a value on that child does (a wire
+  goes, keys stay); a list with a `skip` or a `None` splits instead. Each
+  statement is one undo step (`rig.replace`,
   `rig.animcurve` for keys), and one undo brings back what was there, a
   double drive included. An input with no matching children to split (a
   `unitConversion` between unit kinds feeds the compound whole), or a
@@ -557,7 +577,8 @@ Not bugs to work around blindly; things a rigger meets in the first hour.
   exception: `cube.rx << None` on a child that has an input of its own
   under such a `unitConversion` wire (Maya's `setKeyframe` on `cube.rx`
   with `b.t` into `cube.r`) removes that input only, logged at INFO; the
-  compound's wire is then the channel's one driver. A split inside a
+  compound's wire is then the channel's one driver. A value on that child
+  is set as Maya sets it, as above, with nothing split. A split inside a
   referenced compound is saved as reference edits (the whole input
   disconnected, one connect per child) that pin the sibling channels to
   their driver at the time of the split: a later rewire of that compound

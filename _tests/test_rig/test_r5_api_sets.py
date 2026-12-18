@@ -465,7 +465,11 @@ def _guard_cases():
         ("lockNode", lock_node, [True]),
         ("an instanced node", instanced, [True]),
         ("a namespace", namespaced, [True]),
-        ("a connected dst, <<: disconnect, then set", connected_dst_shift, [True]),
+        # re-pinned (the kept-driver rule, 2026-12-17): the set goes first, as Maya's setAttr
+        # (a destination: the cmds route), which a plain connection refuses; the wire is then
+        # removed and the set made again through the API ([True] before: the disconnect came
+        # first)
+        ("a connected dst, <<: refused, disconnect, then set", connected_dst_shift, [False, True]),
         ("a connected dst, set", connected_dst_set, [False]),
         # re-pinned (review fix, features run): the compound's whole input is split per child
         # first, then the child's own removed, so the set takes the API ([False] before: the

@@ -26,11 +26,11 @@ of rig names the cgmath commit it was verified on here and in
 |---|---|---|
 | — | [Setup](#setup) | `mayapy` bootstrap, an empty scene |
 | 1 | [Node](#1-node) | the typed node, `str` / `repr`, hash and equality, `Node(plug)`, `>> None`, `Node.create` / `find_all`, the three verbs (refer / define / create) and the errors, `Node.wrap`, `lift`, a deleted or freed node, `lock()` / `unlock()` / `is_locked()` |
-| 2 | [Plug — read, set, connect](#2-plug--read-set-connect) | attribute access, sibling fallback, `>> None`, `<< value`, `<< plug`, `<< None`, chaining, `node.tx = 5` and Python state, enum field names, `plug.get_node()`, instance paths |
+| 2 | [Plug — read, set, connect](#2-plug--read-set-connect) | attribute access, sibling fallback, `>> None`, `<< value`, `<< plug`, `<< None`, a value over keys, a constraint or a wire, chaining, `node.tx = 5` and Python state, enum field names, `plug.get_node()`, instance paths |
 | 3 | [Plug — compounds, multis, aliases](#3-plug--compounds-multis-aliases) | `[a, b, c]` fan-out, `skip` / `lock` / `None` slots, all or nothing, `[:]` slicing, multi attrs, a `Typed` slot that holds any data, blendShape targets |
 | 4 | [Plug — connections, hashing, equality](#4-plug--connections-hashing-equality) | `get_inputs` / `get_outputs`, `==` builds a node or folds, `equals`, dict and set keys, the one truth value (two plugs), `plug == None` refused |
 | 5 | [Plug — `>>` clones and publishes](#5-plug---clones-and-publishes) | `plug >> Node`, `plug >> "newName"`, a taken name refused, `plug >> container` |
-| 6 | [List](#6-list) | construction, broadcast, one value for all or one each, slicing, fancy indexing, `>> None`, string probes, `lock()` / `unlock()` |
+| 6 | [List](#6-list) | construction, broadcast, one value for all or one each, slicing, fancy indexing, `>> None`, string probes, `set()`, `lock()` / `unlock()` |
 | 7 | [Arithmetic](#7-arithmetic) | `+ - * / ** // %`, reflected forms, `-x`, a plain string is no operand, what each builds |
 | 8 | [Matrices and quaternions](#8-matrices-and-quaternions) | `wm * wim`, point-matrix, `**`, quaternion routing, auto-decompose, `node << matrix` |
 | 9 | [Logic, comparisons, `condition`, `constant`](#9-logic-comparisons-condition-constant) | `& \| ^ ~`, `== != < <= > >=`, per-channel fan-out, `condition(...)`, `constant(...)`, Python's `if` and DSL comparisons (no truth value, no folding) |
@@ -372,25 +372,45 @@ b.tx << None                               # disconnect
 print(cmds.listConnections("b.tx", source=True))               # None
 ```
 
-A value over any connection (a constraint, a curve, a pairBlend, a wire)
-replaces it, as a plug does: `<<` disconnects the driver, logs it at INFO,
-then sets. Maya's own `setAttr` takes a value on a keyed or constrained plug
-and loses it at the next evaluation. A constraint or a pairBlend keeps its
-other channels, and the statement is one undo step (`rig.replace`): one undo
-brings the driver back. A locked plug still raises `InjectionError` (section
-16).
+A value over keys, a driven key, a constraint, a pairBlend, an anim layer or
+a mute keeps the driver and sets as Maya's `setAttr` does: the plug reads
+the value until its next evaluation, then the driver's. With auto key on,
+Maya adds a key at the current frame where the channel has keys of its own
+(a keyed channel, a pairBlend's key over a constraint, a muted channel),
+and none over a driven key, a constraint or an anim layer. `<<` logs the
+kept driver at INFO: `set k.translateY: keeping incoming connection(s)
+['k_translateY.output'] (Maya sets a value over them)`. A plain wire or an
+expression, which `setAttr` refuses, is replaced, as a plug replaces it:
+`<<` disconnects it (logged at INFO, `set w.translateX: breaking incoming
+connection(s) ['k.translateY'] to assign value`), then sets, and the value
+stays; the statement is one undo step (`rig.replace`): one undo brings the
+input back. A plug or keys replace any driver and `None` removes it, so
+`x << None << 5` removes the driver and holds 5. On a compound the rule
+holds per child: `t << [1, 2, 3]` over a keyed `tx` and a wired `ty` keeps
+the curve, replaces the wire and sets `tz`. A static matrix written to a
+transform is the exception: it removes every input of the channels it
+writes, keys and constraints included (section 8). From v2.0.0a6 to
+v2.0.0a20 a value removed every driver first. A locked plug still raises
+`InjectionError` (section 16).
 
 ```python
 k = Node.create("transform", name="k")
 p = Node.create("transform", name="p")
+w = Node.create("transform", name="w")
 cmds.setKeyframe("k.ty", time=0, value=1); cmds.setKeyframe("k.ty", time=10, value=11)
 cmds.parentConstraint("k", "p")
-k.ty << 5  # replaces the curve
-p.tx << 2  # replaces the constraint on p.tx only
-cmds.currentTime(4)
-print(k.ty >> None, repr(k.ty.get_inputs()))  # 5.0 List([])
-print(p.tx >> None, repr(p.ty.get_inputs()))  # 2.0 List([Plug("p_parentConstraint1.constraintTranslateY")])
+w.tx << k.ty
+cmds.currentTime(5)
+k.ty << 5  # keeps the curve
+p.tx << 2  # keeps the constraint
+w.tx << 3  # replaces the wire
+print(k.ty >> None, p.tx >> None, w.tx >> None)            # 5.0 2.0 3.0
+cmds.currentTime(4); cmds.currentTime(5)                   # the next evaluation
+print(round(k.ty >> None, 3), p.tx >> None, w.tx >> None)  # 6.0 0.0 3.0
+print(repr(k.ty.get_inputs()), repr(w.tx.get_inputs()))    # List([Plug("k_translateY.output")]) List([])
+k.ty << None << 5  # no driver: 5 holds
 cmds.currentTime(0)
+print(k.ty >> None, repr(k.ty.get_inputs()))  # 5.0 List([])
 ```
 
 One driver per channel. A child of a compound connected whole (`c.t` into
@@ -399,9 +419,12 @@ split the compound's input into one per child (logged at INFO), then
 replace the child's, so the other children keep following. A child that
 has an input of its own under that wire (two drivers, as Maya's
 `setKeyframe` leaves them: the viewport reads the child's, `getAttr` the
-compound's) keeps it, and the INFO line names it. A value on the compound
-itself replaces the whole input, and each child's; a list with a `skip` or
-a `None` splits it. A plug or `None` on the compound also removes the
+compound's) keeps it, and the INFO line names it. A value on such a child
+whose own input is keys follows Maya: the set is accepted and nothing is
+disconnected, so both drivers stay. A value on the compound itself
+replaces the whole input and meets each child's own input as a value on
+that child does (a wire goes, keys stay); a list with a `skip` or a `None`
+splits it. A plug or `None` on the compound also removes the
 inputs its children have of their own (logged at INFO), down through a
 nested compound: `g.t << None` frees every channel. Each statement is one
 undo step, whose undo brings back what was there. Under a whole wire that
@@ -1120,6 +1143,24 @@ nodes.tz = 5                                 # assignment sugar broadcasts too
 print(nodes.tz >> None)                      # [5. 5. 5.]
 ```
 
+A List of plugs has its own `set(...)`: Maya's `setAttr` on each element
+(on any other List the name reads as before; an empty List sets nothing).
+One value is paired as `<<` pairs it: one number for all
+(`nodes.tx.set(0)`), one value of the elements' shape for each
+(`nodes.t.set([0, 5, 0])`), or one per element (`nodes.tx.set([1, 2, 3])`).
+A length that fits none of them raises the `ValueError` of `<<`, and an
+enum field name is read for every element, before anything is written.
+Several values, or a keyword, go to each element as they are
+(`nodes.t.set(1, 2, 3)`). As a plug's `set` does, it keeps the keys or the
+constraint that drive an element. An element Maya refuses (locked, wired,
+an expression, a compound with such a child, a child under such a parent)
+raises `RuntimeError` before the first write, naming it
+(`List(...).set(...): element [1] l1.translateX is locked or connected and
+cannot be modified; nothing was changed`), where `<<` replaces a wire. The
+call is one undo step, `rig.set`, and returns None; with flags only
+(`nodes.tx.set(lock=True)`) it checks nothing.
+[`nodetypes` section 5](nodetypes/CHEATSHEET.md#5-attribute) runs it.
+
 A `_` name (`nodes.__tag__`, `nodes.__tag__ = 5`) broadcasts like any
 Maya attr when every element has it, and one only some elements have
 raises, setting nothing. Reading one no element has is an
@@ -1169,8 +1210,8 @@ print(repr(nodes.tx.get_inputs()))  # List([List([]), List([Plug("c0.translateX"
 print(nodes.tx.get_inputs().get())  # [[], array([1.]), []]  -- a query result reads as values
 ```
 
-`lock()` / `unlock()` are the List's own (methods do not broadcast; `<<
-lock` routes to them; a method of each element, `List(shapes).save(path)`,
+`lock()` / `unlock()` are the List's own, as `get()` is, and `set()` on a
+List of plugs (other methods do not broadcast; `<< lock` routes to them; a method of each element, `List(shapes).save(path)`,
 raises `TypeError` naming the loop, `[x.save(...) for x in items]`): every element, nodes and plugs, checked first, so a
 refused one changes nothing. `lock()` locks the plugs, then the nodes in
 one `lockNode`; `unlock()` the nodes, then the plugs. It is one undo step,
@@ -1358,7 +1399,12 @@ print(np.round((a.qa * b.qb) >> None, 4))    # [0.     0.7071 0.     0.7071]
 Type-aware shorthand: connecting a matrix into a transform channel inserts
 a `decomposeMatrix`; a bare `node << matrix_plug` wires translate, rotate,
 scale and shear at once. A static numpy matrix decomposes in Python and
-sets the channels.
+sets the channels. A static matrix (a 4x4 or 3x3 numpy array or nested
+list) written to a transform (`d << m`, `d.matrix << m`,
+`d.worldMatrix << m`, `d.t` / `d.r` / `d.s << m`) or to a quaternion
+attribute removes every input of the channels it writes first, keys and
+constraints included, and logs nothing, where a plain value keeps a driver
+Maya sets a value over (section 2).
 
 ```python
 c = Node.create("transform", name="c")
@@ -2096,21 +2142,25 @@ raise `RuntimeError` when the target is below 2024.
 
 ## 16. `InjectionError`
 
-`<<` asserts the desired state of a plug and breaks an incoming connection
-that is in the way, whatever drives it (a wire, a curve, a constraint, a
-pairBlend). The one barrier it respects is a lock: setting or
-connecting into a locked attribute raises `InjectionError` (a
-`RuntimeError`), and a compound with a single locked child mutates nothing.
-Disconnecting is still allowed. The other refusal is a child whose compound
-is connected whole by an input that cannot be split per child (a
-`unitConversion` between unit kinds feeds it, or a plug the split would
-connect into is locked: a sibling with no input of its own, or a plug below
-a nested compound the split goes into, section 2): the error names
-`g.t << None`, and nothing is changed. A locked plug refuses even the value it
-already holds, so a build that ends with `<< lock` unlocks before it runs
-again; the error names the unlock (`Plug('b.translateY').unlock()`, with
-`Node('b').unlock()` first when the node is locked too). The lock verbs
-refuse with `InjectionError` too (section 1).
+`<<` asserts the desired state of a plug. A plug or keys replace whatever
+drives it (a wire, a curve, a constraint, a pairBlend); a value replaces a
+wire or an expression, and over keys, a constraint or a pairBlend sets as
+Maya's `setAttr` does and keeps them (section 2), except a static matrix
+written to a transform, which removes them (section 8). The one barrier it
+respects is a lock: setting or connecting into a locked attribute raises
+`InjectionError` (a `RuntimeError`), and a compound with a single locked
+child mutates nothing. Disconnecting is still allowed. The other refusal is
+a child whose compound is connected whole by an input that cannot be split
+per child (a `unitConversion` between unit kinds feeds it, or a plug the
+split would connect into is locked: a sibling with no input of its own, or
+a plug below a nested compound the split goes into, section 2): the error
+names `g.t << None`, and nothing is changed. A value on a child with keys
+of its own there splits nothing and is set as Maya sets it. A locked plug
+refuses even the value it already holds, so a build that ends with
+`<< lock` unlocks before it runs again; the error names the unlock
+(`Plug('b.translateY').unlock()`, with `Node('b').unlock()` first when the
+node is locked too). The lock verbs refuse with `InjectionError` too
+(section 1).
 
 ```python
 from rig import InjectionError
@@ -3793,7 +3843,7 @@ Edit menu. How many steps a statement makes depends on what it runs. A
 | a membership edit (`<< Tag("x")`, `<< layer`, `<< red`, a `List` of pairs), a shader conversion | one, named `rig.tag`, `rig.layer`, `rig.material`, `rig.membership`, `rig.Material.astype` |
 | `node.lock()`, `plug.lock()` and their `unlock()` (`x << lock`) | one, Maya's own (`lockNode`, `setAttr -lock`); **none** when the object already is in that state |
 | `slot << None` on a `Typed` slot (any typed attribute that holds any data) that held a matrix, a double3, geometry ... | one, named `rig.replace`: the disconnect and the drop of the data its input left (an API edit, journaled with the statement); one undo brings back the connection and the data together. A slot that held a number or nothing has no drop |
-| a statement that removes a plug's input and then writes it: a value over a keyed, constrained or wired plug, a rewire (`x << b` over `x << a`), a child of a compound connected whole (its input split per child), a plug or `None` on a compound whose children have inputs of their own (one driver per channel: those go too) | one, named `rig.replace`: the disconnects, the connects and the sets of the whole statement (a `List` broadcast included); its undo brings back a double drive that was there |
+| a statement that removes a plug's input and then writes it: a value over a wired or expression-driven plug (over keys or a constraint a value other than a static matrix removes nothing: a plain set, as above), a rewire (`x << b` over `x << a`), a child of a compound connected whole (its input split per child), a plug or `None` on a compound whose children have inputs of their own (one driver per channel: those go too) | one, named `rig.replace`: the disconnects, the connects and the sets of the whole statement (a `List` broadcast included); its undo brings back a double drive that was there |
 | `List.lock()` / `List.unlock()` (`List << lock`) over more than one command | one, named `rig.lock` / `rig.unlock` |
 | `plug << AnimCurve(...)`, a compound, a `List` broadcast or pairs of keys, a per-channel list holding keys (section 39) | one, named `rig.animcurve`: the new curves, their keys and their connects; **none** when every curve holds those keys already. `AnimCurveTL.create(keys)` is one `rig.create`, a `define` that makes or updates a curve one `rig.define`, `curve.set_keys(...)` one `rig.AnimCurve.set_keys` |
 | `Mesh.create`, `NurbsCurve.create`, `NurbsSurface.create` (with `transform=` too: the shape goes under the transform in that step), `SkinCluster.create`, `BlendShape.create`, `SkinCluster.set_weights(skin_data)`, `BlendShape.set_target_data`, `SkinCluster.connect_bind_pre_matrix` | one, named `rig.Mesh.create`, `rig.NurbsCurve.create`, `rig.NurbsSurface.create`, `rig.SkinCluster.create`, `rig.BlendShape.create`, `rig.SkinCluster.set_weights`, `rig.BlendShape.set_target_data`, `rig.SkinCluster.connect_bind_pre_matrix` |
