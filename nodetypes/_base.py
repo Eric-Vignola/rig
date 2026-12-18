@@ -2660,6 +2660,27 @@ def _python_value(arg: Any) -> Any:
         return type(arg)(x.item() if isinstance(x, _NUMPY_NUMBERS) else x for x in arg)
     return arg
 
+
+# the kinds of child Maya's setAttr reads one number for when it sets a compound (``setAttr
+# node.t 5 5 5``): every scalar kind but a message. A compound with a child of another kind
+# (a string, a message, a compound) is "not a simple numeric attribute" to setAttr.
+_NUMBER_CHILD_KINDS = _SCALAR_ATTR_API_TYPES - {OpenMaya.MFn.kMessageAttribute}
+
+
+def _flat_numeric_children(mplug: OpenMaya.MPlug) -> int:
+    """The number of children of `mplug` when it is a compound that is no array root and
+    whose every child is a plain number (a numeric, unit, time or enum attribute:
+    `_NUMBER_CHILD_KINDS`), else 0. `Attribute.set` gives one number to each child of such a
+    compound (``node.t.set(5)``), as ``node.t << 5`` gives it to each child of a compound
+    (`rig._internal.plug._set_or_connect`)."""
+    if not mplug.isCompound or mplug.isArray:
+        return 0
+    count = mplug.numChildren()
+    for i in range(count):
+        if mplug.child(i).attribute().apiType() not in _NUMBER_CHILD_KINDS:
+            return 0
+    return count
+
 # Geometry data type strings as reported by `cmds.getAttr(..., type=True)`.
 # `cmds.getAttr` cannot serialize these to Python values (it returns None and
 # emits a Maya error), so `Attribute.get()` dispatches to a smart fallback
@@ -4271,6 +4292,15 @@ class Attribute(str, metaclass=_PlugMeta):
             - a typed attr that holds any data (a ``Typed`` spec's, ``choice.input``,
               `_is_generic_slot`) takes one number as numeric data, with no `type`
               flag; Maya's setAttr refuses any other value there.
+            - one number (an int, a float, a bool or a numpy number, with no `type`
+              flag) given to a compound whose every child is a plain number (a
+              numeric, unit, time or enum attribute, no compound, string or message:
+              `_flat_numeric_children`) sets every child to it, in one setAttr:
+              ``node.t.set(5)`` is ``node.t.set(5, 5, 5)``. It stays Maya's setAttr:
+              a driver Maya sets over (keys, a driven key, a constraint, a pairBlend,
+              an anim layer, a mute) is kept and gives its value back at the next
+              evaluation, and a child that is locked or connected makes it raise what
+              ``node.t.set(5, 5, 5)`` raises, with nothing changed.
 
         One int, float or bool value (no flag) into a free numeric, unit, enum or bool
         attr is set through the API and journaled when cmds.setAttr() would set the same
@@ -4280,6 +4310,8 @@ class Attribute(str, metaclass=_PlugMeta):
         A numpy number is the Python number it holds (`_python_values`): a numpy
         scalar, and the items of a list, tuple or numeric array given as one
         argument. Maya's commands read no numpy int, float32 or bool.
+
+        A List of plugs sets them all (``nodes.tx.set(5)``, `rig._internal.list.List.set`).
 
         Args:
             args, kwargs: args supported by cmds.setAttr()
@@ -4303,6 +4335,12 @@ class Attribute(str, metaclass=_PlugMeta):
             fixed = self._is_fixed_kind_outside_array()
             if fixed and _api_set(self, args[0]):
                 return
+        # one number on a compound of plain numbers (``node.t.set(5)``): one for each child,
+        # in one setAttr, which reads one number per child (``setAttr node.t 5 5 5``)
+        if len(args) == 1 and isinstance(args[0], Real) and "type" not in kwargs:
+            count = _flat_numeric_children(self._mplug)
+            if count:
+                args = args * count
         if "type" not in kwargs and not (
             fixed if fixed is not None else self._is_fixed_kind_outside_array()
         ):

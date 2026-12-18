@@ -37,8 +37,10 @@ scalar dst with matrix src    Returns ``False`` so caller raises a clean
                               shape ValueError via Tier A.
 ============================  ============================================
 
-Per ``<<`` semantics, every setAttr disconnects any incoming connection
-on the leaf first -- "you assign, you own."
+Every setAttr here disconnects any incoming connection on the channel and
+its children first, whatever drives them: a matrix source replaces a curve
+or a constraint too, where a value set by `rig._internal.plug._do_set`
+keeps a driver Maya's setAttr takes a value over.
 """
 
 from __future__ import annotations
@@ -229,9 +231,8 @@ def _disconnect_compound(plug_str: str) -> None:
 
 def _setattr_disconnect(plug_str: str, *values: float) -> None:
     """Disconnect any incoming connections on ``plug_str`` (and children),
-    then set the value via :meth:`Attribute.set` (canonical API).
-
-    "You assign, you own" -- matches ``<<`` semantics.
+    then set the value via :meth:`Attribute.set` (canonical API). A curve or
+    a constraint is removed too (see the module's note).
     """
     _disconnect_compound(plug_str)
     try:

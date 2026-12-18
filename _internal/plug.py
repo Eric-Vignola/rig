@@ -239,7 +239,9 @@ class InjectionError(_Declared, RuntimeError):
     """Raised when ``<<`` cannot set / connect / disconnect a :class:`Plug`.
 
     The DSL's injection operator (``<<``) asserts the *desired state* of the
-    destination plug, breaking an incoming connection if one is in the way.
+    destination plug: a plug or keys replace its input, a value replaces a
+    plain connection or an expression (a driver Maya's setAttr takes a value
+    over, a curve or a constraint ..., is kept), ``None`` removes it.
     A **locked** attribute is the one inviolable barrier: setting a value or
     connecting into it raises this error (instead of the previous behavior of
     swallowing the Maya ``RuntimeError`` to ``LOGGER.debug`` and silently
@@ -714,11 +716,25 @@ class Plug(Attribute):
         back. A multi root of one keeps the multi rules (an item per element,
         an append, multi to multi), every item checked before the first edit.
 
+        A value is set as Maya's setAttr sets it, per channel of a compound
+        and per element of a List: over a driver Maya takes a value over (an
+        animCurve by time or a driven key, a constraint, a pairBlend, an anim
+        layer, a mute) the driver is kept, the plug reads the value until its
+        next evaluation, then the driver's; with auto key on Maya keys it at
+        the current frame where the channel has keys of its own (keyframes, a
+        pairBlend's key over a constraint, a muted keyed channel), not over a
+        driven key, a constraint or an anim layer. A plain connection or an
+        expression, which make setAttr fail, is replaced and the value stays.
+        Either is logged at INFO, and the statement is one undo step.
+        ``plug << None << 5`` removes the driver and holds the value.
+
         One driver per channel: a child below a compound connected whole has
         that input split into one per child before it is written (a child
         with an input of its own there keeps it), and a plug or ``None`` on a
         compound also removes the inputs its children have of their own; each
-        logged at INFO, in the statement's one undo step.
+        logged at INFO, in the statement's one undo step. A value on a child
+        with a key of its own there (two drivers, as Maya's setKeyframe leaves
+        them) follows Maya: the set is taken and nothing is removed.
 
         Keys (``plug << AnimCurve([0, 1, 0], times=[0, 12, 24])``) key the
         plug with one animation curve per channel, of the type the plug takes
@@ -2110,21 +2126,13 @@ def _disconnect_incoming(
     _disconnect_sources_respecting_lock(dst, sources)
 
 
-def _double_driven(mplug: Any) -> bool:
-    """True if ``mplug``, a plug with an input of its own, is a child or an element
-    below a compound connected whole (`_wired_ancestor`): two drivers on one channel
-    (Maya's setKeyframe on ``cube.tx`` under ``c.t`` into ``cube.t``, an older scene,
-    raw cmds). A plug that is no child or element answers at once."""
-    return (mplug.isChild or mplug.isElement) and _wired_ancestor(mplug) is not None
-
-
 def _free_children(dst: Any, what: str) -> bool:
     """Remove the inputs ``dst``'s channels have of their own when ``dst`` is a
     compound (not a multi root): the per-child wires a split left, a key Maya's
     setKeyframe put on one channel, a constraint's channel ... Each removal is
     logged at INFO; they and the rest of the statement are one undo step
     (`journal.one_step`). Done by ``compound << plug`` and ``compound << None``
-    (``compound << [values]`` replaces each channel's input itself), so the
+    (``compound << [values]`` sets each channel as `_do_set` does), so the
     compound's new wire, or none, is the only driver of each channel: one driver
     per channel. A nested compound's children and the existing elements of a
     multi child are freed too. Returns True if any input was removed. A plug
@@ -2729,65 +2737,68 @@ def _driver(dst_attr: Any) -> int:
         return _FREE
 
 
-def _do_set(dst_attr: Any, *set_args: Any, **set_kwargs: Any) -> None:
-    """Set a value on ``dst_attr``, replacing its input first.
+def _sets_over_its_input(dst: Any) -> bool:
+    """True if Maya's setAttr takes a value on ``dst`` (an Attribute) over the
+    input it has: an animCurve (by time or a driven key), a constraint, a
+    pairBlend, an anim layer's blend node, a mute (``isFreeToChange``, which
+    agrees with setAttr on every driver measured in Maya 2025). False over a
+    plain connection, an expression or a compound connected whole above it,
+    and for a plug that cannot be read. Read on a failed set's path only."""
+    try:
+        return dst._mplug.isFreeToChange(True, True) == OpenMaya.MPlug.kFreeToChange
+    except Exception:  # noqa: BLE001 (unreadable: the input may be in the way)
+        return False
 
-    ``<<`` asserts the destination's desired value, so an existing incoming
-    connection is replaced whatever drives it, as ``plug << plug`` replaces it:
-    a plain connection, an animCurve, a constraint, a pairBlend or an
-    expression. Maya's setAttr accepts a value on a plug driven by a curve, a
-    constraint or a pairBlend, and the DG overrides it at its next evaluation,
-    so the input of a destination (`_driver`) is removed before the set
-    (surfaced at ``LOGGER.info``), and the plug then keeps the value. The
-    disconnect and the set are one undo step (`journal.one_step`, with the
-    rest of the statement): one undo brings the driver back.
+
+def _do_set(dst_attr: Any, *set_args: Any, **set_kwargs: Any) -> None:
+    """Set a value on ``dst_attr`` as Maya's setAttr does, replacing only an input
+    Maya refuses a value over.
+
+    Maya's setAttr takes a value on a plug driven by an animCurve (by time or a
+    driven key), a constraint, a pairBlend, an anim layer's blend node or a
+    mute: that driver is kept (logged at ``LOGGER.info``), the plug reads the
+    value until its next evaluation, then the driver's. With auto key on Maya
+    keys it at the current frame where the channel has keys of its own
+    (keyframes, a pairBlend's key over a constraint, a muted keyed channel),
+    and adds none over a driven key, a constraint or an anim layer.
+    ``plug << None << 5`` removes the driver and holds the value. A plain
+    connection or an expression makes the set fail: that input is then
+    removed (logged at INFO) and the set made again, as ``plug << plug``
+    replaces it. A child below a compound connected whole (``c.t`` into
+    ``cube.t``, no input of its own, `_driver`) has that input split into one
+    per child first (`_disconnect_incoming`), so its siblings keep their
+    driver.
+
+    Over any input of its own the statement is one undo step
+    (`journal.one_step`, opened before the set): a set over a destination takes
+    the cmds route (`rig._internal.api_edits.api_set`), one undo entry per
+    setAttr outside a chunk. One undo brings a replaced input back.
 
     A set that still fails because the plug is connected, though it read as no
-    destination (a class with its own connection reads), or because a compound
-    above it is connected whole (``c.t`` into ``cube.t``: that input is split
-    into one per child first, `_free_of_whole_wire`), disconnects and retries.
-    Lock is assumed pre-checked by :func:`_assert_settable`, so a failure that
-    is *not* a connection is a genuine error and raises :class:`InjectionError`
-    rather than being swallowed.
+    destination (a class with its own connection reads), disconnects and
+    retries too. Lock is assumed pre-checked by :func:`_assert_settable`, so a
+    failure over an input Maya sets a value over, or over no input, is a
+    genuine error: it raises :class:`InjectionError` with the driver kept.
     """
     driver = _driver(dst_attr)
     if driver == _DRIVEN:
-        try:
-            incoming = dst_attr.get_connected_attrs(src=True, dst=False) or []
-        except RuntimeError as e:
-            raise InjectionError(
-                f"Cannot inspect incoming connections on {_name_of(dst_attr)!r}: {e}"
-            ) from e
-        if incoming:
-            if _double_driven(dst_attr._mplug):
-                # its own input and a whole wire above (two drivers): the whole wire
-                # is split first, so the set below meets no wire (it raised "locked
-                # or connected" with the own input already gone)
-                _free_of_whole_wire(dst_attr, "set")
-            LOGGER.info(
-                "set %s: breaking incoming connection(s) %s to assign value",
-                _name_of(dst_attr),
-                [str(i) for i in incoming],
-            )
-            one_step()
-            _disconnect_sources_respecting_lock(dst_attr, incoming)
+        one_step()
     elif driver == _BELOW_WHOLE:
         _disconnect_incoming(dst_attr, "set", write_follows=True)
     try:
         type(dst_attr)._raw_set(dst_attr, *set_args, **set_kwargs)
-        return
     except (RuntimeError, TypeError) as first:
         try:
             incoming = dst_attr.get_connected_attrs(src=True, dst=False) or []
         except Exception:
             incoming = []
-        if incoming:
+        if incoming and not _sets_over_its_input(dst_attr):
+            _disconnect_incoming(dst_attr, "set", write_follows=True, one_driver=True)
             LOGGER.info(
                 "set %s: breaking incoming connection(s) %s to assign value",
                 _name_of(dst_attr),
                 [str(i) for i in incoming],
             )
-            _disconnect_incoming(dst_attr, "set", write_follows=True, one_driver=True)
             try:
                 type(dst_attr)._raw_set(dst_attr, *set_args, **set_kwargs)
                 return
@@ -2796,6 +2807,13 @@ def _do_set(dst_attr: Any, *set_args: Any, **set_kwargs: Any) -> None:
                     f"Cannot set {_name_of(dst_attr)!r}: {second}"
                 ) from second
         raise InjectionError(f"Cannot set {_name_of(dst_attr)!r}: {first}") from first
+    if driver == _DRIVEN and LOGGER.isEnabledFor(logging.INFO):
+        # the sources are read only for the line
+        LOGGER.info(
+            "set %s: keeping incoming connection(s) %s (Maya sets a value over them)",
+            _name_of(dst_attr),
+            [str(i) for i in dst_attr.get_connected_attrs(src=True, dst=False) or []],
+        )
 
 
 # NOTE: a former ``_attr_from_string(plug_string)`` helper was removed.
@@ -3469,8 +3487,8 @@ def _inject_generic(dst: Any, src: Any) -> None:
     element or a single attr, its lock already checked: a plug source is one
     whole connect (the old input disconnected), never a shorthand network or a
     per-channel fan-out, whatever ``dst`` holds now; a number (an int, a float,
-    a bool, a numpy scalar) is set as numeric data (a driven slot gives up its
-    input first, `_do_set`); anything else is a TypeError before any edit:
+    a bool, a numpy scalar) is set as numeric data (a wired slot gives up its
+    input, `_do_set`); anything else is a TypeError before any edit:
     Maya keeps no other value in such an attr (setAttr refuses a string, a
     matrix, a double3; one set through the API is dropped, with an error, when
     the file is opened again)."""

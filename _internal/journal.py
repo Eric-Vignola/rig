@@ -230,8 +230,9 @@ def one_step() -> None:
     an undo chunk (``rig.replace``) opened now, without a barrier (the pending list is
     registered inside it), and closed when the outermost statement ends. Called before a
     ``cmds`` edit that a statement's other edits follow, so that one undo takes back the
-    whole statement: a disconnect, then a set or a connect (`rig._internal.plug._do_set`,
-    ``plug << value`` over a driven plug), or the data drop of ``slot << None``. Opening a
+    whole statement: a set over a driven plug (`rig._internal.plug._do_set`, ``plug <<
+    value``: Maya's setAttr, which keeps a curve or a constraint, or a disconnect of a
+    wire first), a disconnect then a connect, or the data drop of ``slot << None``. Opening a
     chunk records nothing on the undo queue. Outside a statement, while Maya undoes or
     redoes, or once the statement holds its chunk, it does nothing."""
     if not _S.open or _S.chunk:

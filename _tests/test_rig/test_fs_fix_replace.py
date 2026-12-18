@@ -1,7 +1,7 @@
 """Review fix (features run): one rule for every right-hand side over a driven plug, and one
 undo step for a statement that replaces a driver.
 
-D1 says ``plug << value`` replaces whatever drives the plug, as ``plug << plug`` does. The
+D1 said ``plug << value`` replaces whatever drives the plug, as ``plug << plug`` does. The
 review found three places where the forms disagreed, or the result was wrong:
 
 * a child whose compound is connected whole (``c.t`` into ``g.t``): ``g.tx << AnimCurve`` made
@@ -21,6 +21,13 @@ review found three places where the forms disagreed, or the result was wrong:
   rewire (``x << b`` over ``x << a``) and ``slot << None`` with its data drop.
 
 Every test of this module failed at 8286cb8 (negative control), except the guards.
+
+Re-pinned by the kept-driver rule (the decision, 2026-12-17): a value keeps a driver
+Maya's setAttr takes a value over (a curve, a constraint, a pairBlend) and replaces a plain
+connection, an expression or a compound's whole input as above. A set over a driven plug
+takes the cmds route, one undo entry per setAttr, so it opens the statement's one undo step
+before the set (`journal.one_step`): ``n.t << [1, 2, 3]`` over three constrained children and
+a List broadcast over keyed plugs stay one step (`TestOneUndoStep`).
 """
 
 from maya import cmds
@@ -231,7 +238,8 @@ class TestAValueOnAWholeWiredCompound(_Case):
 
 
 class TestOneUndoStep(_Case):
-    """Bare statements (no undo chunk around them): one undo brings the driver back."""
+    """Bare statements (no undo chunk around them): one undo takes back the whole statement
+    (a replaced driver comes back, a kept one never left)."""
 
     def test_a_value_over_each_driver(self):
         def body():

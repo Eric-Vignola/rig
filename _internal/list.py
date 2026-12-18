@@ -40,6 +40,16 @@ one for all of them, and any other length is a ValueError raised before
 anything is written (``nodes.tx << [1, 2]`` on three nodes). A plain list that
 is one value of the elements' shape goes to each (``nodes.t << [0, 5, 0]``).
 
+A method of the elements does not broadcast (``List(shapes).save(...)`` raises
+TypeError naming the loop to write, see `_Methods`); a List has its own
+``get``, ``lock``, ``unlock``, the connection queries below, and, for a List of
+plugs, ``set``: Maya's setAttr on every plug, its value paired as ``<<`` pairs
+one, every element checked before the first write, in one undo step::
+
+    nodes.tx.set(5)            # every tx; over keys or a constraint they stay
+    nodes.t.set([0, 5, 0])     # one vector for every .t
+    nodes.tx.set([1, 2, 3])    # one each
+
 Connection queries are methods, N-aligned -- one result slot per element,
 so index correspondence with the source list holds::
 
@@ -448,6 +458,27 @@ def _enum_rows(rows: Iterable) -> list:
                 _check_enum_names(type(mine)._raw_get_mobject(mine), theirs, where, element=not mine._mplug.isArray)
         resolved.append((mine, theirs))
     return resolved
+
+
+class _OfPlugs:
+    """A method a List of plugs has (every element an `Attribute`, or no element):
+    `List.set`. On any other List the name is read as it was before the method
+    existed: this descriptor raises AttributeError, so Python asks
+    `List.__getattr__`, which broadcasts it to the elements (``List(nodes).set``
+    is each node's Maya attr ``set``, or its error). On the class it is the
+    function."""
+
+    def __init__(self, func: Callable[..., Any]) -> None:
+        self.func = func
+        functools.update_wrapper(self, func)
+
+    def __get__(self, lst: Any, owner: Any = None) -> Any:
+        if lst is None:
+            return self.func
+        for x in list.__iter__(lst):
+            if not isinstance(x, Attribute):
+                raise AttributeError(self.__name__)
+        return MethodType(self.func, lst)
 
 
 class List(list):
@@ -949,6 +980,58 @@ class List(list):
             _check(self)
         return _set_locks(self, False)
 
+    # -- set: Maya's setAttr over every plug -- #
+
+    @_OfPlugs
+    @statement
+    def set(self, *args: Any, **kwargs: Any) -> None:
+        """Sets every plug of this List as its own ``set`` does (`Attribute.set`:
+        Maya's setAttr), in one undo step (``rig.set``). Defined for a List of
+        plugs only (every element a plug; an empty List sets nothing); on any other
+        List the name broadcasts as before (`_OfPlugs`).
+
+        One value and no keyword pairs with the elements as ``<<`` pairs it
+        (`_paired`): one number for all (``nodes.tx.set(5)``; on compounds
+        ``nodes.t.set(5)`` sets every child), one value of the elements' shape for
+        each (``nodes.t.set([0, 5, 0])``), or one value per element
+        (``nodes.tx.set([1, 2])`` on two nodes); a length that fits none of them
+        raises the ValueError ``<<`` raises, and an enum field name is read for
+        every element, before anything is written. Several values, or any keyword,
+        go to each element as they are (``nodes.t.set(1, 2, 3)``,
+        ``nodes.label.set("x", type="string")``).
+
+        All or nothing: before the first write, an element that Maya's setAttr
+        would refuse, locked or connected (a plain connection, an expression), or
+        a compound element with such a child, or a child under such a parent,
+        raises RuntimeError naming it, with nothing changed (read from
+        ``MPlug.isFreeToChange``, which answers as setAttr does). A driver Maya sets
+        over (keys, a driven key, a constraint, a pairBlend, an anim layer, a mute)
+        is kept, as ``plug.set`` keeps it. An error Maya raises for a value
+        (a string into a number, a value past a hard limit) comes from the element
+        it is met at; the elements set before it are in the same undo step. A
+        call with no value (flags only: ``nodes.tx.set(lock=True)``) checks
+        nothing. Returns None, as ``plug.set`` does."""
+        if self._epoch != _EPOCH[0]:
+            _check(self)
+        items = list(list.__iter__(self))
+        if len(args) == 1 and not kwargs:
+            value = args[0]
+            rows  = _paired(items, value, "__lshift__")
+            if _holds_text(value):
+                rows = _enum_rows(rows)
+            rows = [(x, (v,)) for x, v in rows]
+        else:
+            rows = [(x, args) for x in items]
+        if args:
+            for i, (x, _values) in enumerate(rows):
+                _ensure_owner_alive(x)
+                why = _set_refusal(x)
+                if why:
+                    raise RuntimeError(f"List(...).set(...): element [{i}] {why}; nothing was changed")
+        with _undo_chunk("rig.set") if len(rows) > 1 else contextlib.nullcontext():
+            for x, values in rows:
+                type(x)._raw_set(x, *values, **kwargs)
+
     def get_inputs(self) -> "List":
         """N-aligned incoming connections -- one ``List`` per element.
 
@@ -1242,6 +1325,54 @@ def _set_locks(items: "List", state: bool) -> "List":
     return items
 
 
+# `MPlug.isFreeToChange`'s answers (`_set_refusal`)
+_FREE_TO_CHANGE     = OpenMaya.MPlug.kFreeToChange
+_NOT_FREE_TO_CHANGE = OpenMaya.MPlug.kNotFreeToChange
+
+
+def _set_refusal(x: Attribute) -> Optional[str]:
+    """Why Maya's setAttr would refuse a value for the plug `x`, as `List.set`'s
+    refusal words it (``"a.translateX is locked or connected ..."``), or None.
+
+    Read from ``MPlug.isFreeToChange()`` (parents and children checked), which
+    answers as setAttr does (measured in Maya 2025): free over keys, a driven key,
+    a constraint, a pairBlend, an anim layer and a mute, and for a child with keys of
+    its own under a compound connected whole; not free for a plug that is locked,
+    fed by a plain connection or an expression, or under a parent that is locked or
+    connected; ``kChildrenNotFreeToChange`` for a compound with such a child."""
+    mplug = x._mplug
+    state = mplug.isFreeToChange()
+    if state == _FREE_TO_CHANGE:
+        return None
+    what = "is locked or connected and cannot be modified"
+    if state != _NOT_FREE_TO_CHANGE:
+        child = _refused_child(x)
+        if child is not None:
+            return f"{x} has a child, {child}, that {what}"
+        return f"{x} has a child that {what}"
+    if mplug.isFreeToChange(False, False) == _FREE_TO_CHANGE:
+        # free on its own: a parent refuses it
+        parent = x.get_parent()
+        while parent is not None:
+            if parent._mplug.isFreeToChange(False, False) != _FREE_TO_CHANGE:
+                return f"{x} is a child of {parent}, which {what}"
+            parent = parent.get_parent()
+    return f"{x} {what}"
+
+
+def _refused_child(x: Attribute) -> Optional[Attribute]:
+    """The first child of the compound plug `x`, at any depth, that is not free to
+    change (`_set_refusal`), or None."""
+    for i in range(x._mplug.numChildren()):
+        child = type(x)._raw_child(x, i)
+        state = child._mplug.isFreeToChange(False, True)
+        if state == _NOT_FREE_TO_CHANGE:
+            return child
+        if state != _FREE_TO_CHANGE:
+            return _refused_child(child) or child
+    return None
+
+
 # the List's own Python state (``_Methods`` keeps its method name): never a
 # Maya attr, whatever its elements have
 _LIST_STATE = frozenset(("_parent_multi", "_method", "_epoch"))
@@ -1376,9 +1507,11 @@ def _mixed_methods_text(name: str, plugs: list, count: int) -> str:
 
 
 class _Methods(List):
-    """``List(items).<method>``: the bound method of each element. A method does not
-    broadcast over a List (only plugs and values do): calling it raises a TypeError
-    that names the loop. Iterating it, or indexing it, gives the methods."""
+    """``List(items).<method>``: the bound method of each element. A method of the
+    elements does not broadcast over a List (only plugs and values do; the List's
+    own methods, ``get``, ``set`` on plugs, ``lock`` ..., are not read here): calling
+    it raises a TypeError that names the loop. Iterating it, or indexing it, gives
+    the methods."""
 
     def __init__(self, items: Iterable[Any], name: str) -> None:
         # the bound methods are kept as they are (`_values_list`), never cast

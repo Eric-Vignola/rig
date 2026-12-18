@@ -20,7 +20,7 @@ Concepts, the resolution rules and the verified behaviour live in [`README.md`](
 | 2 | [`Node` — resolution and registration](#2-node--resolution-and-registration) | what a name resolves to, `create`, `find_all`, the three verbs (refer / define / create), `exists`, the errors, a custom node type |
 | 3 | [`DGNode`](#3-dgnode) | identity, rename, namespace, attributes, connections, lifecycle, `lock()` / `unlock()` / `is_locked()`, equality |
 | 4 | [`DAGNode`](#4-dagnode) | parents, children, shapes, bounding box, deformers |
-| 5 | [`Attribute`](#5-attribute) | get / set, `lock()` / `unlock()`, `>>` and `//` on `find_attr` results, typed arrays, multis, slicing with list keys, components |
+| 5 | [`Attribute`](#5-attribute) | get / set, one number on a compound, a `List` of plugs' `set`, `lock()` / `unlock()`, `>>` and `//` on `find_attr` results, typed arrays, multis, slicing with list keys, components |
 | 6 | [`Transform`](#6-transform) | shapes, matrices, pivots, `duplicate_geometry`, `serialize`, hierarchies, `save_hierarchy` / `load_hierarchy` (files), a `ClipData` built and keyed, `serialize_clip` (a range of frames), `serialize_hierarchy(bindpose=True)` |
 | 7 | [`Joint`](#7-joint) | skeleton traversal, duplicate / rename a chain, orients, skinclusters |
 | 8 | [`Geometry` — component tags](#8-geometry--component-tags) | `get_injection_node()`, add / set / query / serialize, `tag_references` |
@@ -456,6 +456,44 @@ print(ty.is_connected())                   # False
 a >> ty
 a >> tz
 print(a.break_connections(), a.is_connected())             # [Attribute("cube.translateZ"), Attribute("cube.translateY")] False
+```
+
+One number on a compound of numbers sets every child (`cube.t.set(0)` is
+`cube.t.set(0, 0, 0)`). It stays Maya's `setAttr`: keys or a constraint on
+a child stay, and a locked or wired child refuses it, with nothing changed.
+
+```python
+cube.t.set(0)        # one number: every child
+print(cube.t.get())  # [0. 0. 0.]
+k = Node.create("transform", name="k")
+cmds.setKeyframe("k.ty", time=0, value=1); cmds.setKeyframe("k.ty", time=10, value=11)
+cmds.currentTime(5)
+k.t.set(2)                           # over keys: the curve stays
+print(k.t.get(), k.ty.get_inputs())  # [2. 2. 2.] List([Plug("k_translateY.output")])
+cmds.currentTime(4); cmds.currentTime(5)     # the next evaluation
+print(round(k.ty.get(), 3))                  # 6.0  -- the curve's value again
+cmds.currentTime(1)
+```
+
+A `List` of plugs has its own `set`: one value for all, or one per
+element, paired as `<<` pairs them; every element is checked before the
+first write, and the call is one undo step, `rig.set` (the root
+[CHEATSHEET section 6](../CHEATSHEET.md#6-list)).
+
+```python
+from rig import List
+
+lst = List([Node.create("transform", name=f"l{i}") for i in range(3)]).tx
+lst.set(4)                          # one number for all
+print(lst.get())                    # [4. 4. 4.]
+lst.set([1, 2, 3])                  # one per element
+print(lst.get())                    # [1. 2. 3.]
+cmds.connectAttr("l0.tx", "l1.tx")  # l1.tx wired
+try:
+    lst.set(0)
+except RuntimeError as err:
+    print(err)                               # List(...).set(...): element [1] l1.translateX is locked or connected and cannot be modified; nothing was changed
+print(lst.get())                             # [1. 1. 3.]  -- nothing set
 ```
 
 Typed data: `set()` fills in `type=` for you, and a `stringArray` /
