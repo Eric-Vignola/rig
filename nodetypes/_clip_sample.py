@@ -22,7 +22,11 @@ about 9 ms a frame, against 675 ms for ``serialize_hierarchy()`` on each frame.
 
 Samples. ``step=`` is the distance between two of them, in frames: 1 a frame, 0.5 two a
 frame, 2 every other one. The timeline takes a time that is no whole frame, and a read
-there is what ``getAttr -time`` gives (measured, DG and parallel).
+there is what ``getAttr -time`` gives (measured, DG and parallel). A sample is a row of
+the clip on the frame it was read on (``clip.frame_numbers``), the clip at the scene's
+rate. An older cgmath's clip holds a row a frame only (`holds_frame_numbers`): there a
+sample is one frame of a clip at the scene's rate divided by ``step``, and one warning
+says so.
 
 Offsets. A node moved by its ``offsetParentMatrix`` is read as every other one, and the
 offset is put into its scale, rotate and translate once the clip is built
@@ -251,6 +255,16 @@ def holds_any_user_attribute() -> bool:
     from cgmath.hierarchy import ClipData
 
     return hasattr(ClipData, "user_channels")
+
+
+def holds_frame_numbers() -> bool:
+    """True when this cgmath's clip holds each row on a frame number of its own and reads
+    between its rows: its ``ClipData`` has ``sample`` (``frame_numbers``,
+    ``interpolation`` and the two infinities come with it). An older cgmath's clip holds a
+    row a frame: whole frames one after the other from ``start_frame``."""
+    from cgmath.hierarchy import ClipData
+
+    return hasattr(ClipData, "sample")
 
 
 def _user_candidates(attrs: dict) -> dict:
@@ -566,9 +580,11 @@ def _clip(
     cgmath's clip holds a keyable user attribute only (`holds_any_user_attribute`): there,
     one that changes and is not keyable is keyable in the data, named in one warning.
 
-    A sample is one frame of the clip: its rate is the scene's divided by `step`, and its
-    first frame `first` in those frames (a whole number: the nearest when `first` is no
-    multiple of `step`)."""
+    A sample is a row of the clip on its own frame, `first`, ``first + step`` and so on, at
+    the scene's rate (``ClipData(rig, frames=[...])``). An older cgmath's clip holds a row
+    a frame only (`holds_frame_numbers`): there, for a `step` other than 1, a sample is one
+    frame of the clip, its rate the scene's divided by `step` and its first frame `first`
+    in those frames (a whole number, the nearest), with one warning."""
     from cgmath.hierarchy import ClipData, HierarchyData
 
     count  = len(threes)
@@ -588,9 +604,19 @@ def _clip(
             marked.append(f"{tree[index].name}.{name}")
         moving.append((index, name, rows))
 
-    fps   = OpenMaya.MTime(1.0, OpenMaya.MTime.kSeconds).asUnits(OpenMaya.MTime.uiUnit()) / step
-    start = int(math.floor(first / step + 0.5))
-    clip  = ClipData(HierarchyData(tree), frames=count, start_frame=start, fps=fps)
+    rate = OpenMaya.MTime(1.0, OpenMaya.MTime.kSeconds).asUnits(OpenMaya.MTime.uiUnit())
+    if step == 1 or not count:
+        clip = ClipData(HierarchyData(tree), frames=count, start_frame=first, fps=rate)
+    elif holds_frame_numbers():
+        clip = ClipData(HierarchyData(tree), frames=[float(first + at * step) for at in range(count)], fps=rate)
+    else:
+        start = int(math.floor(first / step + 0.5))
+        clip  = ClipData(HierarchyData(tree), frames=count, start_frame=start, fps=rate / step)
+        LOGGER.warning(
+            f"{method}: step={step:g}, and this cgmath's clip holds a row a frame only (a later one holds "
+            f"each sample on its own frame, at the scene's rate): the clip is at {rate / step:g} fps, a "
+            f"sample a frame, from frame {start}"
+        )
     place = {node.uuid: column for column, node in enumerate(clip.list)}
     place = [place[node.uuid] for node in tree]  # a node of `tree` to its column of the clip
 

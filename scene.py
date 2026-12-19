@@ -265,8 +265,9 @@ def _on_nodes(take, placed: dict):
     its uuid, else the scene node holding it, else the one node of its name
     (`Transform._key_found` takes the copy)."""
     from rig.nodetypes._base import _cast
+    from rig.nodetypes.transform import _keyed_copy
 
-    keyed = take.copy()
+    keyed = _keyed_copy(take)
     for node in keyed:
         found = placed.get(node.uuid)
         if found is None:

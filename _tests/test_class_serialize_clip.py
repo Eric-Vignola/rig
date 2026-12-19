@@ -16,8 +16,10 @@ of 2026-12-11; rig/nodetypes/README.md, Serialisation and files).
 * With the evaluation manager on, what is read is what the manager computed (the decision
   of 2026-12-12: nothing is checked by default). ``verify_evaluation=True`` checks it against a
   time context, and when a channel fails every frame is read once more with the manager off.
-* ``step=`` is the distance between two samples, in frames: the clip's rate is the scene's
-  divided by it.
+* ``step=`` is the distance between two samples, in frames: a sample is a row of the clip on
+  the frame it was read on, the clip at the scene's rate (the decision of 2026-12-19).
+  A cgmath whose clip holds a row a frame only: a sample a frame, the rate divided by it, and
+  one warning.
 * A node moved by its ``offsetParentMatrix`` has the offset in its scale, rotate and translate
   (the decision of 2026-12-12: "the motion would be converted to local SRTs").
 * `create_hierarchy` and `key_hierarchy` key a clip's visibility and user attributes back.
@@ -36,6 +38,8 @@ from rig.nodetypes import Joint, Transform, _clip_sample
 
 _CHANNELS = ("scale", "rotate", "translate", "rotate_axis", "joint_orient")
 _LOG      = "rig.nodetypes"
+_NUMBERED = _clip_sample.holds_frame_numbers()
+_OLDER    = "this cgmath's clip holds a row a frame only"
 
 
 def _key(plug, keys):
@@ -208,7 +212,8 @@ class TestTheFrames(_Case):
 
 # ---------------------------------------------------------------------------------------------
 class TestTheStep(_Case):
-    """``step=``: the distance between two samples, in frames. A sample is a frame of the clip."""
+    """``step=``: the distance between two samples, in frames. A sample is a row of the clip,
+    on the frame it was read on; the clip is at the scene's rate."""
 
     def setUp(self):
         super().setUp()
@@ -221,6 +226,7 @@ class TestTheStep(_Case):
             want = [cmds.getAttr(f"{name}.{attr}{'XYZ'[axis]}", time=time) for time in times]
             np.testing.assert_allclose(getattr(clip[name], attr)[:, axis], want, atol=1e-9, err_msg=f"{name}.{attr}")
 
+    @unittest.skipUnless(_NUMBERED, _OLDER)
     def test_half_a_frame(self):
         root = _skeleton()
         cmds.keyTangent("mid", attribute="rotateZ", inTangentType="spline", outTangentType="spline")
@@ -229,17 +235,55 @@ class TestTheStep(_Case):
                 cmds.evaluationManager(mode=mode)
                 with self.assertNoLogs(_LOG, level="WARNING"):
                     clip = root.serialize_clip(1, 10, step=0.5)
-                self.assertEqual((clip.frame_count, clip.start_frame, clip.fps), (19, 2, 48.0))
+                self.assertEqual((clip.frame_count, clip.start_frame, clip.end_frame, clip.fps), (19, 1, 10, 24.0))
+                self.assertEqual(clip.frame_numbers.tolist(), [1 + 0.5 * at for at in range(19)])
                 self.assert_samples(clip, [1 + 0.5 * at for at in range(19)])
 
+    @unittest.skipUnless(_NUMBERED, _OLDER)
     def test_every_other_frame(self):
         root = _skeleton()
-        clip = root.serialize_clip(1, 10, step=2)
-        self.assertEqual((clip.frame_count, clip.fps), (5, 12.0))
-        self.assert_samples(clip, [1, 3, 5, 7, 9])  # 10 is past the last sample
+        with self.assertNoLogs(_LOG, level="WARNING"):
+            clip = root.serialize_clip(1, 10, step=2)
+        self.assertEqual((clip.frame_count, clip.start_frame, clip.end_frame, clip.fps), (5, 1, 9, 24.0))
+        self.assertEqual(clip.frame_numbers.tolist(), [1.0, 3.0, 5.0, 7.0, 9.0])  # 10 is past the last sample
+        self.assert_samples(clip, [1, 3, 5, 7, 9])
         clip = root.serialize_clip(2, 10, step=2)
-        self.assertEqual((clip.frame_count, clip.start_frame, clip.fps), (5, 1, 12.0))
+        self.assertEqual((clip.frame_count, clip.start_frame, clip.end_frame, clip.fps), (5, 2, 10, 24.0))
         self.assert_samples(clip, [2, 4, 6, 8, 10])
+
+    @unittest.skipUnless(_NUMBERED, _OLDER)
+    def test_a_sample_is_keyed_back_on_the_frame_it_was_read_on(self):
+        root = _skeleton()
+        clip = root.serialize_clip(1, 10, step=3)
+        want = {frame: cmds.getAttr("mid.rotateZ", time=frame) for frame in (1, 4, 7, 10)}
+        self.new_scene()
+        with self.assertNoLogs(_LOG, level="WARNING"):
+            Transform.create_hierarchy(clip)
+        self.assertEqual(cmds.keyframe("mid_rotateZ", query=True, timeChange=True), [1.0, 4.0, 7.0, 10.0])
+        for frame, value in want.items():
+            self.assertAlmostEqual(cmds.getAttr("mid.rotateZ", time=frame), value, places=9)
+        # between two samples: the straight line the clip reads there
+        self.assertAlmostEqual(cmds.getAttr("mid.rotateZ", time=5.5), float(clip.at(5.5)["mid"].rotate[2]), places=9)
+        self.assertAlmostEqual(cmds.getAttr("mid.rotateZ", time=5.5), (want[4] + want[7]) / 2, places=9)
+
+    def test_a_clip_that_holds_a_row_a_frame_only(self):
+        """An older cgmath's clip: a sample is a frame of it, at the scene's rate divided by
+        the step, and one warning says so."""
+        root = _skeleton()
+        with mock.patch.object(_clip_sample, "holds_frame_numbers", return_value=False):
+            with self.assertLogs(_LOG, level="WARNING") as logs:
+                clip = root.serialize_clip(1, 10, step=0.5)
+            self.assertEqual(len(logs.records), 1)
+            self.assertIn("step=0.5", logs.records[0].getMessage())
+            self.assertIn("48 fps", logs.records[0].getMessage())
+            self.assertEqual((clip.frame_count, clip.start_frame, clip.fps), (19, 2, 48.0))
+            self.assert_samples(clip, [1 + 0.5 * at for at in range(19)])
+            clip = root.serialize_clip(2, 10, step=2)
+            self.assertEqual((clip.frame_count, clip.start_frame, clip.fps), (5, 1, 12.0))
+            self.assert_samples(clip, [2, 4, 6, 8, 10])
+            with self.assertNoLogs(_LOG, level="WARNING"):
+                clip = root.serialize_clip(1, 10)
+            self.assertEqual((clip.frame_count, clip.start_frame, clip.fps), (10, 1, 24.0))
 
     def test_one_is_every_frame(self):
         root = _skeleton()
@@ -256,6 +300,8 @@ class TestTheStep(_Case):
         clip = root.serialize_clip(3, 6, step=10)
         self.assertEqual(clip.frame_count, 1)
         self.assert_samples(clip, [3])
+        if _NUMBERED:
+            self.assertEqual((clip.start_frame, clip.fps), (3, 24.0))
 
     def test_the_time_is_put_back(self):
         root = _skeleton()

@@ -6,10 +6,13 @@
 * Only what changes gets keys: a column of a node's scale, rotate, translate, rotate axis or joint
   orient with any difference across the frames gets one curve, a key on every frame; a flat one is
   a plain value, with no curve. A one-frame clip makes no curve.
-* Frame for frame: key k lands on frame ``start_frame + k`` whatever the scene's rate; a clip at
-  another fps logs one warning naming both, keys or none; the time unit and the playback range are
-  not touched.
-* A clip defines no tangents: Maya's global default, as it is when the clip is built.
+* Frame for frame: a row's key lands on the row's frame number (``start_frame + k`` for a clip
+  with a row a frame) whatever the scene's rate; a clip at another fps logs one warning naming
+  both, keys or none; the time unit and the playback range are not touched.
+* The tangents and the infinities are the clip's (the decisions of 2026-12-19): linear
+  keys, as a clip reads a straight line between two rows, a step for a ``"step"`` clip, and the
+  clip's ``pre_infinity`` and ``post_infinity``. Maya's global default tangent is not read. What
+  Maya evaluates between two keys and past them is what ``clip.sample()`` reads there.
 * One ``List(plugs) << [AnimCurve(...), ...]``, inside the build's one undo step. The curves join a
   container as the nodes do, and the selection behaves as it does without keys.
 * ``parent=`` with ``world_space=True``: the roots are solved on every frame.
@@ -35,17 +38,18 @@ import os
 import pathlib
 import shutil
 import tempfile
+import unittest
 from unittest import mock
 
 import numpy as np
-from cgmath.hierarchy import ClipData, HierarchyData
+from cgmath.hierarchy import ClipData, HierarchyData, TransformData
 from maya import cmds
 from rig import AnimCurve, InjectionError, List, Node, container
 from rig._internal import anim_keys
 from rig._tests._base import MayaTestCase
 from rig._tests._undo import UndoWalk
 from rig import plugins
-from rig.nodetypes import Joint, Transform
+from rig.nodetypes import Joint, Transform, _clip_sample
 
 # the columns `_clip` moves, by node, as a clip's frames name them
 _MOVING = {
@@ -500,7 +504,8 @@ class TestFrameForFrame(_Case):
 
 # ---------------------------------------------------------------------------------------------
 class TestTangents(_Case):
-    """A clip defines no tangents: Maya's global default, as it is when the clip is built."""
+    """The tangents are the clip's: linear, as a clip reads a straight line between two rows,
+    whatever Maya's global default is (the decision of 2026-12-19)."""
 
     def setUp(self):
         super().setUp()
@@ -516,14 +521,11 @@ class TestTangents(_Case):
             self.assertEqual(set(cmds.keyTangent(curve, query=True, inTangentType=True)), {in_type}, curve)
             self.assertEqual(set(cmds.keyTangent(curve, query=True, outTangentType=True)), {out_type}, curve)
 
-    def test_the_global_default(self):
+    def test_linear(self):
         Transform.create_hierarchy(_clip())
-        self.assert_tangents(
-            cmds.keyTangent(query=True, g=True, inTangentType=True)[0],
-            cmds.keyTangent(query=True, g=True, outTangentType=True)[0],
-        )
+        self.assert_tangents("linear", "linear")
 
-    def test_it_follows_a_change(self):
+    def test_whatever_the_global_default(self):
         for in_type, out_type in (
             ("linear", "linear"), ("spline", "clamped"), ("flat", "step"), ("plateau", "stepnext"),
             ("autoease", "automix"), ("fast", "slow"), ("autocustom", "auto"),
@@ -532,7 +534,22 @@ class TestTangents(_Case):
                 self.new_scene()
                 cmds.keyTangent(g=True, inTangentType=in_type, outTangentType=out_type)
                 Transform.load_hierarchy(_clip())
-                self.assert_tangents(in_type, out_type)
+                self.assert_tangents("linear", "linear")
+                self.assertEqual(cmds.keyTangent(query=True, g=True, inTangentType=True), [in_type])  # left alone
+
+    def test_key_hierarchy_keys_linear_too(self):
+        clip = _clip()
+        Transform.create_hierarchy(clip.frames[0])
+        cmds.keyTangent(g=True, inTangentType="spline", outTangentType="clamped")
+        Transform("root").key_hierarchy(clip)
+        self.assert_tangents("linear", "linear")
+
+    @unittest.skipUnless(_clip_sample.holds_frame_numbers(), "this cgmath's clip holds a row a frame only")
+    def test_a_step_clip_steps(self):
+        clip               = _clip()
+        clip.interpolation = "step"
+        Transform.create_hierarchy(clip)
+        self.assert_tangents("linear", "step")
 
 
 # ---------------------------------------------------------------------------------------------
@@ -983,8 +1000,9 @@ class TestCompensation(UndoWalk, _Case):
         held = cmds.keyframe("spine_inverseScaleX", query=True, valueChange=True)
         np.testing.assert_allclose(held, clip["root"].scale_x.ravel())
 
-    def test_a_held_scale_that_moves_late_takes_the_global_tangents(self):
-        """Keyed on every frame, the held ones too, with the tangents every key takes."""
+    def test_a_held_scale_that_moves_late_takes_the_tangents_every_key_takes(self):
+        """Keyed on every frame, the held ones too, with the tangents every key takes: the
+        clip's, linear, whatever Maya's global default is."""
         kept = {
             "inTangentType":  cmds.keyTangent(query=True, g=True, inTangentType=True)[0],
             "outTangentType": cmds.keyTangent(query=True, g=True, outTangentType=True)[0],
@@ -998,8 +1016,8 @@ class TestCompensation(UndoWalk, _Case):
         self.assert_worlds(nodes, clip)
         curve = "spine_inverseScaleX"
         self.assertEqual(cmds.keyframe(curve, query=True, valueChange=True),           [1, 1, 1, 1, 1, 2])
-        self.assertEqual(set(cmds.keyTangent(curve, query=True, inTangentType=True)),  {"flat"})
-        self.assertEqual(set(cmds.keyTangent(curve, query=True, outTangentType=True)), {"step"})
+        self.assertEqual(set(cmds.keyTangent(curve, query=True, inTangentType=True)),  {"linear"})
+        self.assertEqual(set(cmds.keyTangent(curve, query=True, outTangentType=True)), {"linear"})
 
     def test_a_parent_that_leaves_the_scale_alone_keeps_the_wire(self):
         """Under no scale a root that does not compensate keeps its scale: its plug holds it."""
@@ -1338,3 +1356,196 @@ class TestWorldSpaceTakesABool(_Case):
                         cls.create_hierarchy(data, world_space=value)
                     self.assertEqual(sorted(cmds.ls()), nodes)
         self.assertEqual(Transform.create_hierarchy(data, world_space=np.True_)[0].get_short_name(), "a")
+
+
+# ---------------------------------------------------------------------------------------------
+_NUMBERED = _clip_sample.holds_frame_numbers()
+_OLDER    = "this cgmath's clip holds a row a frame only"
+
+# Maya's preInfinity / postInfinity enum
+_CONSTANT, _LINEAR, _CYCLE, _CYCLE_RELATIVE, _OSCILLATE = 0, 1, 3, 4, 5
+
+
+def _keyed(numbers=(0, 8, 24), **settings):
+    """A clip of two transforms, 'b' under 'a', with a row on each frame of `numbers`: every
+    scale, rotate and translate its own values on every row, b shown on every other row, and
+    on b a float, a long, a bool and an enum that change. `settings` are set on the clip."""
+    pose = HierarchyData([TransformData("a"), TransformData("b")])
+    b    = pose["b"]
+    b.set_parent("a")
+    b.add_user_attribute("weight", 0.5,  attribute_type="double")
+    b.add_user_attribute("count",  3,    attribute_type="long")
+    b.add_user_attribute("on",     True, attribute_type="bool")
+    b.add_user_attribute("mode", 1, attribute_type="enum", enum_names="a:b:c")
+
+    rng            = np.random.default_rng(5)
+    clip           = ClipData(pose, frames=list(numbers), fps=24.0)
+    count          = clip.frame_count
+    clip.translate = rng.normal(scale=10.0, size=(count, 2, 3))
+    clip.rotate    = rng.normal(scale=40.0, size=(count, 2, 3))
+    clip.scale     = rng.uniform(0.5, 2.0, size=(count, 2, 3))
+
+    clip["b"].visibility = np.arange(count) % 2 == 0
+    clip["b"].weight     = rng.normal(size=count)
+    clip["b"].count      = np.arange(count) * 3
+    clip["b"].on         = np.arange(count) % 2 == 1
+    clip["b"].mode       = np.arange(count) % 3
+    for name, value in settings.items():
+        setattr(clip, name, value)
+    return clip
+
+
+def _infinities(curve):
+    return cmds.getAttr(f"{curve}.preInfinity"), cmds.getAttr(f"{curve}.postInfinity")
+
+
+@unittest.skipUnless(_NUMBERED, _OLDER)
+class TestBetweenTheKeys(_Case):
+    """A clip's rows sit on frame numbers, and it reads between them and past them (cgmath's
+    ``ClipData(rig, frames=[0, 8, 24])``, ``clip.sample()``, ``interpolation``, the two
+    infinities). Its keys land on those frames, and what Maya evaluates between two keys and
+    past them is what the clip reads there (the decisions of 2026-12-19)."""
+
+    INSIDE = np.arange(0.0, 24.25, 0.25)
+    FAR    = np.arange(-60.0, 90.25, 0.25)
+
+    def assert_plays(self, clip, asked):
+        """Maya's value of every channel on every frame of `asked` is the clip's, to 1e-9."""
+        want = clip.sample(asked)
+        for column, name in enumerate(("a", "b")):
+            for attr in ("translate", "rotate", "scale"):
+                block = np.asarray(getattr(want, attr))[:, column]
+                for axis, letter in enumerate("XYZ"):
+                    got = [cmds.getAttr(f"{name}.{attr}{letter}", time=float(frame)) for frame in asked]
+                    np.testing.assert_allclose(got, block[:, axis], rtol=0, atol=1e-9, err_msg=f"{name}.{attr}{letter}")
+        got = [bool(cmds.getAttr("b.visibility", time=float(frame))) for frame in asked]
+        np.testing.assert_array_equal(got, np.asarray(want["b"].visibility, dtype=bool))
+        held = want.user_channels[want["b"].uuid]
+        for attr in ("weight", "count", "on", "mode"):
+            got = [float(cmds.getAttr(f"b.{attr}", time=float(frame))) for frame in asked]
+            np.testing.assert_allclose(got, np.asarray(held[attr], dtype=float)[:, 0], rtol=0, atol=1e-9, err_msg=attr)
+
+    def test_a_key_lands_on_the_frame_of_its_row(self):
+        clip = _keyed()
+        with self.assertNoLogs("rig.nodetypes.transform", level="WARNING"):
+            Transform.create_hierarchy(clip)
+        self.assertEqual(len(_curves()), 23)  # 18 of scale, rotate and translate, and b's 5
+        for curve in _curves():
+            self.assertEqual(_frames(curve), [0.0, 8.0, 24.0], curve)
+            self.assertEqual(_infinities(curve), (_CONSTANT, _CONSTANT), curve)
+        self.assert_plays(clip, self.INSIDE)
+        self.assert_plays(clip, self.FAR)
+
+    def test_a_frame_between_two_whole_ones(self):
+        clip = _keyed((0.5, 3.25, 7, 10.75))
+        Transform.create_hierarchy(clip)
+        self.assertEqual(_frames("a_translateX"), [0.5, 3.25, 7.0, 10.75])
+        self.assert_plays(clip, np.arange(0.5, 10.76, 0.125))
+
+    def test_a_row_a_frame_is_keyed_as_it_was(self):
+        clip = _keyed(tuple(range(1001, 1007)))
+        Transform.create_hierarchy(clip)
+        self.assertEqual(_frames("b_rotateY"), [float(frame) for frame in range(1001, 1007)])
+        self.assert_plays(clip, np.arange(1001.0, 1006.01, 0.25))
+
+    def test_a_step_clip_holds_the_key_before(self):
+        clip = _keyed(interpolation="step")
+        Transform.create_hierarchy(clip)
+        for curve in _curves():
+            self.assertEqual(set(cmds.keyTangent(curve, query=True, outTangentType=True)), {"step"}, curve)
+        self.assert_plays(clip, self.FAR)
+
+    def test_what_holds_a_whole_number_steps(self):
+        Transform.create_hierarchy(_keyed())
+        for curve in _curves():
+            out = "step" if curve in ("b_visibility", "b_count", "b_on", "b_mode") else "linear"
+            self.assertEqual(set(cmds.keyTangent(curve, query=True, outTangentType=True)), {out}, curve)
+            self.assertEqual(set(cmds.keyTangent(curve, query=True, inTangentType=True)), {"linear"}, curve)
+
+    def test_each_infinity(self):
+        kinds = (("linear", _LINEAR), ("cycle", _CYCLE), ("cycle_relative", _CYCLE_RELATIVE), ("oscillate", _OSCILLATE))
+        for kind, code in kinds:
+            for interpolation in ("linear", "step"):
+                with self.subTest(kind=kind, interpolation=interpolation):
+                    self.new_scene()
+                    clip = _keyed(interpolation=interpolation, pre_infinity=kind, post_infinity=kind)
+                    Transform.create_hierarchy(clip)
+                    self.assert_plays(clip, self.FAR)
+                    # a curve that steps has no slope to carry on: it holds, as the clip reads it
+                    steps = _CONSTANT if kind == "linear" else code
+                    runs  = steps if interpolation == "step" else code
+                    self.assertEqual(_infinities("a_translateX"), (runs, runs))
+                    self.assertEqual(_infinities("b_weight"),     (runs, runs))
+                    self.assertEqual(_infinities("b_count"),      (steps, steps))
+                    # what cannot climb cycles plainly where the cycle is relative
+                    flat = _CYCLE if kind == "cycle_relative" else steps
+                    for curve in ("b_visibility", "b_on", "b_mode"):
+                        self.assertEqual(_infinities(curve), (flat, flat), curve)
+
+    def test_each_side_has_its_own(self):
+        clip = _keyed(pre_infinity="cycle", post_infinity="linear")
+        Transform.create_hierarchy(clip)
+        self.assertEqual(_infinities("a_rotateZ"), (_CYCLE, _LINEAR))
+        self.assertEqual(_infinities("b_visibility"), (_CYCLE, _CONSTANT))
+        self.assert_plays(clip, self.FAR)
+
+    def test_a_linear_infinity_gives_the_end_key_a_spline_tangent(self):
+        """Maya carries on the end key's outer tangent, and gives a linear one no slope: a
+        spline one takes the slope of the end segment, which is what the clip carries on."""
+        clip = _keyed(post_infinity="linear")
+        Transform.create_hierarchy(clip)
+        ins  = lambda curve: cmds.keyTangent(curve, query=True, inTangentType=True)
+        outs = lambda curve: cmds.keyTangent(curve, query=True, outTangentType=True)
+        self.assertEqual(ins("a_translateX"),  ["linear", "linear", "linear"])
+        self.assertEqual(outs("a_translateX"), ["linear", "linear", "spline"])
+        self.assertEqual(outs("b_count"),      ["step", "step", "step"])
+        self.new_scene()
+        Transform.create_hierarchy(_keyed(pre_infinity="linear"))
+        self.assertEqual(ins("a_translateX"),  ["spline", "linear", "linear"])
+        self.assertEqual(outs("a_translateX"), ["linear", "linear", "linear"])
+
+    def test_an_arc_between_rows_set_apart_is_keyed_on_every_whole_frame(self):
+        """A Maya curve runs one axis at a time: a clip that turns rotate along the shorter arc
+        between rows set apart is keyed through its ``sample()``."""
+        clip = _keyed((0, 6, 12), rotate_interpolation="quaternion")
+        Transform.create_hierarchy(clip)
+        self.assertEqual(_frames("a_rotateX"), [float(frame) for frame in range(13)])
+        self.assertEqual(_frames("a_translateX"), [float(frame) for frame in range(13)])
+        self.assert_plays(clip, np.arange(13.0))
+        self.assertEqual(clip.frame_count, 3)  # the caller's clip is left as it was
+        for label, other in (
+            ("a row a frame", _keyed(tuple(range(4)), rotate_interpolation="quaternion")),
+            ("a step clip", _keyed((0, 6, 12), rotate_interpolation="quaternion", interpolation="step")),
+            ("axis by axis", _keyed((0, 6, 12))),
+        ):
+            with self.subTest(label):
+                self.new_scene()
+                Transform.create_hierarchy(other)
+                self.assertEqual(_frames("a_rotateX"), np.asarray(other.frame_numbers).tolist())
+
+    def test_key_hierarchy_keys_the_same(self):
+        clip = _keyed(pre_infinity="oscillate", post_infinity="cycle_relative")
+        Transform.create_hierarchy(clip.frames[0])
+        self.assertEqual(_curves(), [])
+        Transform("a").key_hierarchy(clip)
+        self.assertEqual(_frames("b_scaleX"), [0.0, 8.0, 24.0])
+        self.assertEqual(_infinities("b_scaleX"), (_OSCILLATE, _CYCLE_RELATIVE))
+        self.assert_plays(clip, self.FAR)
+        # and an arc set apart on every whole frame, there too
+        self.new_scene()
+        arc = _keyed((0, 6, 12), rotate_interpolation="quaternion")
+        Transform.create_hierarchy(arc.frames[0])
+        Transform("a").key_hierarchy(arc)
+        self.assertEqual(_frames("a_rotateX"), [float(frame) for frame in range(13)])
+        self.assert_plays(arc, np.arange(13.0))
+
+    def test_on_a_cgmath_before_frame_numbers_a_key_lands_frame_for_frame(self):
+        """What `_clip_rows` does where a clip holds a row a frame only: key k on frame
+        ``start_frame + k``, linear, held past the ends."""
+        clip = _keyed((0, 8, 24), pre_infinity="cycle", post_infinity="cycle")
+        with mock.patch.object(_clip_sample, "holds_frame_numbers", return_value=False):
+            Transform.create_hierarchy(clip)
+        for curve in _curves():
+            self.assertEqual(_frames(curve), [0.0, 1.0, 2.0], curve)
+            self.assertEqual(_infinities(curve), (_CONSTANT, _CONSTANT), curve)
+            self.assertEqual(set(cmds.keyTangent(curve, query=True, inTangentType=True)), {"linear"}, curve)

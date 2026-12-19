@@ -769,17 +769,21 @@ that holds one; an asset reads as one pose: a keyed `.fbx` is
 `ClipData.load_fbx`, then `create_hierarchy`), with no keyword: the type
 decides. Only what changes gets keys: a column (x, y or z) of a node's scale,
 rotate, translate, rotate axis or joint orient with any difference across the
-frames gets one curve, with a key on every frame; a flat one is a plain value,
+frames gets one curve, with a key on every frame the clip holds; a flat one is a plain value,
 with no curve, so a one-frame clip makes no curve. A clip has no current frame:
 a channel with no key takes its value on the first frame. A node's visibility
 and the user attributes the clip animates (a number, a bool, an enum, a double3
 or float3; keyable or not, the keyable ones only on a cgmath before 2026-12-11)
 are keyed the same way where they change, stepped where they hold a whole
-number, as Maya keys them. Key k lands on frame
-`start_frame + k` whatever the scene's rate: a clip at another fps logs one
+number, as Maya keys them. A row's key lands on the row's frame number
+(`clip.frame_numbers`: `start_frame + k` for a clip with a row a frame)
+whatever the scene's rate: a clip at another fps logs one
 warning naming both, keys or none, and the scene's time unit and playback range
-are not touched. A clip defines no tangents, so the keys take Maya's global
-default (`keyTangent -query -global`). The curves are one
+are not touched. The tangents and the infinities are the clip's: linear keys,
+as a clip reads a straight line between two rows (a step out for a `"step"`
+clip), and its `pre_infinity` and `post_infinity`, so Maya plays between two
+keys and past them what `clip.sample()` reads there; Maya's global default
+tangent is not read. The curves are one
 `List(plugs) << [AnimCurve(...), ...]`, in the build's one undo step; they join
 a `with container()` scope as the nodes do (`container=False`: neither), and
 the selection behaves as it does without keys. With `parent=` and
@@ -817,8 +821,7 @@ curve = AnimCurve.of(made[1])[0]
 print(cmds.keyframe(str(curve), query=True, timeChange=True))                          # [101.0, 102.0, 103.0, 104.0]
 print(cmds.getAttr("child.ty", time=103), made[1].tx.get(), AnimCurve.of(made[1].tx))  # 7.0 0.0 List([])
 print(cmds.listConnections("child.inverseScale", plugs=True))                          # ['root.scale']
-tangent = cmds.keyTangent(query=True, g=True, outTangentType=True)
-print(cmds.keyTangent(str(curve), query=True, outTangentType=True)[:1] == tangent)  # True
+print(cmds.keyTangent(str(curve), query=True, outTangentType=True)[:1])                # ['linear']
 grp  = Transform.create(name="grp", tx=10)
 kept = Transform.create_hierarchy(clip, parent=grp, world_space=True)      # the roots solved on every frame
 print(kept[0].get_long_name(), kept[0].tx.get(), len(AnimCurve.of(kept)))  # |grp|root -10.0 2
@@ -864,8 +867,8 @@ print(sorted(str(curve) for curve in AnimCurve.of(again)))            # ['hips_f
 clip = root.serialize_clip()                              # the playback range, whole frames (1.25 to 150 is 2 to 150)
 clip = root.serialize_clip(channels="all")                # every channel, whatever drives it
 clip = root.serialize_clip(channels=["rotate", "flash"])  # those channels only, driven or not
-clip = root.serialize_clip(step=0.5)                      # two samples a frame: a clip at twice the scene's rate
-clip = root.serialize_clip(step=2)                        # every other frame: half the rate
+clip = root.serialize_clip(step=0.5)                      # two samples a frame, each a row on its own frame
+clip = root.serialize_clip(step=2)                        # every other frame: rows two frames apart
 clip = root.serialize_clip(verify_evaluation=True)        # checked against DG's values on a few frames
 ```
 
@@ -874,7 +877,7 @@ clip = root.serialize_clip(verify_evaluation=True)        # checked against DG's
 | The channels | `scale`, `rotate`, `translate`, `rotateAxis`, a joint's `jointOrient`, `visibility`, and the user attributes that are one number (a number, a bool, an enum) or a double3 / float3 |
 | A user attribute that is not keyable | comes across as it is, and is keyed back as it is, on a cgmath whose `ClipData` has `user_channels` (2026-12-11 on). An older cgmath's clip holds a keyable one only: there, one that changes is keyable in the clip (and in a scene made from it), and one warning names it |
 | The scene | left as it was: the timeline is stepped by the API and put back, and the selection and the undo queue are not touched. What listens to a time change runs (expressions, `timeChanged` script jobs) |
-| `step=` | the distance between two samples, in frames, a number above 0 (1 by default). The samples are `start`, `start + step` and so on up to `end`, each one frame of the clip: its `fps` is the scene's divided by `step`, its `start_frame` is `start / step`. Keyed back, key k lands on frame `start_frame + k`, so a clip with `step=0.5` lands twice as long |
+| `step=` | the distance between two samples, in frames, a number above 0 (1 by default). The samples are `start`, `start + step` and so on up to `end`, each a row of the clip on the frame it was read on (`clip.frame_numbers`), the clip at the scene's `fps`. Keyed back, each row lands on its own frame, and between two rows the clip, and Maya, read a straight line. On a cgmath whose clip holds a row a frame only, a sample is one frame of the clip, its `fps` the scene's divided by `step`, and one warning says so |
 | An `offsetParentMatrix` | the clip holds none: a node moved by one, set or driven, has it in its scale, rotate and translate on every frame, and lands where Maya has it (`serialize` and `serialize_hierarchy` do the same). A driven offset is read on every frame whatever `channels=` says. A compensating joint under a node whose offset scales takes that scale itself. A transform takes a shear when the offset needs one; a joint holds none, lands as close as its channels get, and one warning names it. `key_hierarchy` leaves a node's offset as it is: keyed back onto the nodes the clip was read off, the offset counts twice, and one warning names them |
 | Evaluation | with the evaluation manager off (DG) a read is the frame's value. With it on, what the manager computes is what the clip holds. `verify_evaluation=True` checks it against DG's value on a few frames, where the most channels move: when a channel fails, every frame is read once more with the manager off, the mode is put back, and one warning names the channels. A simulation fails the check (it has no value at a time context) and is recorded with the manager off, which is right, as is what the manager computes for it |
 

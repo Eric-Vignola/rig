@@ -4196,18 +4196,21 @@ object) and `Transform.load_hierarchy(clip)` (the object, or a file that holds
 one) build a `cgmath` `ClipData` and key it, with no keyword: the type decides.
 Only what changes gets keys: a column of a node's scale, rotate, translate,
 rotate axis or joint orient with any difference across the frames gets one
-curve, with a key on every frame, and a flat one is a plain value, with no
-curve. Key k lands on frame `start_frame + k` whatever the scene's rate; a clip
+curve, with a key on every frame the clip holds, and a flat one is a plain value, with no
+curve. A row's key lands on the row's frame number (`start_frame + k` for a
+clip with a row a frame) whatever the scene's rate; a clip
 at another fps logs one warning naming both, keys or none, and the scene's time
-unit and playback range are not touched. The keys take Maya's global default
-tangents, given explicitly (`AnimCurve(...)` alone is linear), in one
+unit and playback range are not touched. The keys take the clip's tangents and
+infinities, linear unless the clip says otherwise, so Maya plays between two
+keys what `clip.sample()` reads there, in one
 `List(plugs) << [AnimCurve(...), ...]` inside the build's one undo step. A clip
 holds every frame and has no current one: a channel with no key takes its value
 on the first frame. A node's visibility and the numeric user attributes the
 clip animates are keyed too where they change, stepped where they hold a whole
 number. `node.serialize_clip()` records one from the timeline, fast: only what
 is driven is read, once a frame, and `type=` / `exclude=` pick the nodes;
-`step=` sets the distance between two samples (0.5: two a frame), and a node
+`step=` sets the distance between two samples (0.5: two a frame, each a row of
+the clip on its own frame), and a node
 moved by its `offsetParentMatrix` has the offset in its scale, rotate and
 translate ([`nodetypes` section 6](nodetypes/CHEATSHEET.md#6-transform)). The pose of
 one frame, `clip.frames[i]` or `clip.at(n)` by frame number, is a plain

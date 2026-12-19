@@ -208,6 +208,23 @@ def _set_values(node: DAGNode, data: TransformData) -> None:
     node.set_attrs(skip_missing=True, **data.to_attributes())
 
 
+def _keyed_copy(hierarchy: HierarchyData | ClipData) -> HierarchyData | ClipData:
+    """A copy of `hierarchy` for `create_hierarchy` and `key_hierarchy` to name and key: its
+    ``copy()``. A clip that turns ``rotate`` along the shorter arc between rows set apart
+    (``rotate_interpolation`` "quaternion", frame numbers that are not one frame after the
+    other) is read on every whole frame first (``clip.sample()``, a clip of its own, the
+    same nodes by uuid): a Maya curve runs one axis at a time, so a key a frame is what
+    plays that arc, as cgmath's own fbx writers key such a clip."""
+    from cgmath.hierarchy import ClipData
+    from rig.nodetypes import _clip_sample
+
+    if isinstance(hierarchy, ClipData) and hierarchy.frame_count > 1 and _clip_sample.holds_frame_numbers():
+        apart = bool(np.any(np.diff(hierarchy.frame_numbers) != 1.0))
+        if apart and hierarchy.rotate_interpolation == "quaternion" and hierarchy.interpolation != "step":
+            return hierarchy.sample()
+    return hierarchy.copy()
+
+
 def _frame_values(hierarchy: HierarchyData | ClipData) -> list[tuple[dict, dict]]:
     """``(values, user attributes)`` per node of `hierarchy`, in the order of its ``.list``:
     the plain values a node takes (a TransformData's ``to_attributes()``) and its user-defined
@@ -336,9 +353,42 @@ def _key_plan(
     return [row for row in rows if id(row) not in dropped], changes, left
 
 
+def _key_options(clip: ClipData, count: int, stepped: bool = False, flat: bool = False) -> dict:
+    """AnimCurve's options for a curve of `count` keys keyed from `clip` (`_clip_rows`): the
+    clip defines them. Linear tangents, as a clip reads a straight line between two rows,
+    with a step out for a clip whose ``interpolation`` is "step" and for a channel that
+    holds a whole number (`stepped`); the clip's ``pre_infinity`` and ``post_infinity``,
+    which are setInfinity's names but for ``cycle_relative``, which AnimCurve reads too.
+
+    A linear infinity carries on the slope of the end rows. Maya's carries on the end key's
+    outer tangent, and gives a linear one no slope (measured: the curve holds): that one
+    tangent is a spline, which takes the slope of the end segment (measured against the
+    clip 60 frames out: 5e-11). A curve that steps has no slope to carry on, and holds; one
+    that cannot climb (`flat`: a visibility, a bool, an enum) cycles plainly where the
+    clip's cycle is relative: both as the clip reads them. On a cgmath from before a clip
+    held any of this: linear, a step where `stepped`, constant infinities."""
+    from rig.nodetypes import _clip_sample
+
+    timed   = _clip_sample.holds_frame_numbers()
+    stepped = stepped or (timed and clip.interpolation == "step")
+    ins     = ["linear"] * count
+    outs    = ["step" if stepped else "linear"] * count
+    options = {"in_tangents": ins, "out_tangents": outs}
+    for side, ends, end in (("pre_infinity", ins, 0), ("post_infinity", outs, -1)):
+        kind = getattr(clip, side) if timed else "constant"
+        if kind == "linear" and stepped:
+            kind = "constant"
+        elif kind == "linear":
+            ends[end] = "spline"
+        elif kind == "cycle_relative" and flat:
+            kind = "cycle"
+        options[side] = kind
+    return options
+
+
 def _clip_rows(hierarchy: HierarchyData | ClipData, solved: dict, only: set | None = None) -> list[tuple]:
     """The keys a ClipData needs, ``(node data, attribute, keys)`` per column of its (F, N, 3)
-    blocks with any difference across the frames, each with a key on every frame. A flat
+    blocks with any difference across the frames, each with a key on every row. A flat
     column has no row: `_set_values` sets it as a plain value (so a one-frame clip has
     none, and a plain HierarchyData none at all). `solved` holds the roots solved under a
     parent (`_build_hierarchy`), whose round-off is no difference: a turning root's scale, 1
@@ -354,11 +404,13 @@ def _clip_rows(hierarchy: HierarchyData | ClipData, solved: dict, only: set | No
     keyable ones on an older cgmath. What holds a whole number steps from key to key, as
     Maya keys it: the visibility, a bool, an enum, a long, short, byte or char.
 
-    Key k lands on frame ``start_frame + k`` whatever the scene's rate: another rate logs
-    one warning, keys or none, and the scene's time unit and playback range are not touched.
-    The tangents are Maya's global default, read once and given to every curve, as
-    ``AnimCurve(...)`` alone is linear. Read before any node is made, so a NaN (no key takes
-    one) or a missing undo plug-in refuses with nothing made."""
+    A row's key lands on the row's frame number (``clip.frame_numbers``: ``start_frame + k``
+    for a clip with a row a frame, and on a cgmath from before frame numbers) whatever the
+    scene's rate: another rate logs one warning, keys or none, and the scene's time unit and
+    playback range are not touched. The tangents and the infinities are the clip's
+    (`_key_options`): linear between two keys, as the clip reads between two rows, a step
+    for a clip whose ``interpolation`` is "step". Read before any node is made, so a NaN
+    (no key takes one) or a missing undo plug-in refuses with nothing made."""
     from cgmath.hierarchy import MAYA_ATTRIBUTE_MAP, ClipData
     from rig import plugins
     from rig.nodetypes import _clip_sample
@@ -368,14 +420,16 @@ def _clip_rows(hierarchy: HierarchyData | ClipData, solved: dict, only: set | No
         return []
     nodes  = hierarchy.list  # the clip's own node objects, one a column of its blocks
     frames = hierarchy.frames
-    times  = hierarchy.start_frame + np.arange(hierarchy.frame_count)
-    tangents = {
-        "in_tangents":  cmds.keyTangent(query=True, g=True, inTangentType=True)[0],
-        "out_tangents": cmds.keyTangent(query=True, g=True, outTangentType=True)[0],
-    }
-    stepped = {**tangents, "out_tangents": "step"}
-    grain   = np.array([_SOLVE_GRAIN if id(node) in solved else 0.0 for node in nodes])[:, None]
-    rows    = []
+    if _clip_sample.holds_frame_numbers():
+        times = np.asarray(hierarchy.frame_numbers, dtype=float)
+    else:
+        times = hierarchy.start_frame + np.arange(hierarchy.frame_count)
+    count    = len(times)
+    tangents = _key_options(hierarchy, count)                           # a channel that runs between its keys
+    stepped  = _key_options(hierarchy, count, stepped=True)             # one that holds a whole number
+    flat     = _key_options(hierarchy, count, stepped=True, flat=True)  # and cannot climb: visibility, a bool, an enum
+    grain    = np.array([_SOLVE_GRAIN if id(node) in solved else 0.0 for node in nodes])[:, None]
+    rows     = []
     for channel in ClipData.FRAMED_CHANNELS:
         attr  = MAYA_ATTRIBUTE_MAP[channel]
         axes  = ("XY", "XZ", "YZ") if attr == "shear" else "XYZ"  # Maya's shearXY, shearXZ, shearYZ
@@ -390,7 +444,7 @@ def _clip_rows(hierarchy: HierarchyData | ClipData, solved: dict, only: set | No
     shown = np.asarray(frames.visibility, dtype=bool)
     for node in np.flatnonzero((shown != shown[:1]).any(axis=0)).tolist():
         if only is None or id(nodes[node]) in only:
-            rows.append((nodes[node], "visibility", AnimCurve(shown[:, node].astype(float), times=times, **stepped)))
+            rows.append((nodes[node], "visibility", AnimCurve(shown[:, node].astype(float), times=times, **flat)))
 
     listed = hierarchy.user_channels if _clip_sample.holds_any_user_attribute() else None
     for place, node in enumerate(nodes):
@@ -405,9 +459,10 @@ def _clip_rows(hierarchy: HierarchyData | ClipData, solved: dict, only: set | No
         for name, held in read.items():
             held = np.asarray(held, dtype=float).reshape(len(times), -1)
             for column in np.flatnonzero((held != held[:1]).any(axis=0)).tolist():
-                leaf  = leaves[name][column]
-                whole = attrs[leaf].get("attributeType") in _clip_sample._WHOLE
-                keys  = AnimCurve(held[:, column], times=times, **(stepped if whole else tangents))
+                leaf = leaves[name][column]
+                kind = attrs[leaf].get("attributeType")
+                how  = flat if kind in ("bool", "enum") else stepped if kind in _clip_sample._WHOLE else tangents
+                keys = AnimCurve(held[:, column], times=times, **how)
                 rows.append((node, leaf, keys))
 
     for node in nodes:
@@ -1395,8 +1450,12 @@ class Transform(DAGNode):
                 frames: a number above 0. 1 (the default): every frame.
                 0.5: two samples a frame. 2: every other frame. The samples
                 are ``start``, ``start + step`` and so on up to ``end``,
-                and each is one frame of the clip, whose rate is the
-                scene's divided by `step` (48 for 0.5 in a scene at 24).
+                and each is a row of the clip on the frame it was read
+                on (``clip.frame_numbers``), the clip at the scene's
+                rate. On a cgmath whose clip holds a row a frame only,
+                each is one frame of the clip, whose rate is the scene's
+                divided by `step` (48 for 0.5 in a scene at 24), and one
+                warning says so.
 
         The channels: ``scale``, ``rotate``, ``translate``, ``rotateAxis``, a
         joint's ``jointOrient``, ``visibility``, and the user defined
@@ -1458,13 +1517,13 @@ class Transform(DAGNode):
                 names a channel no node recorded has.
 
         Returns:
-            A ClipData object: ``frame_count`` frames from ``start_frame``,
-            at the scene's ``fps`` divided by `step`. ``start_frame`` is
-            ``start`` in the clip's own frames (``start / step``, a whole
-            number: the nearest when `start` is no multiple of `step`).
-            `create_hierarchy` and `key_hierarchy` key it back, key k on
-            frame ``start_frame + k`` whatever the scene's rate: a clip
-            with ``step=0.5`` lands twice as long.
+            A ClipData object at the scene's ``fps``: ``frame_count`` rows
+            from ``start_frame`` (``start``), `step` frames apart
+            (``clip.frame_numbers``; with ``step=1`` a row on every frame,
+            as a clip built from a frame count). Between two rows the clip
+            reads a straight line (``clip.sample()``, ``clip.at(n)``).
+            `create_hierarchy` and `key_hierarchy` key it back, each row on
+            the frame it was read on.
         """
         from rig.nodetypes import _clip_sample
 
@@ -1546,7 +1605,7 @@ class Transform(DAGNode):
         translate, rotate axis or joint orient (or of a transform's shear,
         which the data holds when an offset parent matrix needed one) with
         any difference across the frames gets one curve, with a key on
-        every frame; a flat one is a plain value, with no curve, so a
+        every frame the clip holds; a flat one is a plain value, with no curve, so a
         one-frame clip makes no curve. A node's
         visibility and the user attributes the clip animates (a number, a bool,
         an enum, a double3 or float3; keyable or not, the keyable ones only on
@@ -1554,11 +1613,18 @@ class Transform(DAGNode):
         stepped where they hold a whole number (the visibility, a bool, an
         enum, an integer), as Maya keys them. What gets no key takes its
         value on the clip's first frame (what `serialize_clip` records comes
-        back this way). Frame for frame: key k lands on frame
-        ``start_frame + k`` whatever the scene's rate; a clip at another fps
+        back this way). Frame for frame: a row's key lands on the row's frame
+        number (``clip.frame_numbers``: ``start_frame + k`` for a clip with a
+        row a frame) whatever the scene's rate; a clip at another fps
         logs one warning naming both, keys or none, and the scene's time unit
-        and playback range are not touched. A clip defines no tangents: the
-        keys take Maya's global default (``keyTangent -query -global``).
+        and playback range are not touched. The tangents and the infinities
+        are the clip's: linear keys, as a clip reads a straight line between
+        two rows (a step out for a clip whose ``interpolation`` is "step"),
+        and its ``pre_infinity`` and ``post_infinity``, so Maya plays between
+        two keys and past them what ``clip.sample()`` reads there; Maya's
+        global default tangent is not read. A clip that turns rotate along
+        the shorter arc (``rotate_interpolation`` "quaternion") between rows
+        set apart is keyed on every whole frame.
         With `parent` and ``world_space=True`` the roots are
         solved on every frame, against the parent's matrix as it is now, so
         each frame's world matrix is the clip's, and their solved channels are
@@ -1631,9 +1697,9 @@ class Transform(DAGNode):
 
         Args:
             clip: A ClipData, keyed as `create_hierarchy` keys one (the same
-                rows: a column that changes gets a curve with a key on every
-                frame, ``start_frame + k``; a flat one a plain value, the
-                tangents Maya's global default), or a plain HierarchyData, which
+                rows: a column that changes gets a curve with a key a row, on
+                the row's frame number; a flat one a plain value, the tangents
+                and the infinities the clip's), or a plain HierarchyData, which
                 poses the nodes, no key (the pose of one frame of a clip is
                 one: ``clip.frames[i]``, or ``clip.at(n)`` by frame number). A
                 channel of a clip with no key takes its value on the clip's
@@ -1726,7 +1792,7 @@ class Transform(DAGNode):
         strict = _key_flag(method, "strict", strict)
 
         # the pairs hold the copy's own node objects (``.list``): their ids say which are keyed
-        hierarchy = clip.copy()
+        hierarchy = _keyed_copy(clip)
         missed    = []
         notes     = []
         skips     = []
@@ -1967,7 +2033,7 @@ class Transform(DAGNode):
 
         # make a copy of the hierarchy to handle new names
         # without affecting source data and set the desired parent.
-        hierarchy = hierarchy.copy()
+        hierarchy = _keyed_copy(hierarchy)
 
         # drop the nodes that can't be rebuilt from this data (constraints, ikHandles,
         # etc. found in older files) along with what is under them.
