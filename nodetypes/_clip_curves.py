@@ -12,7 +12,7 @@ Reading. A channel comes across with its curve where one curve alone drives it
 (`plain_curve`: time based, its output straight into the channel, nothing in between) and
 holds few keys (`sparse`: a key on every row is the rows themselves). The rows stay what
 was read off the scene: cgmath keeps the curve only where they are what it plays
-(``curves.attach``), so a channel with more in it than its keys (an offset parent matrix
+(``clip.curves.attach``), so a channel with more in it than its keys (an offset parent matrix
 put into the channels, a handle longer than cgmath plays as Maya does) holds its rows
 alone. A tangent keeps its name where Maya's slope for it is the one its rule gives, and is
 "fixed" with Maya's slope where it is not (fast, slow and the eased ones always are).
@@ -71,7 +71,7 @@ class SourceRow(tuple):
 def holds_curves() -> bool:
     """True when this cgmath's clip holds the curve a channel's rows are baked from, and
     lists the ones a bridge keys: its ``ClipData`` has ``rebake`` (cgmath 4.2 on;
-    ``clip.curves``, ``curves.attach`` and ``curves.to_keys`` come with it)."""
+    ``clip.curves``, its ``attach`` and its ``to_keys`` come with it)."""
     from cgmath.hierarchy import ClipData
 
     return hasattr(ClipData, "rebake")
@@ -170,15 +170,15 @@ def turns_as_one(fn: Any) -> bool:
     return fn.findPlug("rotationInterpolation", False).asInt() > 2
 
 
-def attach(curves: Any, key: str, fn: Any, scale: float, numbers: np.ndarray) -> bool:
-    """Gives the channel `key` of a clip's node (`curves`, its ``clip[node].curves``) the
-    curve of `fn` beside its rows, where the curve is `sparse` over the frames `numbers`,
-    plays alone (`turns_as_one`) and the rows are what it plays (``curves.attach``, which
-    never writes a row). Returns whether the clip kept it."""
+def beside(fn: Any, scale: float, numbers: np.ndarray) -> dict | None:
+    """The keys of the curve of `fn` (`read_keys`) for a clip to hold beside its channel's
+    rows, or None for a curve it holds as its rows alone: one that is not `sparse` over the
+    frames `numbers`, one that does not play alone (`turns_as_one`), one with a tangent
+    upright. The clip keeps them where the rows are what they play (``clip.curves.attach``,
+    every curve of the clip in one call, which never writes a row)."""
     if not sparse(fn, numbers) or turns_as_one(fn):
-        return False
-    keys = read_keys(fn, scale)
-    return keys is not None and bool(curves.attach(key, keys))
+        return None
+    return read_keys(fn, scale)
 
 
 # --------------------------------------------------------------------------------------- #

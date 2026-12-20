@@ -1311,6 +1311,16 @@ class TestCurves(_Case):
                 self.assertNotIn("scale_y", clip["knee"].curves)
                 self.assertEqual(sum(len(held) for held in clip.curves.values()), len(made))
 
+    def test_every_curve_goes_to_the_clip_in_one_call(self):
+        made = _keyed_rig()
+        root = Node("root")
+        kind = type(root.serialize_clip(1, 40).curves)  # a clip's curves, whatever class cgmath gives them
+        with mock.patch.object(kind, "attach", autospec=True, side_effect=kind.attach) as attach:
+            clip = root.serialize_clip(1, 40)
+        attach.assert_called_once()
+        self.assertEqual(sum(len(held) for held in attach.call_args.args[1].values()), len(made))
+        self.assertEqual(sum(len(held) for held in clip.curves.values()), len(made))
+
     def test_a_tangent_keeps_the_name_maya_gives_it(self):
         made = _keyed_rig()
         clip = Node("root").serialize_clip(1, 40)

@@ -675,7 +675,8 @@ def _clip(
     each channel one block, a node's visibility, then the user attributes that change,
     keyable or not, the offsets, put into the channels (`_offsets.fold`), and last the
     curves (`_curves`), each kept beside its channel's rows where the rows are what it plays
-    (`_clip_curves.attach`: the rows are never written). An older
+    (`_clip_curves.beside`, then ``clip.curves.attach`` for all of them in one call: the
+    rows are never written). An older
     cgmath's clip holds a keyable user attribute only (`holds_any_user_attribute`): there,
     one that changes and is not keyable is keyable in the data, named in one warning.
 
@@ -749,27 +750,26 @@ def _clip(
     if curves is not None and count > 1:
         numbers = np.asarray(clip.frame_numbers, dtype=float)
         scales  = _scale(plan.three_unit), _scale(plan.scalar_unit)
-        made    = {}  # a node's ``clip[node].curves``, made once
+        found   = {}  # {uuid: {channel: keys}}: every curve read, for the clip to keep in one call
 
-        def of(index: int) -> Any:
-            if index not in made:
-                made[index] = clip[place[index]].curves
-            return made[index]
+        def hold(index: int, channel: str, fn: Any, scale: float) -> None:
+            keys = None if fn is None else _clip_curves.beside(fn, scale, numbers)
+            if keys is not None:
+                found.setdefault(tree[index].uuid, {})[channel] = keys
 
         for column, fns in enumerate(curves[0]):
             channel, index = plan.three_place[column]
             member = _THREES[channel][0]
             for axis, fn in enumerate(fns):
-                if fn is not None:
-                    _clip_curves.attach(of(index), f"{member}_{'xyz'[axis]}", fn, scales[0][column], numbers)
+                hold(index, f"{member}_{'xyz'[axis]}", fn, scales[0][column])
         for column, index in plan.visible:
-            if curves[1][column] is not None:
-                _clip_curves.attach(of(index), "visibility", curves[1][column], 1.0, numbers)
+            hold(index, "visibility", curves[1][column], 1.0)
         animated = {(index, name) for index, name, _ in moving}
         for index, name, leaves, columns in plan.users:
             for leaf, column in zip(leaves, columns) if (index, name) in animated else ():
-                if curves[1][column] is not None:
-                    _clip_curves.attach(of(index), leaf, curves[1][column], scales[1][column], numbers)
+                hold(index, leaf, curves[1][column], scales[1][column])
+        if found:
+            clip.curves.attach(found)
 
     if marked:
         LOGGER.warning(
