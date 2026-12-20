@@ -954,8 +954,9 @@ def _write(fn: Any, e: _Leaf) -> None:
     """Writes ``e`` into the curve of ``fn``, replacing every key, in one ``MAnimCurveChange``
     the journal holds: the old keys removed last first (``remove``, never ``cutKey``), the
     weighted flag, the new keys (``addKeys``; a TT curve one ``addKey`` per key), the tangent
-    types, the slopes (a key whose sides differ unlocked first: Maya locks them, and a
-    locked key's other side follows), the weights, the infinities."""
+    types, the slopes (each side set with the key's tangent lock off, as a locked key's
+    other side follows; the lock is put back where both sides got one tangent), the
+    weights, the infinities."""
     change = OpenMayaAnim.MAnimCurveChange()
     try:
         for i in range(fn.numKeys - 1, -1, -1):
@@ -986,12 +987,15 @@ def _write(fn: Any, e: _Leaf) -> None:
         given = ~(np.isnan(si) & np.isnan(so) & np.isnan(wi) & np.isnan(wo))
         for i in np.flatnonzero(given).tolist():
             a, b, x, y = float(si[i]), float(so[i]), float(wi[i]), float(wo[i])
-            # a key keeps Maya's tangent lock only when both sides get the same tangent
+            # a key keeps Maya's tangent lock only when both sides get the same tangent. The
+            # lock holds the angle between the two sides, not one slope: a key added beside
+            # keys of another type is born linear, its sides apart, and under the lock a
+            # slope set on one side turns the other (measured). So each side is set with the
+            # lock off, and the lock is put back on a key whose sides are then one tangent
             twin = _same_or_none(a, b) and _same_or_none(x, y) and not (math.isnan(a) and math.isnan(x))
-            if not twin:
-                fn.setTangentsLocked(i, False, change)
-                if e.weighted:
-                    fn.setWeightsLocked(i, False, change)
+            fn.setTangentsLocked(i, False, change)
+            if e.weighted:
+                fn.setWeightsLocked(i, False, change)
             for side, slope, weight in ((True, a, x), (False, b, y)):
                 if math.isnan(slope) and math.isnan(weight):
                     continue
@@ -1003,6 +1007,10 @@ def _write(fn: Any, e: _Leaf) -> None:
                     fn.setTangent(i, angle, held if math.isnan(weight) else weight, side, change, True)
                 else:
                     fn.setTangent(i, 1.0, slope, side, change, True)
+            if twin:
+                fn.setTangentsLocked(i, True, change)
+                if e.weighted:
+                    fn.setWeightsLocked(i, True, change)
         if fn.preInfinityType != e.pre:
             fn.setPreInfinityType(e.pre, change)
         if fn.postInfinityType != e.post:

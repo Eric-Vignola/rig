@@ -23,6 +23,11 @@ of 2026-12-11; rig/nodetypes/README.md, Serialisation and files).
 * A node moved by its ``offsetParentMatrix`` has the offset in its scale, rotate and translate
   (the decision of 2026-12-12: "the motion would be converted to local SRTs").
 * `create_hierarchy` and `key_hierarchy` key a clip's visibility and user attributes back.
+* A channel one animation curve alone drives comes across with that curve's keys beside its
+  rows (``clip.curves``, cgmath 4.2 on; the decisions of 2026-12-19), and is keyed back
+  as that curve: its keys, its tangents by name, its infinities. A hierarchy every recorded
+  channel of which is such a curve is read off the curves, the timeline not stepped; the tests
+  of the stepped read say so with `_stepping`.
 """
 
 import unittest
@@ -34,12 +39,14 @@ from maya import cmds
 from maya.api import OpenMaya
 from rig import Node
 from rig._tests._base import MayaTestCase
-from rig.nodetypes import Joint, Transform, _clip_sample
+from rig.nodetypes import Joint, Transform, _clip_curves, _clip_sample
 
 _CHANNELS = ("scale", "rotate", "translate", "rotate_axis", "joint_orient")
 _LOG      = "rig.nodetypes"
 _NUMBERED = _clip_sample.holds_frame_numbers()
 _OLDER    = "this cgmath's clip holds a row a frame only"
+_CURVES   = _clip_curves.holds_curves()
+_ROWS     = "this cgmath's clip holds rows only, no curve"
 
 
 def _key(plug, keys):
@@ -47,6 +54,12 @@ def _key(plug, keys):
     node, attr = plug.split(".")
     for frame, value in keys.items():
         cmds.setKeyframe(node, attribute=attr, time=frame, value=value)
+
+
+def _stepping():
+    """The timeline stepped whatever drives the hierarchy: the read off its own curves
+    (`_clip_sample._curve_read`) says it cannot be made, as it does for a constraint."""
+    return mock.patch.object(_clip_sample, "_curve_read", return_value=None)
 
 
 def _skeleton():
@@ -256,6 +269,11 @@ class TestTheStep(_Case):
         root = _skeleton()
         clip = root.serialize_clip(1, 10, step=3)
         want = {frame: cmds.getAttr("mid.rotateZ", time=frame) for frame in (1, 4, 7, 10)}
+        if _CURVES:
+            # the clip holds Maya's own two keys beside its four rows, and keys those back
+            # (`TestCurves`); with the curves let go, the rows are all it holds
+            self.assertEqual(clip["mid"].curves["rotate_z"].times.tolist(), [1.0, 10.0])
+            clip.clear_curves()
         self.new_scene()
         with self.assertNoLogs(_LOG, level="WARNING"):
             Transform.create_hierarchy(clip)
@@ -337,7 +355,7 @@ class TestWhatIsRead(_Case):
 
     def test_only_what_is_driven_is_read(self):
         root = _skeleton()
-        with mock.patch.object(_clip_sample, "_stepped", wraps=_clip_sample._stepped) as stepped:
+        with _stepping(), mock.patch.object(_clip_sample, "_stepped", wraps=_clip_sample._stepped) as stepped:
             root.serialize_clip(1, 10)
         plan = stepped.call_args.args[0]
         self.assertEqual(sorted(plug.name() for plug in plan.threes), ["mid.rotate", "root.translate"])
@@ -585,7 +603,7 @@ class TestTheNodesKept(_Case):
     def test_a_node_left_out_is_not_read(self):
         root = self.build()
         _key("helper__mid__1.translateX", {1: 0.0, 10: 5.0})
-        with mock.patch.object(_clip_sample, "_stepped", wraps=_clip_sample._stepped) as stepped:
+        with _stepping(), mock.patch.object(_clip_sample, "_stepped", wraps=_clip_sample._stepped) as stepped:
             root.serialize_clip(1, 10, type="joint", exclude="*helper__*")
         names = [plug.name() for plug in stepped.call_args.args[0].threes]
         self.assertEqual(sorted(names), ["mid.rotate", "root.translate"])
@@ -659,8 +677,14 @@ class TestTheSceneIsLeftAsItWas(_Case):
     def test_the_time_is_put_back_when_a_read_fails(self):
         root = _skeleton()
         cmds.currentTime(6)
-        with mock.patch.object(_clip_sample, "_stepped", side_effect=RuntimeError("no read")):
+        with _stepping(), mock.patch.object(_clip_sample, "_stepped", side_effect=RuntimeError("no read")):
             with self.assertRaisesRegex(RuntimeError, "no read"):
+                root.serialize_clip(1, 10)
+        self.assertEqual(cmds.currentTime(query=True), 6.0)
+        if not _CURVES:  # an older cgmath: the curves are not read
+            return
+        with mock.patch.object(_clip_sample, "_curve_read", side_effect=RuntimeError("no curve")):
+            with self.assertRaisesRegex(RuntimeError, "no curve"):
                 root.serialize_clip(1, 10)
         self.assertEqual(cmds.currentTime(query=True), 6.0)
 
@@ -687,7 +711,7 @@ class TestTheSceneIsLeftAsItWas(_Case):
                     if failure is None:
                         root.serialize_clip(1, 3)
                     else:
-                        with mock.patch.object(_clip_sample, "_stepped", side_effect=failure):
+                        with _stepping(), mock.patch.object(_clip_sample, "_stepped", side_effect=failure):
                             with self.assertRaises(RuntimeError):
                                 root.serialize_clip(1, 3)
                 self.assertEqual(refresh.call_args_list, [mock.call(suspend=True), mock.call(suspend=False)])
@@ -700,12 +724,17 @@ class TestTheSceneIsLeftAsItWas(_Case):
 # ---------------------------------------------------------------------------------------------
 class TestTheEvaluationManager(_Case):
     """With the evaluation manager on, a stepped read is what the clip holds; with
-    ``verify_evaluation=True`` it is checked against a time context first."""
+    ``verify_evaluation=True`` it is checked against a time context first. The timeline is
+    stepped in every test here (`_stepping`): a hierarchy read off its own curves evaluates
+    nothing, and is `TestCurves`'s."""
 
     def setUp(self):
         super().setUp()
         mode = cmds.evaluationManager(query=True, mode=True)[0]
         self.addCleanup(cmds.evaluationManager, mode=mode)
+        stepping = _stepping()
+        stepping.start()
+        self.addCleanup(stepping.stop)
 
     def test_parallel_gives_what_dg_gives(self):
         root = _skeleton()
@@ -1043,6 +1072,357 @@ class TestOffsets(_Case):
         self.assertEqual(len(logs.output), 1)
         self.assertRegex(logs.output[0], r"Joint\.key_hierarchy: 2 node\(s\) keyed hold an offsetParentMatrix \(mid, box\)")
         self.assertTrue(cmds.isConnected("offset.outputMatrix", "mid.offsetParentMatrix"))
+
+
+# ---------------------------------------------------------------------------------------------
+def _keyed_rig():
+    """root > hip > knee, joints, and prop, a transform under the hip with a user attribute of
+    each kind: curves of every tangent Maya names, a weighted one with handles of its own, a
+    cycle, a curve keyed on every frame, a visibility. ``{(node, attribute): curve}``."""
+    cmds.select(clear=True)
+    cmds.joint(name="root", position=(0, 0, 0))
+    cmds.joint(name="hip",  position=(0, 4, 0))
+    cmds.joint(name="knee", position=(0, 8, 0))
+    cmds.createNode("transform", name="prop", parent="hip")
+    cmds.addAttr("prop", longName="stretch", attributeType="double", keyable=True)
+    cmds.addAttr("prop", longName="count",   attributeType="long",   keyable=True)
+    cmds.addAttr("prop", longName="lit",     attributeType="bool",   keyable=True)
+    cmds.addAttr("prop", longName="mode", attributeType="enum", enumName="a:b=4:c", keyable=True)
+    cmds.addAttr("prop", longName="aim", attributeType="double3", keyable=True)
+    for axis in "XYZ":
+        cmds.addAttr("prop", longName=f"aim{axis}", attributeType="double", parent="aim", keyable=True)
+    tangents = ("auto", "spline", "clamped", "plateau", "linear", "flat", "fast", "slow")
+    values   = np.random.default_rng(7).normal(scale=30.0, size=(8, 4))
+    for at, (node, attr) in enumerate((
+        ("root", "rotateX"), ("root", "rotateY"), ("root", "translateY"), ("hip", "rotateZ"),
+        ("hip", "translateX"), ("knee", "rotateX"), ("knee", "rotateY"), ("knee", "rotateZ"),
+    )):
+        _key(f"{node}.{attr}", dict(zip((1, 9 + at, 22, 40), values[at].tolist())))
+        cmds.keyTangent(node, attribute=attr, inTangentType=tangents[at], outTangentType=tangents[at])
+    _key("hip.scaleX", {1: 1.0, 10: 2.0, 25: 1.5, 40: 3.0})
+    cmds.keyTangent("hip", attribute="scaleX", time=(10, 10), outTangentType="step")
+    cmds.keyTangent(
+        "hip", attribute="scaleX", time=(25, 25), inTangentType="fixed", outTangentType="fixed", inAngle=20, outAngle=-35
+    )
+    _key("hip.translateZ", {6: 0.0, 20: 2.0, 34: 0.0})
+    cmds.setInfinity("hip", attribute="translateZ", preInfinite="oscillate", postInfinite="cycle")
+    _key("knee.translateZ", {1: 0.0, 20: 3.0, 40: 1.0})
+    cmds.keyTangent("knee", attribute="translateZ", edit=True, weightedTangents=True)
+    cmds.keyTangent("knee", attribute="translateZ", weightLock=False, lock=False)
+    cmds.keyTangent("knee", attribute="translateZ", time=(20, 20), inAngle=15, inWeight=9, outAngle=-10, outWeight=4)
+    for frame in range(1, 41):
+        cmds.setKeyframe("knee", attribute="scaleY", time=frame, value=1.0 + 0.01 * frame)
+    _key("prop.visibility", {1: 1, 15: 0, 30: 1})
+    _key("prop.stretch",    {1: 1.0, 20: 2.5, 40: 0.5})
+    _key("prop.count",      {1: 2, 20: 7, 40: 3})
+    _key("prop.lit",        {1: 1, 10: 0, 20: 1, 30: 0})
+    _key("prop.mode",       {1: 4, 12: 0, 28: 5})
+    _key("prop.aimY",       {1: 0.0, 18: 3.0, 40: -1.0})
+    cmds.select(clear=True)
+    return {
+        (node, attr): cmds.listConnections(f"{node}.{attr}", source=True, destination=False, type="animCurve")[0]
+        for node, attr in (
+            ("root", "rotateX"), ("root", "rotateY"), ("root", "translateY"), ("hip", "rotateZ"), ("hip", "translateX"),
+            ("knee", "rotateX"), ("knee", "rotateY"), ("knee", "rotateZ"), ("hip", "scaleX"), ("hip", "translateZ"),
+            ("knee", "translateZ"), ("prop", "visibility"), ("prop", "stretch"), ("prop", "count"), ("prop", "lit"),
+            ("prop", "mode"), ("prop", "aimY"),
+        )
+    }
+
+
+_CHANNEL_OF = {
+    "rotateX": "rotate_x", "rotateY": "rotate_y", "rotateZ": "rotate_z", "translateX": "translate_x",
+    "translateY": "translate_y", "translateZ": "translate_z", "scaleX": "scale_x", "scaleY": "scale_y",
+}
+
+
+def _keys_of(curve):
+    """What Maya holds of `curve`: its key times, values, tangent types, weighted flag and
+    infinities."""
+    return {
+        "times":    cmds.keyframe(curve, query=True, timeChange=True),
+        "values":   cmds.keyframe(curve, query=True, valueChange=True),
+        "in":       cmds.keyTangent(curve, query=True, inTangentType=True),
+        "out":      cmds.keyTangent(curve, query=True, outTangentType=True),
+        "weighted": cmds.keyTangent(curve, query=True, weightedTangents=True)[0],
+        "infinity": (cmds.getAttr(f"{curve}.preInfinity"), cmds.getAttr(f"{curve}.postInfinity")),
+    }
+
+
+def _played(curve, frames):
+    """`curve` read on each of `frames`, its infinities with it, in the scene's units."""
+    return np.array([cmds.getAttr(f"{curve}.output", time=float(frame)) for frame in frames])
+
+
+@unittest.skipUnless(_CURVES, _ROWS)
+class TestCurves(_Case):
+    """A channel one animation curve alone drives: the curve's keys come across beside the
+    rows, the rows are read off the curves where every channel is one, and the clip keys
+    each curve back as it is."""
+
+    FINE = np.arange(-20.0, 61.0, 0.25)
+
+    def setUp(self):
+        super().setUp()
+        mode = cmds.evaluationManager(query=True, mode=True)[0]
+        self.addCleanup(cmds.evaluationManager, mode=mode)
+
+    def assert_same_rows(self, got, want, exact=True):
+        compare = np.testing.assert_array_equal if exact else (lambda a, b, err_msg: np.testing.assert_allclose(a, b, atol=1e-9, err_msg=err_msg))
+        for channel in _CHANNELS + ("visibility",):
+            compare(np.asarray(getattr(got, channel), dtype=float), np.asarray(getattr(want, channel), dtype=float), err_msg=channel)
+        for name in ("stretch", "count", "lit", "mode", "aim"):
+            compare(np.asarray(getattr(got["prop"], name), dtype=float), np.asarray(getattr(want["prop"], name), dtype=float), err_msg=name)
+
+    # --- read ---
+    def test_the_rows_off_the_curves_are_the_stepped_rows(self):
+        _keyed_rig()
+        root = Node("root")
+        with _stepping():
+            want = root.serialize_clip(1, 40)
+        cmds.currentTime(7)
+        with mock.patch.object(_clip_sample, "_stepped", wraps=_clip_sample._stepped) as stepped:
+            got = root.serialize_clip(1, 40)
+            stepped.assert_not_called()
+            half = root.serialize_clip(1, 40, step=0.5)
+            stepped.assert_not_called()
+        self.assert_same_rows(got, want)
+        self.assertEqual(cmds.currentTime(query=True), 7.0)
+        with _stepping():
+            self.assert_same_rows(half, root.serialize_clip(1, 40, step=0.5))
+
+    def test_the_evaluation_manager_changes_nothing_of_it(self):
+        _keyed_rig()
+        root = Node("root")
+        cmds.evaluationManager(mode="off")
+        want = root.serialize_clip(1, 40)
+        for mode in ("parallel", "serial"):
+            with self.subTest(mode):
+                cmds.evaluationManager(mode=mode)
+                with mock.patch.object(_clip_sample, "_stepped", wraps=_clip_sample._stepped) as stepped:
+                    with self.assertNoLogs(_LOG, level="WARNING"):
+                        got = root.serialize_clip(1, 40)
+                stepped.assert_not_called()
+                self.assert_same_rows(got, want)
+
+    def test_what_is_no_curve_of_its_own_steps_the_timeline(self):
+        for label in ("a constraint", "a driven key", "an offset with an input", "every channel", "channels by name"):
+            with self.subTest(label):
+                self.new_scene()
+                _keyed_rig()
+                keywords = {}
+                if label == "a constraint":
+                    cmds.cutKey("knee", attribute=("rotateX", "rotateY", "rotateZ"))
+                    cmds.orientConstraint(cmds.spaceLocator(name="target")[0], "knee")
+                elif label == "a driven key":
+                    cmds.cutKey("knee", attribute="rotateX")
+                    cmds.setDrivenKeyframe("knee.rotateX", currentDriver="root.translateY")
+                elif label == "an offset with an input":
+                    _key(cmds.createNode("composeMatrix", name="lift") + ".inputTranslateY", {1: 0.0, 40: 3.0})
+                    cmds.connectAttr("lift.outputMatrix", "hip.offsetParentMatrix")
+                elif label == "every channel":
+                    keywords = {"channels": "all"}
+                else:
+                    keywords = {"channels": ["rotate"]}
+                with mock.patch.object(_clip_sample, "_stepped", wraps=_clip_sample._stepped) as stepped:
+                    clip = Node("root").serialize_clip(1, 40, **keywords)
+                stepped.assert_called_once()
+                if label == "channels by name":
+                    for frame in (1, 13, 40):
+                        want = [cmds.getAttr(f"{name}.rotate", time=frame)[0] for name in ("root", "hip", "knee", "prop")]
+                        np.testing.assert_allclose(np.asarray(clip.rotate)[frame - 1], want, atol=1e-9)
+                elif label != "an offset with an input":  # the offset is in the channels: `TestOffsets`
+                    self.assert_frames(clip, Node("root"), frames=(1, 13, 40))
+
+    def test_the_scenes_time_warp_steps_the_timeline(self):
+        """Under the scene's time warp the timeline plays a curve on another time than the
+        frame's own, and neither the curve nor a time context says so (measured)."""
+        _keyed_rig()
+        warp = cmds.timeWarp(g=True, frame=[1, 40])
+        cmds.timeWarp(warp, edit=True, moveFrame=(1, 22.0))
+        cmds.setAttr("time1.enableTimewarp", True)
+        want = []
+        for frame in range(1, 41):
+            cmds.currentTime(frame)
+            want.append(cmds.getAttr("root.rotateX"))
+        self.assertGreater(abs(want[20] - cmds.getAttr("root.rotateX", time=21)), 1e-3)  # the warp shows
+        with mock.patch.object(_clip_sample, "_stepped", wraps=_clip_sample._stepped) as stepped:
+            clip = Node("root").serialize_clip(1, 40)
+        stepped.assert_called_once()
+        np.testing.assert_allclose(np.asarray(clip["root"].rotate_x), want, atol=1e-9)
+        self.assertNotIn("rotate_x", clip["root"].curves)  # the rows are not what the curve plays
+        cmds.setAttr("time1.enableTimewarp", False)
+        with mock.patch.object(_clip_sample, "_stepped", wraps=_clip_sample._stepped) as stepped:
+            clip = Node("root").serialize_clip(1, 40)
+        stepped.assert_not_called()
+        self.assertIn("rotate_x", clip["root"].curves)
+
+    def test_a_read_that_fails_its_check_steps_the_timeline(self):
+        _keyed_rig()
+        root = Node("root")
+        with _stepping():
+            want = root.serialize_clip(1, 40)
+        real = _clip_sample._curve_read
+
+        def off(plan, curves, tree, times, unit):
+            threes, ones, moved = real(plan, curves, tree, times, unit)
+            threes[1:] = threes[:-1].copy()  # a frame behind
+            return threes, ones, moved
+
+        with mock.patch.object(_clip_sample, "_curve_read", side_effect=off):
+            with mock.patch.object(_clip_sample, "_stepped", wraps=_clip_sample._stepped) as stepped:
+                got = root.serialize_clip(1, 40)
+        stepped.assert_called_once()
+        self.assert_same_rows(got, want)
+
+    def test_a_rotation_maya_turns_as_a_quaternion_keeps_its_rows_alone(self):
+        """Three rotate curves Maya turns as one quaternion: each still reads what its plug
+        holds (measured), so the rows are Maya's, and no curve of the three says alone what
+        lies between two keys."""
+        made  = _keyed_rig()
+        three = [made[("knee", f"rotate{axis}")] for axis in "XYZ"]
+        cmds.rotationInterpolation(*three, convert="quaternionSlerp")
+        root = Node("root")
+        clip = root.serialize_clip(1, 40)
+        self.assert_frames(clip, root, frames=(1, 5, 13, 30, 40))
+        self.assertEqual(sorted(clip["knee"].curves), ["translate_z"])
+        self.assertIn("rotate_x", clip["root"].curves)
+        with mock.patch.object(_clip_curves, "turns_as_one", return_value=False):  # the rows say so by themselves
+            self.assertEqual(sorted(root.serialize_clip(1, 40)["knee"].curves), ["translate_z"])
+
+    def test_the_curves_come_across_beside_the_rows(self):
+        made = _keyed_rig()
+        for keywords in ({}, {"channels": "all"}):
+            with self.subTest(**keywords):
+                clip = Node("root").serialize_clip(1, 40, **keywords)
+                self.assertTrue(clip.curves.valid, clip.curves.mismatches)
+                for (node, attr), curve in made.items():
+                    held = clip[node].curves[_CHANNEL_OF.get(attr, attr)]
+                    want = _keys_of(curve)
+                    np.testing.assert_allclose(held.times, want["times"], atol=1e-9, err_msg=f"{node}.{attr}")
+                    np.testing.assert_allclose(held.values, np.array(want["values"]), atol=1e-9, err_msg=f"{node}.{attr}")
+                    self.assertEqual(held.weighted, want["weighted"], f"{node}.{attr}")
+                    # between two rows the clip reads what Maya plays there
+                    np.testing.assert_allclose(
+                        held.evaluate(np.arange(1.0, 40.25, 0.25)), _played(curve, np.arange(1.0, 40.25, 0.25)),
+                        rtol=0, atol=1e-9 * max(1.0, np.abs(held.values).max()), err_msg=f"{node}.{attr}",
+                    )
+                # a curve with a key on every frame is the rows alone
+                self.assertNotIn("scale_y", clip["knee"].curves)
+                self.assertEqual(sum(len(held) for held in clip.curves.values()), len(made))
+
+    def test_a_tangent_keeps_the_name_maya_gives_it(self):
+        made = _keyed_rig()
+        clip = Node("root").serialize_clip(1, 40)
+        for (node, attr), name in {
+            ("root", "rotateX"): "auto", ("root", "rotateY"): "spline", ("root", "translateY"): "clamped",
+            ("hip", "rotateZ"): "plateau", ("hip", "translateX"): "linear", ("knee", "rotateX"): "flat",
+        }.items():
+            held = clip[node].curves[_CHANNEL_OF[attr]]
+            self.assertEqual((set(held.in_tangents.tolist()), set(held.out_tangents.tolist())), ({name}, {name}), f"{node}.{attr}")
+        # a tangent with no rule to work it out again holds the slope Maya plays
+        for attr, name in (("rotateY", "fast"), ("rotateZ", "slow")):
+            held = clip["knee"].curves[_CHANNEL_OF[attr]]
+            self.assertEqual(set(held.out_tangents.tolist()), {name}, attr)
+            self.assertEqual(set(held.tangent_kinds()[1].tolist()), {"fixed"}, attr)
+        held = clip["hip"].curves["scale_x"]
+        self.assertEqual(held.out_tangents.tolist()[1:3], ["step", "fixed"])
+        held = clip["hip"].curves["translate_z"]
+        self.assertEqual((held.pre_infinity, held.post_infinity), ("oscillate", "cycle"))
+        self.assertTrue(made)
+
+    def test_an_offset_put_into_the_channels_lifts_the_keys(self):
+        _keyed_rig()
+        offset        = np.eye(4)
+        offset[3, :3] = (0.0, 3.0, 0.0)
+        cmds.setAttr("root.offsetParentMatrix", offset.ravel().tolist(), type="matrix")
+        clip = Node("root").serialize_clip(1, 40)
+        held = clip["root"].curves["translate_y"]
+        self.assertTrue(held.valid)
+        np.testing.assert_allclose(held.values - 3.0, cmds.keyframe("root_translateY", query=True, valueChange=True), atol=1e-9)
+        np.testing.assert_allclose(np.asarray(clip["root"].translate_y), held.evaluate(np.arange(1.0, 41.0)), atol=1e-6)
+
+    def test_an_older_cgmath_holds_the_rows_alone(self):
+        _keyed_rig()
+        root = Node("root")
+        want = root.serialize_clip(1, 40)
+        with mock.patch.object(_clip_curves, "holds_curves", return_value=False):
+            with mock.patch.object(_clip_sample, "_stepped", wraps=_clip_sample._stepped) as stepped:
+                got = root.serialize_clip(1, 40)
+            stepped.assert_called_once()
+            self.assertEqual(len(got.curves), 0)
+            self.assert_same_rows(got, want)
+            self.new_scene()
+            made = Transform.create_hierarchy(want)  # its curves are not read either: a key a row
+            self.assertEqual(len(cmds.keyframe("root_rotateX", query=True, timeChange=True)), 40)
+            self.assert_same_rows(made[0].serialize_clip(1, 40), want, exact=False)
+
+    # --- keyed back ---
+    def assert_curves_back(self, made, before, played, names):
+        for (node, attr), was in before.items():
+            curve = cmds.listConnections(f"{names[node]}.{attr}", source=True, destination=False, type="animCurve")[0]
+            now   = _keys_of(curve)
+            label = f"{node}.{attr}"
+            np.testing.assert_allclose(now["times"], was["times"], atol=1e-9, err_msg=label)
+            np.testing.assert_allclose(now["values"], was["values"], rtol=1e-9, atol=1e-9, err_msg=label)
+            self.assertEqual((now["weighted"], now["infinity"]), (was["weighted"], was["infinity"]), label)
+            if (node, attr) not in (("knee", "rotateY"), ("knee", "rotateZ")):  # fast, slow: back as fixed
+                self.assertEqual((now["in"], now["out"]), (was["in"], was["out"]), label)
+            else:
+                self.assertEqual(set(now["out"]), {"fixed"}, label)
+            # Maya holds a tangent in single precision: what it plays is the first scene's to that
+            want = played[(node, attr)]
+            near = 1e-6 * max(1.0, np.abs(want).max())
+            np.testing.assert_allclose(_played(curve, self.FINE), want, rtol=0, atol=near, err_msg=label)
+
+    def test_create_hierarchy_keys_each_curve_as_it_was(self):
+        made   = _keyed_rig()
+        before = {key: _keys_of(curve) for key, curve in made.items()}
+        played = {key: _played(curve, self.FINE) for key, curve in made.items()}
+        clip   = Node("root").serialize_clip(1, 40)
+        self.new_scene()
+        self.undo_on()
+        with self.assertNoLogs(_LOG, level="WARNING"):
+            nodes = Transform.create_hierarchy(clip)
+        self.assert_curves_back(made, before, played, {str(node).rsplit("|", 1)[-1]: str(node) for node in nodes})
+        self.assertEqual(len(cmds.keyframe("knee_scaleY", query=True, timeChange=True)), 40)  # rows alone: a key a row
+        self.assert_same_rows(nodes[0].serialize_clip(1, 40), clip, exact=False)
+        cmds.undo()                                                                           # one undo step, the fixed sides keyed again in it
+        self.assertEqual(cmds.ls(type="animCurve"), [])
+        self.assertFalse(cmds.objExists("root"))
+
+    def test_key_hierarchy_keys_each_curve_as_it_was(self):
+        made   = _keyed_rig()
+        before = {key: _keys_of(curve) for key, curve in made.items()}
+        played = {key: _played(curve, self.FINE) for key, curve in made.items()}
+        clip   = Node("root").serialize_clip(1, 40)
+        cmds.cutKey("root", "hip", "knee", "prop", clear=True)
+        self.assertEqual(cmds.ls(type="animCurve"), [])
+        Node("root").key_hierarchy(clip)
+        self.assert_curves_back(made, before, played, {name: name for name in ("root", "hip", "knee", "prop")})
+
+    def test_a_curve_the_rows_left_is_keyed_a_row(self):
+        _keyed_rig()
+        clip = Node("root").serialize_clip(1, 40)
+        clip.at(5)["root"].rotate_x = 77.0  # a row between two keys: the rows stand, the curve steps back
+        self.assertFalse(clip["root"].curves["rotate_x"].valid)
+        rows = np.asarray(clip["root"].rotate_x).copy()
+        self.new_scene()
+        Transform.create_hierarchy(clip)
+        self.assertEqual(len(cmds.keyframe("root_rotateX", query=True, timeChange=True)), 40)
+        np.testing.assert_allclose([cmds.getAttr("root.rotateX", time=frame) for frame in range(1, 41)], rows, atol=1e-9)
+        self.assertEqual(len(cmds.keyframe("root_rotateY", query=True, timeChange=True)), 4)  # the others: their curves
+
+    def test_a_key_written_on_its_row_is_keyed_with_its_new_value(self):
+        _keyed_rig()
+        clip = Node("root").serialize_clip(1, 40)
+        clip.at(22)["root"].rotate_x = 77.0  # a row on a key: the key takes it
+        self.assertTrue(clip["root"].curves["rotate_x"].valid)
+        self.new_scene()
+        Transform.create_hierarchy(clip)
+        self.assertEqual(cmds.keyframe("root_rotateX", query=True, timeChange=True), [1.0, 9.0, 22.0, 40.0])
+        self.assertAlmostEqual(cmds.keyframe("root_rotateX", query=True, valueChange=True)[2], 77.0, places=9)
+        self.assertEqual(set(cmds.keyTangent("root_rotateX", query=True, outTangentType=True)), {"auto"})
 
 
 # ---------------------------------------------------------------------------------------------

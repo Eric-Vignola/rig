@@ -840,6 +840,10 @@ ikHandle turns). What moves is animated in the clip, the rest is one static
 value, the first frame's. `type=` and `exclude=` pick the nodes, on
 `serialize_hierarchy` too: a node left out goes with what is under it (one
 warning counts what that took of the nodes kept), and is not read at all.
+A channel keyed in Maya keeps its keys beside the rows (`walk.curves`, on
+cgmath 4.2.0 and later): tangents by name, handles, infinities, and
+`create_hierarchy` / `key_hierarchy` key that curve back as it was in
+place of a key a frame.
 
 ```python
 cmds.file(new=True, force=True)

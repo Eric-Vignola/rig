@@ -366,7 +366,10 @@ def _key_options(clip: ClipData, count: int, stepped: bool = False, flat: bool =
     clip 60 frames out: 5e-11). A curve that steps has no slope to carry on, and holds; one
     that cannot climb (`flat`: a visibility, a bool, an enum) cycles plainly where the
     clip's cycle is relative: both as the clip reads them. On a cgmath from before a clip
-    held any of this: linear, a step where `stepped`, constant infinities."""
+    held any of this: linear, a step where `stepped`, constant infinities.
+
+    A channel the clip holds a curve of its own for takes none of these: it is keyed as that
+    curve, with the curve's tangents and infinities (`_clip_curves.keys_of`)."""
     from rig.nodetypes import _clip_sample
 
     timed   = _clip_sample.holds_frame_numbers()
@@ -410,10 +413,16 @@ def _clip_rows(hierarchy: HierarchyData | ClipData, solved: dict, only: set | No
     playback range are not touched. The tangents and the infinities are the clip's
     (`_key_options`): linear between two keys, as the clip reads between two rows, a step
     for a clip whose ``interpolation`` is "step". Read before any node is made, so a NaN
-    (no key takes one) or a missing undo plug-in refuses with nothing made."""
+    (no key takes one) or a missing undo plug-in refuses with nothing made.
+
+    A channel whose rows are baked from a curve of the clip's own (``clip.curves``, cgmath
+    4.2 on) is keyed with that curve in place of a key a row, where the clip says a bridge
+    keys it (`_clip_curves.sources`): its keys on their own frames, its tangents by name,
+    its infinities. Such a row is a `_clip_curves.SourceRow`, which `_key_rows` checks
+    once Maya holds the keys."""
     from cgmath.hierarchy import MAYA_ATTRIBUTE_MAP, ClipData
     from rig import plugins
-    from rig.nodetypes import _clip_sample
+    from rig.nodetypes import _clip_curves, _clip_sample
     from rig.nodetypes.anim_curve import AnimCurve
 
     if not isinstance(hierarchy, ClipData) or not hierarchy.frame_count:
@@ -429,7 +438,19 @@ def _clip_rows(hierarchy: HierarchyData | ClipData, solved: dict, only: set | No
     stepped  = _key_options(hierarchy, count, stepped=True)             # one that holds a whole number
     flat     = _key_options(hierarchy, count, stepped=True, flat=True)  # and cannot climb: visibility, a bool, an enum
     grain    = np.array([_SOLVE_GRAIN if id(node) in solved else 0.0 for node in nodes])[:, None]
+    sources  = _clip_curves.sources(hierarchy)
     rows     = []
+
+    def row(data: Any, attr: str, values: np.ndarray, key: str, how: dict) -> tuple:
+        """The row of one channel: keyed with its curve where the clip holds one to key
+        (`key`, the channel as ``clip.curves`` names it), else with a key a row."""
+        source = sources.get(data.uuid, {}).get(key)
+        if source is None:
+            return data, attr, AnimCurve(values, times=times, **how)
+        made        = _clip_curves.SourceRow((data, attr, _clip_curves.keys_of(source)))
+        made.source = source
+        return made
+
     for channel in ClipData.FRAMED_CHANNELS:
         attr  = MAYA_ATTRIBUTE_MAP[channel]
         axes  = ("XY", "XZ", "YZ") if attr == "shear" else "XYZ"  # Maya's shearXY, shearXZ, shearYZ
@@ -438,13 +459,13 @@ def _clip_rows(hierarchy: HierarchyData | ClipData, solved: dict, only: set | No
         for node, axis in np.argwhere(moved.any(axis=0)).tolist():
             if only is not None and id(nodes[node]) not in only:
                 continue
-            keys = AnimCurve(block[:, node, axis], times=times, **tangents)
-            rows.append((nodes[node], f"{attr}{axes[axis]}", keys))
+            key = f"{channel.lstrip('_')}_{axes[axis].lower()}"
+            rows.append(row(nodes[node], f"{attr}{axes[axis]}", block[:, node, axis], key, tangents))
 
     shown = np.asarray(frames.visibility, dtype=bool)
     for node in np.flatnonzero((shown != shown[:1]).any(axis=0)).tolist():
         if only is None or id(nodes[node]) in only:
-            rows.append((nodes[node], "visibility", AnimCurve(shown[:, node].astype(float), times=times, **flat)))
+            rows.append(row(nodes[node], "visibility", shown[:, node].astype(float), "visibility", flat))
 
     listed = hierarchy.user_channels if _clip_sample.holds_any_user_attribute() else None
     for place, node in enumerate(nodes):
@@ -462,8 +483,7 @@ def _clip_rows(hierarchy: HierarchyData | ClipData, solved: dict, only: set | No
                 leaf = leaves[name][column]
                 kind = attrs[leaf].get("attributeType")
                 how  = flat if kind in ("bool", "enum") else stepped if kind in _clip_sample._WHOLE else tangents
-                keys = AnimCurve(held[:, column], times=times, **how)
-                rows.append((node, leaf, keys))
+                rows.append(row(node, leaf, held[:, column], leaf, how))
 
     for node in nodes:
         if only is not None and id(node) not in only:
@@ -489,14 +509,28 @@ def _clip_rows(hierarchy: HierarchyData | ClipData, solved: dict, only: set | No
 def _key_rows(rows: list[tuple]) -> None:
     """Keys the channels of `rows` (`_clip_rows`, its nodes made) in one statement: every row
     planned, then every curve written. A channel the node has not (a transform's joint
-    orient) is left out, as `_set_values` leaves out its value."""
-    from rig._internal.list import List
+    orient) is left out, as `_set_values` leaves out its value.
 
-    found = [(data.name.find_attr(attr, quiet=True), keys) for data, attr, keys in rows]
-    found = [row for row in found if row[0] is not None]
-    if found:
-        plugs, keys = zip(*found)
-        List(plugs) << list(keys)
+    A row keyed with a curve of the clip's own (a `_clip_curves.SourceRow`) names its
+    tangents, and Maya works a named tangent out by itself: what it made of each is read
+    back, and a curve with a side that is not the clip's is keyed once more, that side
+    "fixed" with the clip's slope (`_clip_curves.settled`), in the same undo step."""
+    from rig._internal.list import List
+    from rig.nodetypes import _clip_curves
+
+    found = [(row[0].name.find_attr(row[1], quiet=True), row) for row in rows]
+    found = [pair for pair in found if pair[0] is not None]
+    if not found:
+        return
+    List([plug for plug, _ in found]) << [row[2] for _, row in found]
+    again = []
+    for plug, row in found:
+        source = getattr(row, "source", None)
+        keys   = None if source is None else _clip_curves.settled(plug, source)
+        if keys is not None:
+            again.append((plug, keys))
+    if again:
+        List([plug for plug, _ in again]) << [keys for _, keys in again]
 
 
 def _held_scale(node: Any, solved: dict) -> np.ndarray | None:
@@ -1477,11 +1511,35 @@ class Transform(DAGNode):
         it), and one warning names every such attribute. A user attribute
         that holds geometry is skipped, as `serialize` skips it.
 
+        A channel keyed in Maya keeps its keys. Where one animation curve of
+        time goes straight into a channel, or into one of its axes, and
+        holds a key on at most half the frames read, the clip holds that
+        curve beside the rows: ``clip["hip"].curves["rotate_x"]``, a cgmath
+        ``AnimCurveData`` (the keys, each side's tangent by Maya's name, a
+        weighted curve's handles, the curve's own infinities). The rows are
+        still what Maya plays on each frame; between two rows the clip
+        reads the curve, and `create_hierarchy` and `key_hierarchy` set its
+        keys back as they are. A tangent with no rule to work it out again
+        (fast, slow, the eased ones) comes across as the slope Maya plays,
+        "fixed". Rows alone, as before: a curve with a key on more than
+        half the frames (a bake), a channel anything else drives (a
+        constraint, an expression, a driven key, an animation layer),
+        rotate curves Maya turns together as a quaternion, a curve cgmath
+        does not play as Maya does on the frames read (a weighted handle
+        far longer than its span, any curve under the scene's time warp),
+        and every channel on a cgmath before 4.2.0.
+
         The scene is left as it was: the timeline is stepped by the API and
         put back, the viewports are not refreshed meanwhile, and the
         selection and the undo queue are unchanged. The graph does evaluate
         on every frame, so what listens to a time change runs (expressions,
-        ``timeChanged`` script jobs).
+        ``timeChanged`` script jobs). With ``channels="driven"``, when
+        every channel recorded is a curve of its own (no constraint, no IK,
+        no offset with an input, no scene time warp), the rows are read off
+        the curves and the timeline goes to the first frame only: what
+        listens to a time change runs once. What was read is checked
+        against Maya's value on the first frame and on up to three more,
+        and a channel that fails steps the timeline as above.
 
         A node moved by its ``offsetParentMatrix`` has the offset put into
         its scale, rotate and translate on every frame, as `serialize` does
@@ -1521,9 +1579,10 @@ class Transform(DAGNode):
             from ``start_frame`` (``start``), `step` frames apart
             (``clip.frame_numbers``; with ``step=1`` a row on every frame,
             as a clip built from a frame count). Between two rows the clip
-            reads a straight line (``clip.sample()``, ``clip.at(n)``).
-            `create_hierarchy` and `key_hierarchy` key it back, each row on
-            the frame it was read on.
+            reads a straight line, or the channel's curve where it holds
+            one (``clip.sample()``, ``clip.at(n)``). `create_hierarchy` and
+            `key_hierarchy` key it back, each row on the frame it was read
+            on, and a channel with a curve as that curve's own keys.
         """
         from rig.nodetypes import _clip_sample
 
@@ -1625,6 +1684,19 @@ class Transform(DAGNode):
         global default tangent is not read. A clip that turns rotate along
         the shorter arc (``rotate_interpolation`` "quaternion") between rows
         set apart is keyed on every whole frame.
+        A channel whose rows are baked from a curve the clip holds
+        (``clip.curves``, cgmath 4.2.0 on: what `serialize_clip` reads off a
+        keyed channel, what an fbx file's own keys load as) is keyed as
+        that curve in place of a key a row: its keys on their own frames,
+        each tangent by its name, a weighted curve's handles, and the
+        curve's own infinities. Maya works a named tangent out by itself:
+        a side it gives another slope than the clip's is keyed "fixed"
+        with the clip's, so the curve plays what the clip reads (to
+        Maya's single precision tangents, 3e-8 of the range measured). A
+        curve that is not valid (rows written between its keys since), one
+        of a part of the clip its keys reach outside of, and one under a
+        clip whose own infinity it does not play (a linear one, or a cycle
+        over other frames than its keys') are keyed a row, as above.
         With `parent` and ``world_space=True`` the roots are
         solved on every frame, against the parent's matrix as it is now, so
         each frame's world matrix is the clip's, and their solved channels are
@@ -1699,7 +1771,9 @@ class Transform(DAGNode):
             clip: A ClipData, keyed as `create_hierarchy` keys one (the same
                 rows: a column that changes gets a curve with a key a row, on
                 the row's frame number; a flat one a plain value, the tangents
-                and the infinities the clip's), or a plain HierarchyData, which
+                and the infinities the clip's; a channel baked from a curve
+                the clip holds, ``clip.curves``, as that curve's own keys,
+                tangents and infinities), or a plain HierarchyData, which
                 poses the nodes, no key (the pose of one frame of a clip is
                 one: ``clip.frames[i]``, or ``clip.at(n)`` by frame number). A
                 channel of a clip with no key takes its value on the clip's

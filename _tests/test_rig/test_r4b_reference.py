@@ -455,8 +455,12 @@ _ALLOWED_SITES = {
     ("nodetypes/skincluster.py", "SkinCluster.transfer_from_meshes", "Mesh"): (
         2, "user input: the source meshes"),
     ("nodetypes/transform.py", "_clip_rows", "AnimCurve"): (
-        4, "no reference: the class call with a sequence makes keys, of a clip's column "
-           "(a channel, a solved root, a node's visibility, a user attribute)"),
+        1, "no reference: the class call with a sequence makes keys, of a solved root's column"),
+    ("nodetypes/transform.py", "_clip_rows.row", "AnimCurve"): (
+        1, "no reference: the class call with a sequence makes keys, of a clip's column "
+           "(a channel, a node's visibility, a user attribute)"),
+    ("nodetypes/_clip_curves.py", "keys_of", "AnimCurve"): (
+        1, "no reference: the class call with a sequence makes keys, of a clip's own curve"),
     # round 4b NC7: the shade specs retired; Material is the node class.
     # re-pinned (decision 2026-10-22, the shade module retired): its
     # convert(x, to), the one Material(x) of a user's input, went

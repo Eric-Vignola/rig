@@ -456,6 +456,24 @@ class TestOptions(_Case):
         k = AnimCurve("n_rotateX").get_keys()
         self.assertAlmostEqual(k.out_slopes[0], 5.0, places=5)  # Maya keeps a tangent in float
 
+    def test_a_fixed_key_beside_a_named_one_holds_the_slope_given(self):
+        """A key is born linear, its two sides apart, and Maya's tangent lock holds the angle
+        between them: with a key of another type beside it, a slope set on one side under the
+        lock turned the other (measured: 0 asked on both sides, -0.49 held on the in side).
+        Each side is set with the lock off, and the lock put back where both sides are one."""
+        n      = _cube("n")
+        times  = [0, 8, 16, 30, 40]
+        names  = ["fixed", "spline", "fixed", "fixed", "fixed"]
+        slopes = [0.0, np.nan, 0.1, -0.2, 0.0]
+        n.ty << AnimCurve([-1.9, 2.0, 2.8, -0.2, 0.05], times=times, in_tangents=names, out_tangents=names,
+                          in_slopes=slopes, out_slopes=slopes)
+        k = AnimCurve("n_translateY").get_keys()
+        np.testing.assert_allclose(np.delete(k.in_slopes, 1), np.delete(slopes, 1), atol=1e-6)
+        np.testing.assert_allclose(np.delete(k.out_slopes, 1), np.delete(slopes, 1), atol=1e-6)
+        self.assertEqual(cmds.keyTangent("n_translateY", query=True, itt=True),  names)
+        self.assertEqual(cmds.keyTangent("n_translateY", query=True, ott=True),  names)
+        self.assertEqual(cmds.keyTangent("n_translateY", query=True, lock=True), [True] * 5)
+
     def test_weights(self):
         n = _cube("n")
         n.sx << AnimCurve([0, 1, 0], weighted=True, in_weights=[1, 2, 3], out_weights=[4, 5, 6])

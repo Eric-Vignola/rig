@@ -68,6 +68,18 @@ which is what the clip holds when nothing is checked).
 
 Values are Maya's internal ones (centimetres, radians), turned into the scene's units once
 at the end, as ``getAttr`` gives them.
+
+Curves. A channel that one animation curve alone drives (`_clip_curves.plain_curve`) comes
+across with that curve's keys beside its rows (``clip.curves``, cgmath 4.2 on), where it
+holds few keys and the rows are what it plays: the clip then reads the curve between two
+rows, and `key_hierarchy` keys it back as it is. When every channel recorded is such a
+curve, or one of its axes with no input, nothing needs the timeline (`_curve_read`): each
+row is the curve's own value on that frame (``MFnAnimCurve.evaluate``, the plug's value bit
+for bit, measured), a whole number channel is read at a time context, and what was read
+is checked against a time context on a few rows (`_suspects`); a failure steps the timeline
+as for any other hierarchy. The timeline still goes to the first frame, for what is not
+recorded. Under the scene's time warp the timeline is stepped (`_time_warped`): it alone
+plays the warp.
 """
 
 from __future__ import annotations
@@ -81,7 +93,7 @@ import numpy as np
 from maya import cmds
 from maya.api import OpenMaya, OpenMayaAnim
 from rig._internal.journal import cmds_edit as _cmds_edit
-from rig.nodetypes import _offsets
+from rig.nodetypes import _clip_curves, _offsets
 
 LOGGER = logging.getLogger(__name__)
 
@@ -132,21 +144,22 @@ class _Plan:
     """What is read on every frame, made once: the plugs, and where each lands."""
 
     __slots__ = (
-        "threes", "three_place", "three_unit", "scalars", "scalar_unit", "visible", "users",
+        "threes", "three_place", "three_unit", "three_solved", "scalars", "scalar_unit", "visible", "users",
         "moved", "moved_node", "fixed",
     )
 
     def __init__(self):
-        self.threes      = []  # MPlug, a compound of three doubles
-        self.three_place = []  # (index in _THREES, node) per plug of `threes`
-        self.three_unit  = []  # "angle", "linear" or None per plug of `threes`
-        self.scalars     = []  # MPlug, one number
-        self.scalar_unit = []  # the same per plug of `scalars`
-        self.visible     = []  # (column of `scalars`, node): a node's visibility
-        self.users       = []  # (node, name, leaves, columns of `scalars`): a user attribute
-        self.moved       = []  # MPlug, an offsetParentMatrix with an input
-        self.moved_node  = []  # the node per plug of `moved`
-        self.fixed       = []  # (node, matrix): an offsetParentMatrix that is set
+        self.threes       = []  # MPlug, a compound of three doubles
+        self.three_place  = []  # (index in _THREES, node) per plug of `threes`
+        self.three_unit   = []  # "angle", "linear" or None per plug of `threes`
+        self.three_solved = []  # True per plug of `threes` an IK solver writes
+        self.scalars      = []  # MPlug, one number
+        self.scalar_unit  = []  # the same per plug of `scalars`
+        self.visible      = []  # (column of `scalars`, node): a node's visibility
+        self.users        = []  # (node, name, leaves, columns of `scalars`): a user attribute
+        self.moved        = []  # MPlug, an offsetParentMatrix with an input
+        self.moved_node   = []  # the node per plug of `moved`
+        self.fixed        = []  # (node, matrix): an offsetParentMatrix that is set
 
 
 # --------------------------------------------------------------------------------------- #
@@ -326,6 +339,7 @@ def _plan(method: str, objs: list, tree: list, mode: str, names: tuple) -> _Plan
                 plan.threes.append(plug)
                 plan.three_place.append((channel, index))
                 plan.three_unit.append(unit)
+                plan.three_solved.append(by_ik and member in _SOLVED_BY_IK)
 
         plug = node.findPlug("visibility", False)
         if "visibility" in asked if mode == "names" else (mode == "all" or plug.isDestination):
@@ -385,6 +399,81 @@ def _stepped(plan: _Plan, times: list, unit: int) -> tuple[np.ndarray, np.ndarra
         for column, plug in enumerate(plan.moved):
             moved[row, column] = _offsets.value(plug)
     return threes, ones, moved
+
+
+def _curves(plan: _Plan) -> tuple[list, list]:
+    """The animation curve that alone drives each number the plan reads
+    (`_clip_curves.plain_curve`), None where there is none: ``(three per plug of threes,
+    one per plug of scalars)``."""
+    threes = [
+        [_clip_curves.plain_curve(plug.child(axis), unit) for axis in range(3)]
+        for plug, unit in zip(plan.threes, plan.three_unit)
+    ]
+    ones = [_clip_curves.plain_curve(plug, unit) for plug, unit in zip(plan.scalars, plan.scalar_unit)]
+    return threes, ones
+
+
+def _time_warped() -> bool:
+    """True when the scene's time warp is on (``time1.enableTimewarp``, with a warp to
+    apply): the timeline then plays every curve on another time than the frame's own, which
+    neither the curve itself nor a time context gives (measured), so only a stepped read is
+    what Maya plays."""
+    if not cmds.objExists("time1.enableTimewarp") or not cmds.getAttr("time1.enableTimewarp"):
+        return False
+    return bool(cmds.listConnections("time1.timewarpIn_Raw", source=True, destination=False))
+
+
+def _whole_columns(plan: _Plan, tree: list) -> set:
+    """The columns of the plan's numbers that hold a whole number: a node's visibility, and a
+    user attribute that is a bool, an enum or an integer. Maya casts a curve's value onto
+    one, so it is read off the plug."""
+    whole = {column for column, _ in plan.visible}
+    for index, _, leaves, columns in plan.users:
+        attrs = tree[index].user_defined_attributes
+        whole.update(column for leaf, column in zip(leaves, columns) if attrs[leaf].get("attributeType") in _WHOLE)
+    return whole
+
+
+def _curve_read(
+    plan:   _Plan,
+    curves: tuple,
+    tree:   list,
+    times:  list,
+    unit:   int,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray] | None:
+    """Every sample of `times` read off the curves (`_curves`), the timeline left where it
+    is, or None when the timeline has to be stepped: a channel has an input that is no
+    curve of its own (a constraint, a connection onto the whole channel), an IK solver
+    writes it, or an offset has an input. The same blocks as `_stepped` gives, in Maya's
+    internal values: a number with a curve is ``MFnAnimCurve.evaluate`` on each time (the
+    plug's value, measured bit for bit), one with no input its value as it is, and a
+    whole number (`_whole_columns`) the plug's at a time context, where Maya casts it."""
+    if plan.moved or any(plan.three_solved):
+        return None
+    for plug, fns in zip(plan.threes, curves[0]):
+        if plug.isDestination or any(fn is None and plug.child(axis).isDestination for axis, fn in enumerate(fns)):
+            return None
+    if any(fn is None and plug.isDestination for plug, fn in zip(plan.scalars, curves[1])):
+        return None
+    moments = [OpenMaya.MTime(time, unit) for time in times]
+    threes  = np.empty((len(times), len(plan.threes), 3))
+    ones    = np.empty((len(times), len(plan.scalars)))
+    for column, (plug, fns) in enumerate(zip(plan.threes, curves[0])):
+        for axis, fn in enumerate(fns):
+            if fn is None:
+                threes[:, column, axis] = plug.child(axis).asDouble()
+            else:
+                threes[:, column, axis] = [fn.evaluate(moment) for moment in moments]
+    whole   = _whole_columns(plan, tree)
+    context = _contexts(times, unit)
+    for column, (plug, fn) in enumerate(zip(plan.scalars, curves[1])):
+        if fn is None:
+            ones[:, column] = plug.asDouble()
+        elif column in whole:
+            ones[:, column] = [plug.asDouble(context(row)) for row in range(len(times))]
+        else:
+            ones[:, column] = [fn.evaluate(moment) for moment in moments]
+    return threes, ones, np.empty((len(times), 0, 4, 4))
 
 
 def _timed(plug: OpenMaya.MPlug, context: OpenMaya.MDGContext, three: bool) -> list:
@@ -506,11 +595,18 @@ def record(
             away = first - 1 if abs(before.asUnits(unit) - (first - 1)) > 1e-9 else first + 1
             control.setCurrentTime(OpenMaya.MTime(away, unit))
         control.setCurrentTime(OpenMaya.MTime(first, unit))
-        tree = read_rest()
-        plan = _plan(method, objs, tree, mode, names)
+        tree   = read_rest()
+        plan   = _plan(method, objs, tree, mode, names)
+        curves = _curves(plan) if _clip_curves.holds_curves() else None
+        read   = None
         if not plan.threes and not plan.scalars and not plan.moved:
             read = np.empty((len(times), 0, 3)), np.empty((len(times), 0)), np.empty((len(times), 0, 4, 4))
-        else:
+        elif curves is not None and mode == "driven" and not _time_warped():
+            # every channel a curve of its own: read off the curves, and checked on a few rows
+            read = _curve_read(plan, curves, tree, times, unit)
+            if read is not None and any(_suspects(plan, times, unit, *read)[:3]):
+                read = None
+        if read is None:
             read = _stepped(plan, times, unit)
             if managed and verify:
                 suspects = _suspects(plan, times, unit, *read)
@@ -529,7 +625,7 @@ def record(
         control.setCurrentTime(before)
         if drawn:
             cmds.refresh(suspend=False)
-    return _clip(method, tree, plan, *read, first, step)
+    return _clip(method, tree, plan, *read, first, step, curves)
 
 
 def _failing(method: str, managed: str, tree: list, plan: _Plan, suspects: tuple) -> str:
@@ -572,11 +668,14 @@ def _clip(
     ones:   np.ndarray,
     moved:  np.ndarray,
     first:  int,
-    step:   int | float = 1,
+    step:   int        | float = 1,
+    curves: tuple      | None  = None,
 ) -> Any:
     """The ClipData of `tree` (the nodes at the first frame) and what was read (`_stepped`):
     each channel one block, a node's visibility, then the user attributes that change,
-    keyable or not, and last the offsets, put into the channels (`_offsets.fold`). An older
+    keyable or not, the offsets, put into the channels (`_offsets.fold`), and last the
+    curves (`_curves`), each kept beside its channel's rows where the rows are what it plays
+    (`_clip_curves.attach`: the rows are never written). An older
     cgmath's clip holds a keyable user attribute only (`holds_any_user_attribute`): there,
     one that changes and is not keyable is keyable in the data, named in one warning.
 
@@ -646,6 +745,31 @@ def _clip(
             offsets[place[index]] = moved[:, column]
     if offsets:
         _offsets.fold(clip, offsets, method)
+
+    if curves is not None and count > 1:
+        numbers = np.asarray(clip.frame_numbers, dtype=float)
+        scales  = _scale(plan.three_unit), _scale(plan.scalar_unit)
+        made    = {}  # a node's ``clip[node].curves``, made once
+
+        def of(index: int) -> Any:
+            if index not in made:
+                made[index] = clip[place[index]].curves
+            return made[index]
+
+        for column, fns in enumerate(curves[0]):
+            channel, index = plan.three_place[column]
+            member = _THREES[channel][0]
+            for axis, fn in enumerate(fns):
+                if fn is not None:
+                    _clip_curves.attach(of(index), f"{member}_{'xyz'[axis]}", fn, scales[0][column], numbers)
+        for column, index in plan.visible:
+            if curves[1][column] is not None:
+                _clip_curves.attach(of(index), "visibility", curves[1][column], 1.0, numbers)
+        animated = {(index, name) for index, name, _ in moving}
+        for index, name, leaves, columns in plan.users:
+            for leaf, column in zip(leaves, columns) if (index, name) in animated else ():
+                if curves[1][column] is not None:
+                    _clip_curves.attach(of(index), leaf, curves[1][column], scales[1][column], numbers)
 
     if marked:
         LOGGER.warning(

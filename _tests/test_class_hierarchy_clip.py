@@ -49,7 +49,7 @@ from rig._internal import anim_keys
 from rig._tests._base import MayaTestCase
 from rig._tests._undo import UndoWalk
 from rig import plugins
-from rig.nodetypes import Joint, Transform, _clip_sample
+from rig.nodetypes import Joint, Transform, _clip_curves, _clip_sample
 
 # the columns `_clip` moves, by node, as a clip's frames name them
 _MOVING = {
@@ -1549,3 +1549,176 @@ class TestBetweenTheKeys(_Case):
             self.assertEqual(_frames(curve), [0.0, 1.0, 2.0], curve)
             self.assertEqual(_infinities(curve), (_CONSTANT, _CONSTANT), curve)
             self.assertEqual(set(cmds.keyTangent(curve, query=True, inTangentType=True)), {"linear"}, curve)
+
+
+# ---------------------------------------------------------------------------------------------
+_CURVES = _clip_curves.holds_curves()
+_ROWS   = "this cgmath's clip holds rows only, no curve"
+
+
+def _with_curves(frames=25):
+    """A clip of two joints, 'b' under 'a', a row a frame, each channel named baked from a
+    curve of its own (``clip.curves``, cgmath 4.2 on): a tangent by each of Maya's names,
+    slopes given, weighted handles, a hold, infinities, a visibility and user attributes.
+    The clip and ``{(node, attribute, channel): curve}``."""
+    from cgmath.hierarchy import AnimCurveData
+
+    pose = HierarchyData(
+        [TransformData("a", node_type="joint"), TransformData("b", node_type="joint", translate=[0.0, 4.0, 0.0])]
+    )
+    b = pose["b"]
+    b.set_parent("a", world_space=False)
+    b.add_user_attribute("weight", 0.5, attribute_type="double")
+    b.add_user_attribute("on", True, attribute_type="bool")
+    last = frames - 1
+    rng  = np.random.default_rng(11)
+    made = {}
+    for at, name in enumerate(("auto", "spline", "clamped", "plateau", "linear", "flat")):
+        node, letter = ("a", "b")[at % 2], "XYZ"[at % 3]
+        made[(node, f"rotate{letter}", f"rotate_{letter.lower()}")] = AnimCurveData(
+            rng.normal(scale=40.0, size=4), [0, 7 + at, 16, last], tangents=name
+        )
+    made[("a", "translateX", "translate_x")] = AnimCurveData(
+        [0.0, 3.0, -1.0, 2.0], [0, 8, 16, last], in_slopes=[0.0, 0.4, -0.1, 0.2], out_slopes=[0.3, -0.2, 0.5, 0.0]
+    )
+    made[("a", "translateY", "translate_y")] = AnimCurveData(
+        [0.0, 3.0, 1.0], [0, 12, last], in_slopes=[0.0, 0.2, -0.1], out_slopes=[0.3, -0.2, 0.0],
+        in_weights=[3.0, 5.0, 2.0], out_weights=[4.0, 2.0, 3.0],
+    )
+    made[("b", "translateZ", "translate_z")] = AnimCurveData(
+        [0.0, 2.0, 0.0], [4, 12, 20], tangents="spline", pre_infinity="oscillate", post_infinity="cycle"
+    )
+    made[("b", "scaleX", "scale_x")] = AnimCurveData(
+        [1.0, 2.0, 1.5, 3.0], [0, 6, 15, last], in_tangents="auto", out_tangents=["auto", "step", "auto", "auto"]
+    )
+    made[("b", "visibility", "visibility")] = AnimCurveData([1, 0, 1],        [0, 10, 20],   tangents="step")
+    made[("b", "weight", "weight")]         = AnimCurveData([0.5, 2.0, -1.0], [0, 12, last], tangents="auto")
+    made[("b", "on", "on")]                 = AnimCurveData([1, 0, 1],        [0, 8, 16],    tangents="step")
+    clip                                    = ClipData(pose, frames=frames, fps=24.0)
+    for (node, _, channel), curve in made.items():
+        clip[node].curves[channel] = curve
+    return clip, made
+
+
+@unittest.skipUnless(_CURVES, _ROWS)
+class TestTheClipsOwnCurves(_Case):
+    """A channel whose rows are baked from a curve the clip holds is keyed as that curve: its
+    keys, each tangent by its name, its handles, its infinities (the decisions of
+    2026-12-19). What Maya plays is what the curve reads, between the keys and past them."""
+
+    FAR = np.arange(-30.0, 55.0, 0.25)
+
+    def assert_curves(self, made, names=None):
+        for (node, attr, _), curve in made.items():
+            name  = (names or {}).get(node, node)
+            found = cmds.listConnections(f"{name}.{attr}", source=True, destination=False, type="animCurve")
+            label = f"{node}.{attr}"
+            self.assertTrue(found, label)
+            times  = cmds.keyframe(found[0], query=True, timeChange=True)
+            values = cmds.keyframe(found[0], query=True, valueChange=True)
+            np.testing.assert_allclose(times, curve.times, atol=1e-9, err_msg=label)
+            np.testing.assert_allclose(values, curve.values, atol=1e-9, err_msg=label)
+            self.assertEqual(cmds.keyTangent(found[0], query=True, weightedTangents=True)[0], curve.weighted, label)
+            want = curve.evaluate(self.FAR)
+            if attr in ("visibility", "on"):
+                want = np.abs(want) >= 0.5
+            got = np.array([cmds.getAttr(f"{name}.{attr}", time=float(frame)) for frame in self.FAR], dtype=float)
+            # Maya holds a tangent in single precision
+            near = 1e-6 * max(1.0, np.abs(curve.values).max())
+            np.testing.assert_allclose(got, np.asarray(want, dtype=float), rtol=0, atol=near, err_msg=label)
+
+    def test_create_hierarchy_keys_each_curve_as_it_is(self):
+        clip, made = _with_curves()
+        with self.assertNoLogs("rig.nodetypes", level="WARNING"):
+            Transform.create_hierarchy(clip)
+        self.assert_curves(made)
+        named = {"a.rotateX": "auto", "b.rotateY": "spline", "a.rotateZ": "clamped",
+                 "b.rotateX": "plateau", "a.rotateY": "linear", "b.rotateZ": "flat"}
+        for plug, name in named.items():
+            curve = cmds.listConnections(plug, source=True, destination=False, type="animCurve")[0]
+            sides = cmds.keyTangent(curve, query=True, inTangentType=True)
+            sides += cmds.keyTangent(curve, query=True, outTangentType=True)
+            self.assertEqual(set(sides), {name}, plug)
+        self.assertEqual(set(cmds.keyTangent("a_translateX", query=True, outTangentType=True)), {"fixed"})
+        self.assertEqual(cmds.keyTangent("b_scaleX", query=True, outTangentType=True)[1], "step")
+        self.assertEqual(_infinities("b_translateZ"), (_OSCILLATE, _CYCLE))
+        self.assertEqual(clip.curves.valid, True)  # the caller's clip is left as it was
+
+    def test_key_hierarchy_keys_the_same(self):
+        clip, made = _with_curves()
+        Transform.create_hierarchy(clip.frames[0])
+        self.assertEqual(_curves(), [])
+        Transform("a").key_hierarchy(clip)
+        self.assert_curves(made)
+
+    def test_a_curve_keyed_twice_is_keyed_the_same(self):
+        clip, made = _with_curves()
+        Transform.create_hierarchy(clip)
+        Transform("a").key_hierarchy(clip)
+        self.assert_curves(made)
+
+    def test_one_undo_step(self):
+        clip, _ = _with_curves()
+        self.undo_on()
+        Transform.create_hierarchy(clip)
+        self.assertTrue(_curves())
+        cmds.undo()
+        self.assertEqual(_curves(), [])
+        self.assertFalse(cmds.objExists("a"))
+        cmds.redo()
+        self.assertEqual(len(cmds.keyframe("a_translateX", query=True, timeChange=True)), 4)
+
+    def test_what_the_curve_does_not_say_alone_is_keyed_a_row(self):
+        for label in ("rows written between the keys", "a part of the frames", "a clip that carries its end slope on"):
+            with self.subTest(label):
+                self.new_scene()
+                clip, made = _with_curves()
+                rows = 25
+                if label == "rows written between the keys":
+                    clip.at(3)["a"].translate_x = 9.0
+                    self.assertFalse(clip["a"].curves["translate_x"].valid)
+                elif label == "a part of the frames":
+                    clip, rows = clip.frames[0:13], 13  # every curve but one holds a key past frame 12
+                else:
+                    clip.post_infinity = "linear"
+                Transform.create_hierarchy(clip)
+                self.assertEqual(len(cmds.keyframe("a_translateX", query=True, timeChange=True)), rows)
+                want = np.asarray(clip["a"].translate_x)
+                got  = [cmds.getAttr("a.translateX", time=float(frame)) for frame in np.asarray(clip.frame_numbers)]
+                np.testing.assert_allclose(got, want, atol=1e-9)
+                if label == "rows written between the keys":
+                    # the others: their curves
+                    self.assertEqual(len(cmds.keyframe("a_rotateX", query=True, timeChange=True)), 4)
+
+    def test_an_older_cgmath_keys_a_row(self):
+        clip, _ = _with_curves()
+        with mock.patch.object(_clip_curves, "holds_curves", return_value=False):
+            Transform.create_hierarchy(clip)
+        self.assertEqual(len(cmds.keyframe("a_translateX", query=True, timeChange=True)), 25)
+        self.assertEqual(set(cmds.keyTangent("a_rotateX", query=True, outTangentType=True)), {"linear"})
+
+    def test_a_clip_off_an_fbx_file_keeps_the_files_keys(self):
+        try:
+            from cgmath.formats._fbx_io import load_sdk
+
+            load_sdk()
+        except Exception as error:  # noqa: BLE001
+            self.skipTest(f"no fbx sdk: {error}")
+        clip, made = _with_curves()
+        folder = tempfile.mkdtemp(prefix="rig_clip_curves_")
+        self.addCleanup(shutil.rmtree, folder, True)
+        path = os.path.join(folder, "curves.fbx")
+        clip.save_fbx(path)
+        back = ClipData.load_fbx(path)
+        Transform.create_hierarchy(back)
+        for (node, attr, channel), curve in made.items():
+            if attr in ("visibility", "on", "weight"):
+                continue
+            found = cmds.listConnections(f"{node}.{attr}", source=True, destination=False, type="animCurve")[0]
+            label = f"{node}.{attr}"
+            times = cmds.keyframe(found, query=True, timeChange=True)
+            np.testing.assert_allclose(times, curve.times, atol=1e-6, err_msg=label)
+            want = curve.evaluate(np.arange(0.0, 24.25, 0.25))
+            got  = [cmds.getAttr(f"{node}.{attr}", time=float(frame)) for frame in np.arange(0.0, 24.25, 0.25)]
+            near = (5e-4 if curve.weighted else 1e-5) * max(1.0, np.abs(curve.values).max())
+            np.testing.assert_allclose(got, want, rtol=0, atol=near, err_msg=label)

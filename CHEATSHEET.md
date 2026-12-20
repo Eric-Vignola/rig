@@ -4212,7 +4212,11 @@ is driven is read, once a frame, and `type=` / `exclude=` pick the nodes;
 `step=` sets the distance between two samples (0.5: two a frame, each a row of
 the clip on its own frame), and a node
 moved by its `offsetParentMatrix` has the offset in its scale, rotate and
-translate ([`nodetypes` section 6](nodetypes/CHEATSHEET.md#6-transform)). The pose of
+translate ([`nodetypes` section 6](nodetypes/CHEATSHEET.md#6-transform)). A
+channel one animation curve drives keeps that curve's keys beside its rows
+(`clip.curves`, cgmath 4.2.0 on), and a clip that holds a curve, Maya's or an
+fbx file's, keys it back as it is: its keys, its tangents by name, its
+infinities. The pose of
 one frame, `clip.frames[i]` or `clip.at(n)` by frame number, is a plain
 `HierarchyData`: it builds the nodes as on that frame,
 without keys ([`nodetypes` section 6](nodetypes/CHEATSHEET.md#6-transform)).
