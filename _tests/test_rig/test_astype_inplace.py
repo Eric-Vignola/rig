@@ -1,9 +1,8 @@
-"""``mat.astype(Cls)`` (and ``Material(name).astype(Cls)``, which replaced the
-retired shade module's convert) converts the object it is called on IN PLACE
-(decision 2026-10-22, option A).
+"""``mat.astype(Cls)`` (and ``Material(name).astype(Cls)``) converts the object
+it is called on IN PLACE.
 
-Maya cannot change a node's type: a new node is built and the old one deleted,
-as before. The same Python object is then re-pointed to the new node (its node
+Maya cannot change a node's type: a new node is built and the old one deleted.
+The same Python object is then re-pointed to the new node (its node
 state, and its class), inside the conversion's one undo step: an undo brings
 the old node AND the old class back on that object, a redo the new ones. Lists
 and dict / set keys holding the object keep working. Other objects of the old

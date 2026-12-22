@@ -1,5 +1,4 @@
-"""Round 5, step A1 (NW6, F17): the validity handles are API 2.0, and a plug
-holds the handle of its node in one slot.
+"""The validity handles are API 2.0; a plug holds the handle of its node in one slot.
 
 A node object's handle (``_objhandle``) is an API 2.0 ``MObjectHandle`` built
 from the MObject its constructor resolved, while the node is alive (the
@@ -16,26 +15,23 @@ A dynamic attr's plug holds the handle of its attribute as ``_attrh``.
   with no owner, dynamic attr plugs and memo entries, every outcome (the value,
   or the error type and message) across a delete, its undo and redo, a flush, a
   new scene, a file open, a reference unload and a same-name re-create after a
-  flush is the one 45d2c13 gave (``_ORACLE_45D2C13``, written by
-  ``runs\\r5\\A1\\gen_oracle.py`` running ``_outcomes`` on rig_r5base).
-* ``TestOneHandlePerPlug`` (F17): an owned plug, its children, elements and
+  flush is the recorded one (``_ORACLE_45D2C13``).
+* ``TestOneHandlePerPlug``: an owned plug, its children, elements and
   parent, its copies, the attrs a node finds, a spec's plug and a component
   element hold their owner's ``_objhandle`` itself; a plug with no owner holds
   the one it took, and its owner's once it casts its node.
 * ``TestOwnerlessHandles``: a plug built from an MPlug holds a valid handle of
-  its own node on the names that took a unique-name round trip before (a
-  non-unique short name, an instance, namespaces, a reference, an underworld
-  curve, a DAG node beside a DG node of its name; at the root, in another
-  namespace and with ``namespace -relativeNames``); 45d2c13 gave every one a
-  handle of its node too (``runs\\r5\\A1\\probe_attr_handles_base.txt``). A
-  null plug holds none.
+  its own node, with no unique-name round trip, on these names (a non-unique
+  short name, an instance, namespaces, a reference, an underworld curve, a DAG
+  node beside a DG node of its name; at the root, in another namespace and
+  with ``namespace -relativeNames``); the oracle gives every one a handle of its
+  node too. A null plug holds none.
 * ``TestAttributeHandles``: every plug of a dynamic attribute holds the handle
-  of its own attribute, taken when it is built (no table, round 5 AF: lead
-  decision 2026-10-02, option c): a plug rebuilt from the MPlug of a dynamic
-  attribute deleted to the undo queue holds it whether or not rig had found
-  that attribute before (45d2c13 held none when it had not), and raises once
-  the attribute is freed; the memo makes no attribute check for an attribute
-  its name no longer finds.
+  of its own attribute, taken when it is built (no table): a plug rebuilt from
+  the MPlug of a dynamic attribute deleted to the undo queue holds it whether
+  or not rig had found that attribute before, and raises once the attribute is
+  freed; the memo makes no attribute check for an attribute its name no longer
+  finds.
 * ``TestSerials``: a plug with no owner of a node deleted to the undo queue
   hashes with the serial its node object had (the serial table keeps the
   node's MObject: an API 2.0 handle gives none for a deleted node), and two
@@ -84,7 +80,7 @@ def _outcome(call):
 
 
 # --------------------------------------------------------------------------- #
-#  The outcomes table (`_outcomes` runs on 45d2c13 too: public API only)
+#  The outcomes table (`_outcomes` uses the public API only)
 # --------------------------------------------------------------------------- #
 
 _FREES = ("delete", "undo", "redo", "flush", "new", "open", "unload", "recreate")
@@ -121,9 +117,8 @@ def _hold(prefix=""):
 
 def _ops(held):
     """The operations whose outcomes are compared, in the order they run. A
-    plug's name is read as rig reads it (`_base._name_of`, decision 6C
-    2026-10-17: str() is the marked name now; the reader raises as str() did at
-    45d2c13)."""
+    plug's name is read as rig reads it (`_base._name_of`: str() is the marked
+    name; the reader raises as str() raises in the oracle)."""
     dg, dag = held["dg"], held["dag"]
     return (
         ("dg.name", lambda: dg.get_name()),
@@ -218,8 +213,7 @@ def _outcomes():
 
 # a line of the package that names an API 1.0 handle, its fn set, the retired
 # plug slots, the retired node-handle lookup and table, the retired
-# attribute-handle table, or imports API 1.0. re-pinned (round 5 AF, lead
-# decision 2026-10-02, option c): `_ATTR_HANDLES` is no longer allowed
+# attribute-handle table, or imports API 1.0; `_ATTR_HANDLES` is not allowed
 _TRIPWIRE = re.compile(
     r"OpenMaya1|_objhandle1|_fn_set1|_cache_api1|_handle1|_attr1|_NODE_HANDLES"
     r"|\b_node_handle\b|_prune_node_handles"
@@ -451,12 +445,8 @@ class TestAttributeHandles(MayaTestCase):
     TEST_START_NEW_SCENE = True
 
     def test_a_plug_rebuilt_from_a_deleted_attributes_mplug(self):
-        # re-pinned (round 5 AF, lead decision 2026-10-02, option c): the plug
-        # holds its own attribute's handle whether or not rig had found the
-        # attribute before, and raises once the delete leaves the undo queue.
-        # 45d2c13 (and A1's table) gave the same where rig had found it, and no
-        # handle where it had not (runs\r5\A1\probe_attr_handles_base.txt, part
-        # 3): such a plug read freed memory after the flush
+        # the plug holds its own attribute's handle whether or not rig had found
+        # the attribute before, and raises once the delete leaves the undo queue
         for readd in (False, True):
             for seen in (True, False):
                 with self.subTest(readd=readd, seen=seen):
@@ -487,11 +477,10 @@ class TestAttributeHandles(MayaTestCase):
                         self.assertEqual(str(ctx.exception), f"{name} already deleted!")
 
     def test_a_handle_is_taken_while_the_name_finds_the_attribute(self):
-        # re-pinned (round 5 AF, lead decision 2026-10-02, option c): no rule
-        # is left to compare with 45d2c13's by-name rule (its own name finds
-        # that attribute): in every state of the attribute, also the ones that
-        # rule answered no for (deleted, its name re-added), a plug takes the
-        # handle of its own attribute, alive while the delete is on the queue
+        # in every state of the attribute, also the ones a by-name rule (its own
+        # name finds that attribute) answers no for (deleted, its name re-added),
+        # a plug takes the handle of its own attribute, alive while the delete is
+        # on the queue
         def by_name(mplug):
             fn = OpenMaya.MFnDependencyNode(mplug.node())
             try:
@@ -530,7 +519,7 @@ class TestAttributeHandles(MayaTestCase):
                 with self.subTest(state=state, plug=name):
                     self.assertIs(taken(mplug), True)
                 found[state, name] = by_name(mplug)
-        # the states 45d2c13's rule gave no handle in are among them
+        # the states the by-name rule gives no handle in are among them
         self.assertEqual(
             sorted({state for (state, _name), finds in found.items() if not finds}),
             ["deleted", "re-added"],
@@ -548,10 +537,9 @@ class TestAttributeHandles(MayaTestCase):
                 cmds.deleteExtension(nodeType="network", attribute="r5Ext", forceDelete=True)
 
     def test_the_memo_check_answers_as_on_45d2c13(self):
-        # the check's name lookup (findPlug) finds what 45d2c13's API 1.0
-        # attribute(name) found, and fails where it raised: the answers across a
-        # rename, its undo, a delete, a re-add of the name and their undo
-        # (45d2c13 gives the same, runs\r5\A1\r5h_on_base_2.txt)
+        # the check's name lookup (findPlug) finds what API 1.0's attribute(name)
+        # finds, and fails where it raises: the answers across a rename, its undo,
+        # a delete, a re-add of the name and their undo
         cmds.undoInfo(state=True, infinity=True)
         cmds.createNode("multiplyDivide", name="hm")
         cmds.addAttr("hm", longName="dynf", shortName="dyf", attributeType="double")
@@ -583,7 +571,7 @@ class TestAttributeHandles(MayaTestCase):
         self.assertTrue(check.isAlive() and check.isValid())
         cmds.deleteAttr("hm.dynf")
         self.assertFalse(check.isAlive() and check.isValid())
-        self.assertIsNone(memoize_module._attr_check(plug))  # 45d2c13's: none
+        self.assertIsNone(memoize_module._attr_check(plug))
         cmds.undo()
         again = memoize_module._attr_check(plug)
         self.assertTrue(again.isAlive() and again.isValid())
@@ -676,7 +664,8 @@ class TestCollectHandles(MayaTestCase):
 
     def test_the_handles_are_the_by_name_routes(self):
         class _Renamed(DGNode):
-            """A DG node class with a naming of its own: named by name. (re-pinned (decision 2026-10-16, the property ban): a node class declares no property, so its own naming is its __str__.)"""
+            """A DG node class with a naming of its own: named by name. (A node class declares
+            no property, so its own naming is its __str__.)"""
 
             def __str__(self):
                 return self.get_fn_set().name()
@@ -716,8 +705,8 @@ class TestCollectHandles(MayaTestCase):
 # the text of a freed node's error, after the node's class or name
 _FREED = " node (freed by a new scene, a file open or a reference unload) already deleted!"
 
-# The outcomes `_outcomes` gave on 45d2c13 (rig_r5base), written by
-# runs\r5\A1\gen_oracle.py: {free: {op: ["returns", value] or ["raises", type, message]}}
+# The recorded outcomes of `_outcomes`:
+# {free: {op: ["returns", value] or ["raises", type, message]}}
 _ORACLE_45D2C13 = {
     'delete': {
         'dag.attr':        ['raises', 'RuntimeError', 'xf already deleted!'],

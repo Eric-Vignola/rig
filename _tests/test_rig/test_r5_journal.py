@@ -1,4 +1,4 @@
-"""Round 5, D1: the statement journal (``rig._internal.journal``).
+"""The statement journal (``rig._internal.journal``).
 
 `TestBarrierLint` keeps the barrier rule true: every ``maya.cmds`` edit rig makes goes
 through ``cmds_edit.<command>`` (or ``mel_eval``), which registers the pending journal
@@ -6,12 +6,11 @@ first; only ``createNode``, ``loadPlugin`` and the member add of a node a contai
 just made stay raw.
 
 The journal tests drive it with test-only edits (an ``MDGModifier`` applied, then
-``journal.add``): nothing in rig journals an edit yet (D2 / D3 will). `TestJournal` is the
-mechanism (nesting, exceptions, generators, call-outs, registration at depth 0, a failed
-registration, undo off, chunks, the new / open discard); `TestBarriers` the barrier sites;
-`TestStatementEntries` that the library's entry points are statements; `TestUserCodeOrder`
-the call-outs (CR-5): code a user wrote runs after what the statement journaled before it,
-in the undo queue too.
+``journal.add``). `TestJournal` is the mechanism (nesting, exceptions, generators, call-outs,
+registration at depth 0, a failed registration, undo off, chunks, the new / open discard);
+`TestBarriers` the barrier sites; `TestStatementEntries` that the library's entry points are
+statements; `TestUserCodeOrder` the call-outs: code a user wrote runs after what the
+statement journaled before it, in the undo queue too.
 """
 
 import ast
@@ -89,9 +88,8 @@ NON_BARRIER = frozenset({"createNode", "loadPlugin"})
 
 # (file, enclosing function, command) allowed to call an EDIT / DUAL command raw: the member
 # add of a node container.createNode just made (`_add` registers first for any other node;
-# round 6 S0 moved the call from `_ContainerStack._add` into `_send_members`, rig's one
-# addNode route); an undo chunk's close, which runs after its own barrier() whatever that
-# barrier does
+# the call is in `_send_members`, rig's one addNode route); an undo chunk's close, which runs
+# after its own barrier() whatever that barrier does
 RAW_SITES = frozenset({
     ("_internal/container.py", "_send_members", "container"),
     ("_internal/undo.py", "_Chunk.__exit__", "undoInfo"),
@@ -112,7 +110,7 @@ EXCLUDED_FILES = frozenset({"_internal/journal.py", "plugins/undoable_api_comman
 GETATTR_ALLOWED = ("bridges/commands.py", "plugins/")
 
 # (file, enclosing function) where a .doIt may apply an API edit: the journaled modifiers (the
-# fast paths' _apply; R5 DFIX removed B0's unused helper), and the mesh edits' bodies, which
+# fast paths' _apply), and the mesh edits' bodies, which
 # run inside the undo command (anywhere else an edit would be applied outside the journal and the undo command)
 DOIT_ALLOWED = frozenset({
     ("_internal/api_edits.py", "_apply"),
@@ -280,7 +278,7 @@ class TestBarrierLint(unittest.TestCase):
             "def f():\n    mel.eval('x;')\n": "mel.eval in f",
             "def f():\n    getattr(cmds, 'setAttr')('a.tx', 1)\n": "getattr(cmds, ...) in f",
             "def f(m):\n    m.doIt()\n": ".doIt in f",
-            # D1FIX: the forms the lint missed
+            # indirect forms (an alias, a partial, map, maya.cmds / maya.mel through maya, a doIt)
             "def f():\n    s = cmds.setAttr\n    s('a.tx', 1)\n": "uncalled cmds.setAttr in f",
             "def f():\n    functools.partial(cmds.delete, 'a')()\n": "uncalled cmds.delete in f",
             "def f(nodes):\n    list(map(cmds.delete, nodes))\n": "uncalled cmds.delete in f",
@@ -326,8 +324,7 @@ class TestBarrierLint(unittest.TestCase):
                 self.assertEqual(self.lint(source), [])
         # a literal query=False is an edit
         self.assertEqual(len(self.lint("def f():\n    cmds.sets('s', query=False)\n")), 1)
-        # the allowed places (round 6 S0, rig's one addNode route: the raw member add moved
-        # from _ContainerStack._add into _send_members, re-pinned here)
+        # the allowed places (rig's one addNode route: the raw member add is in _send_members)
         self.assertEqual(self.lint("def _send_members(leaf, names, made):\n"
                                    "    cmds.container('c', edit=True, addNode=['n'])\n",
                                    rel="_internal/container.py"), [])
@@ -339,7 +336,7 @@ class TestBarrierLint(unittest.TestCase):
                                        rel="_internal/container.py")), 1)
         self.assertEqual(self.lint("class _Chunk:\n    def __exit__(self, *exc):\n"
                                    "        cmds.undoInfo(closeChunk=True)\n", rel="_internal/undo.py"), [])
-        # a mel.eval in get_deformers is no query site any more; a doIt elsewhere in those files is not
+        # a mel.eval in get_deformers is no query site; a doIt elsewhere in those files is not
         self.assertEqual(len(self.lint("class DAGNode:\n    def get_deformers(self):\n        mel.eval('x')\n",
                                        rel="nodetypes/dag_node.py")), 1)
         self.assertEqual(len(self.lint("def f(m):\n    m.doIt()\n", rel="plugins/__init__.py")), 1)
@@ -586,8 +583,7 @@ class TestJournal(_JournalCase):
         self.assertEqual(entry(1, y=3), 4)
 
     def test_statement_and_run_statement_share_one_implementation(self):
-        # fix (c): the decorator's outermost call is run_statement; a nested one only tests
-        # the flag
+        # the decorator's outermost call is run_statement; a nested one only tests the flag
         @journal.statement
         def edit(x):
             return x
@@ -686,7 +682,7 @@ class TestJournal(_JournalCase):
         self.assertFalse(journal.rig_code(lambda: None))
 
     def test_rig_code_keeps_no_function_alive(self):
-        # fix (a): the cache holds module names only (D1FIX: it was a weak dict)
+        # the cache holds module names only
         def users():
             pass
 
@@ -699,7 +695,7 @@ class TestJournal(_JournalCase):
         self.assertIsNone(held())
 
     def test_a_journal_walks_every_op_when_one_raises(self):
-        # fix (b): never half undone or redone silently
+        # never half undone or redone silently
         log   = []
         ops   = [_Spy("A", log), _Spy("B", log, fail=True), _Spy("C", log), _Spy("D", log, fail=True)]
         entry = journal._Journal(ops)
@@ -726,7 +722,7 @@ class TestJournal(_JournalCase):
         self.addCleanup(patch.stop)
 
     def test_a_failed_registration_reverts_and_says_so(self):
-        # fix (d), the forced-unload flush
+        # the forced-unload flush
         self.forced_unload_state()
 
         @journal.statement
@@ -772,7 +768,7 @@ class TestJournal(_JournalCase):
         self.assertTrue(self.queue_empty())
 
     def test_a_failed_registration_keeps_the_statements_own_error(self):
-        # D1FIX: the body raised, then the end-of-statement registration failed: the body's
+        # the body raised, then the end-of-statement registration failed: the body's
         # error propagates unchanged (the same object), the failure a note of it
         self.forced_unload_state()
         error = ValueError("the user's error")
@@ -802,7 +798,7 @@ class TestJournal(_JournalCase):
         self.assertEqual(self.values(), (1.0, 0.0))
 
     def test_a_failed_registration_at_a_chunks_close_closes_it(self):
-        # D1FIX: the close runs whatever the chunk's barrier does
+        # the close runs whatever the chunk's barrier does
         self.forced_unload_state()
 
         @journal.statement
@@ -834,7 +830,7 @@ class TestJournal(_JournalCase):
         self.chunk_is_closed()
 
     def test_a_failed_registration_in_a_create_deletes_what_it_made(self):
-        # D1FIX, D3's shape: the create's values journaled and their registration failing:
+        # the create's values journaled and their registration failing:
         # reverted, the node deleted (a create that raises leaves nothing), the chunk closed
         done = self.journaled_float_sets()
         self.forced_unload_state()
@@ -853,7 +849,7 @@ class TestJournal(_JournalCase):
                 self.assertEqual(cmds.undoInfo(query=True, chunkName=True), "")
 
     def test_a_keyword_named_fn_reaches_the_callee(self):
-        # D1FIX: user_call's own parameter is positional-only
+        # user_call's own parameter is positional-only
         def users(fn=None):
             return ("users", fn)
 
@@ -887,7 +883,7 @@ class TestJournal(_JournalCase):
         self.assertEqual(seen, [1, 2])
 
     def test_the_first_journaled_edit_registers_the_scene_callbacks(self):
-        # D1FIX: an import before Maya was initialised registers them before the pending
+        # an import before Maya was initialised registers them before the pending
         # list exists that they would drop
         seen = []
 
@@ -903,7 +899,7 @@ class TestJournal(_JournalCase):
         self.assertEqual(self.values(), (0.0, 0.0))
 
     def test_a_list_is_made_without_a_statement(self):
-        # D1FIX: List() stores its private state directly (no statement entry)
+        # List() stores its private state directly (no statement entry)
         with mock.patch.object(journal, "run_statement", wraps=journal.run_statement) as run:
             items = List([1.0, 2.0])
         run.assert_not_called()
@@ -999,11 +995,11 @@ class TestJournal(_JournalCase):
         # reachable only from code that opens a file inside a statement without a barrier
         # (a user's MMessage callback); here the statement's body itself does
         self.assertTrue(journal._register_scene_callbacks())
-        # kBeforeNew, kBeforeOpen, (R5 D3) the Undo and Redo events (the redo queue, journal.add),
-        # and (R5 DFIX) a node removal and the reference unload / remove / load / import (a user's
-        # callback inside a statement: journal._before_removal); re-pinned (decisions
-        # 1A / 6C 2026-10-17, the List rule's scene epoch): kAfterNew, kAfterOpen,
-        # kAfterUnloadReference and kAfterRemoveReference settle a removal (journal._settle)
+        # kBeforeNew, kBeforeOpen, the Undo and Redo events (the redo queue, journal.add), and a
+        # node removal and the reference unload / remove / load / import (a user's callback
+        # inside a statement: journal._before_removal); kAfterNew, kAfterOpen,
+        # kAfterUnloadReference and kAfterRemoveReference settle a removal (journal._settle, the
+        # List rule's scene epoch)
         self.assertEqual(len(callbacks.registered_ids(journal.__name__)), 13)
         folder = tempfile.mkdtemp(prefix="rig_r5_journal_")
         self.addCleanup(shutil.rmtree, folder, ignore_errors=True)
@@ -1033,8 +1029,8 @@ class TestJournal(_JournalCase):
                     cmds.file(path, open=True, force=True)
 
     def test_register_api_edit_joins_the_statement(self):
-        # R5 DFIX: B0's _register_api_edit had no caller left; its successor is the fast paths'
-        # api_edits._apply (the modifier applied, then journal.add)
+        # _register_api_edit's successor is the fast paths' api_edits._apply (the modifier
+        # applied, then journal.add)
         @journal.statement
         def edit():
             for name, value in (("a.d1", 5.0), ("a.d2", 6.0)):
@@ -1089,8 +1085,8 @@ class TestBarriers(_JournalCase):
         self.assertEqual(self.values(), (0.0, 0.0))
 
     def test_rigs_cmds_edits(self):
-        # re-pinned (round 5 D2): a connect into a free dst is journaled now (2 pending:
-        # the set and the connect); its cmds route, with the fast paths off, is a barrier
+        # a connect into a free dst is journaled (2 pending: the set and the connect); its
+        # cmds route, with the fast paths off, is a barrier
         self.assertEqual(self.pending_after(lambda: Node("a").d2 << Node("m").outputX), 2)
         self.undo_steps(1)
         with mock.patch.object(journal, "API_EDITS", False):
@@ -1171,8 +1167,8 @@ class TestStatementEntries(MayaTestCase):
                        Node.__dict__["define"].__func__, Material.create.__func__, Material.define.__func__,
                        Material.astype, Lambert.create.__func__, Transform.create_hierarchy.__func__,
                        Follicle.create_on_mesh.__func__],
-            # round features s7: each load, from the class (it creates) and from a node (it
-            # updates), and the hierarchy's typed create
+            # each load, from the class (it creates) and from a node (it updates), and the
+            # hierarchy's typed create
             "load": [getattr(cls, name).__func__ for cls, name in (
                 (Mesh, "load"), (NurbsCurve, "load"), (NurbsSurface, "load"), (SkinCluster, "load"),
                 (BlendShape, "load"), (Transform, "load_hierarchy"), (Joint, "load_hierarchy"),
@@ -1217,9 +1213,9 @@ class TestStatementEntries(MayaTestCase):
 
 
 class TestUserCodeOrder(_JournalCase):
-    """CR-5: code a user wrote that rig calls inside a statement (a spec's apply, a
-    post_create, ...) runs after what the statement journaled before it: one undo reverts
-    the user's edit, the next the statement's journal."""
+    """Code a user wrote that rig calls inside a statement (a spec's apply, a post_create,
+    ...) runs after what the statement journaled before it: one undo reverts the user's
+    edit, the next the statement's journal."""
 
     def spec_case(self, plain_call=False):
         class UsersSpec(_AttrSpec):
@@ -1253,7 +1249,7 @@ class TestUserCodeOrder(_JournalCase):
         self.assertEqual(self.spec_case(plain_call=True), [0.0, 5.0])
 
     def output_spec_case(self, make, plain_call=False):
-        # D1FIX: ``node >> spec`` (and ``List([node]) >> spec``) runs a user's spec's apply
+        # ``node >> spec`` (and ``List([node]) >> spec``) runs a user's spec's apply
         # through journal.user_call too (_apply_spec_as_output)
         from rig._internal import node as node_module
 
@@ -1302,7 +1298,7 @@ class TestUserCodeOrder(_JournalCase):
             return cmds.isConnected("m.outputX", "k.input1X")
 
         if plain_call:
-            # re-pinned (decision 2026-10-16, the journal imports are private in public modules)
+            # the journal imports are private in public modules
             with mock.patch.object(dg_node_module, "_user_call", lambda fn, *x, **k: fn(*x, **k)):
                 journal.run_statement(body, (), {})
         else:

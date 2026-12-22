@@ -161,7 +161,7 @@ class TestValueNoSeedIndependent(MayaTestCase):
 
 
 # --------------------------------------------------------------------- #
-#  v4.M -- container + published-attribute wrap (third_party.rig style)
+#  container + published-attribute wrap
 # --------------------------------------------------------------------- #
 
 

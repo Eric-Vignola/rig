@@ -1,24 +1,24 @@
-"""Round 5 D2: connects through the API (`rig._internal.api_edits.api_connect`).
+"""Connects through the API (`rig._internal.api_edits.api_connect`).
 
 A connect into a free destination is an ``MDGModifier``, journaled: a statement's connects
 are one undo step. Every other connect, and every connect whose guard fails, takes the cmds
-route, which raises today's errors. The approved differences (2026-10-02): one undo
-step per statement for its API edits, the DG order in the .ma after undo-all then redo-all,
-and one extra Maya ``Error:`` line on an incompatible-type connect.
+route, which raises cmds' errors. The differences: one undo step per statement for its API
+edits, the DG order in the .ma after undo-all then redo-all, and one extra Maya ``Error:``
+line on an incompatible-type connect.
 
-* `TestTheRoute`: which connects take the API (V10: no ``cmds.connectAttr`` for
+* `TestTheRoute`: which connects take the API (no ``cmds.connectAttr`` for
   ``a.tx << b.ty``), and that every guard case gives the cmds route's outcome (the API on and
   off in the same process: exception, chain, connections, values).
-* `TestStatementGranularity` (V6, with the CR-13 dangling check after every undo / redo step):
+* `TestStatementGranularity` (with the dangling check after every undo / redo step):
   a statement's connects are one step; the steps and states between statements, user cmds
-  interleaved, chunks, a raising List connect, CR-5 with a real connect, queue eviction.
+  interleaved, chunks, a raising List connect, a call-out with a real connect, queue eviction.
 * `TestReferenceEdits`: a connect on a referenced node records the same reference edits on
   both routes, and its undo removes them.
-* `TestPluginLoading` (decision U1, U2): rig's plug-in loads at the first API connect
+* `TestPluginLoading`: rig's plug-in loads at the first API connect
   (by full path, else by name); when it cannot load, connects take cmds with one warning per
   session and the edits with no other undoable route raise a clear error; an unload is refused
   until flushUndo.
-* `TestTheBuild` (V10): rail_spine's registrations per build.
+* `TestTheBuild`: rail_spine's registrations per build.
 """
 
 import contextlib
@@ -120,9 +120,8 @@ class _UserPlug(Plug):
 
 
 class _UserNamed(Transform):
-    """A user's node class with its own naming: the cmds route. Re-pinned
-    (decision 2026-10-16, the property ban): a node class declares no property, so
-    its own naming is its ``__str__``."""
+    """A user's node class with its own naming: the cmds route. A node class
+    declares no property, so its own naming is its ``__str__``."""
 
     def __str__(self):
         return self.get_fn_set().partialPathName()
@@ -322,13 +321,13 @@ class TestTheRoute(_ApiCase):
                 if route == "api" or label != "incompatible types":
                     self.assertEqual(printed_on, printed_off)
                 else:
-                    # the approved difference: the API connect's doIt prints its Error: line
+                    # the one difference here: the API connect's doIt prints its Error: line
                     self.assertEqual(len(printed_on), len(printed_off) + 1)
                     self.assertIn("not compatible", printed_on[0])
 
     def test_a_failed_api_connect_chains_no_api_error(self):
-        # CR-6: the incompatible types fail the API's doIt; its except block ends inside the
-        # helper, so the cmds route's error and chain are today's
+        # the incompatible types fail the API's doIt; its except block ends inside the
+        # helper, so the error and chain are the cmds route's
         for api in (True, False):
             with self.subTest(api=api), mock.patch.object(journal, "API_EDITS", api):
                 with self.assertRaisesRegex(RuntimeError, "not compatible") as raised:
@@ -339,7 +338,7 @@ class TestTheRoute(_ApiCase):
 
 
 class TestStatementGranularity(_ApiCase):
-    """V6: a statement's connects are one undo step, with the dangling check after each."""
+    """A statement's connects are one undo step, with the dangling check after each."""
 
     def test_one_connect_is_one_step(self):
         Node("a").tx << Node("b").ty
@@ -370,8 +369,8 @@ class TestStatementGranularity(_ApiCase):
         self.assertEqual(self.count_steps(), 1)
 
     def test_value_sets_stay_cmds_steps(self):
-        # with the API off, node.t << (1, 2, 3) is three cmds steps (R5 D3 journals them:
-        # test_r5_api_sets.TestStatementGranularity, one step)
+        # with the API off, node.t << (1, 2, 3) is three cmds steps (with it, one journaled
+        # step: test_r5_api_sets.TestStatementGranularity)
         with mock.patch.object(journal, "API_EDITS", False):
             Node("a").t << (1, 2, 3)
         self.assertEqual(self.count_steps(), 3)
@@ -472,7 +471,7 @@ class TestStatementGranularity(_ApiCase):
         self.assertEqual(self.count_steps(), 2)
 
     def test_a_post_create_disconnect_of_a_journaled_connect(self):
-        # CR-5 with a real connect: the journal, then the user's disconnect
+        # a call-out with a real connect: the journal, then the user's disconnect
         class UsersTransform(Transform):
             @classmethod
             def post_create(cls, new_node_name, *args, **kwargs):
@@ -581,9 +580,9 @@ class TestReferenceEdits(_ApiCase):
 
 
 class TestPluginLoading(_ApiCase):
-    """U1: rig's plug-in loads at the first API connect, by full path, else by name; when it
+    """Rig's plug-in loads at the first API connect, by full path, else by name; when it
     cannot load, connects take cmds (one warning per session) and the edits with no other
-    undoable route raise a clear error. U2: an unload is refused while journals are queued."""
+    undoable route raise a clear error. An unload is refused while journals are queued."""
 
     NOT_FOUND = 'Plug-in, "undoable_api_command", was not found on MAYA_PLUG_IN_PATH.'
 
@@ -677,7 +676,7 @@ class TestPluginLoading(_ApiCase):
             self.assertIn("MAYA_PLUG_IN_PATH", plugins._plugin_whereabouts())
 
     def test_an_unload_is_refused_until_flush_undo(self):
-        # U2: the build's journals use the plug-in
+        # the build's journals use the plug-in
         Node("a").tx << Node("b").ty
         with self.assertRaisesRegex(RuntimeError, "still in use"):
             cmds.unloadPlugin(PLUGIN)
@@ -705,7 +704,7 @@ class TestPluginLoading(_ApiCase):
 
 
 class TestTheBuild(_ApiCase):
-    """V10: rail_spine's registrations and connects per build."""
+    """rail_spine's registrations and connects per build."""
 
     def test_rail_spine(self):
         from rig.examples import rail_spine as rs
@@ -739,9 +738,9 @@ class TestTheBuild(_ApiCase):
                 mock.patch.object(cmds, "connectAttr", wraps=cmds.connectAttr) as cmds_connect:
             rs.create_rail(pcs, u, scale_controls=pcs, orient_controls=pcs, degree=3, periodic=False,
                            aim_axis=1, up_axis=0, debug=True)
-        # plan_D V10: at most 860 (R5 D3 journals the value sets, so few set barriers are left)
+        # at most 860 (the value sets are journaled, so few set barriers are left)
         self.assertLessEqual(counts["register"], 860)
         self.assertLessEqual(counts["register"] - counts["set barriers"], 860)
-        # 4,401 API connections (4,559 before sequence(ends=) took over the per-rider clamps)
+        # 4,401 API connections (sequence(ends=) does the per-rider clamps)
         self.assertGreater(counts["api"], 4300)
         self.assertLess(cmds_connect.call_count, 100)

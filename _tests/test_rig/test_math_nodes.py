@@ -96,7 +96,7 @@ class TestConstantMatrix(MayaTestCase):
         self.assertEqual(list(flat), [1, 0, 0, 0, 0, 2, 0, 0, 0, 0, 3, 0, 4, 5, 6, 1])
 
     def test_short_vector_still_uses_network(self):
-        # Sizes 1-4 keep the existing network + value sidecar.
+        # Sizes 1-4 keep the network + value sidecar.
         plug = constant([0.1, 2.3, 0.0])
         self.assertEqual(cmds.nodeType(str(plug).split(".")[0]), "network")
         self.assertTrue(str(plug).endswith(".value"))
@@ -106,9 +106,8 @@ class TestConstantMatrix(MayaTestCase):
 
         plug      = constant(np.eye(4), name="gc_test_const")
         node_name = str(plug).split(".")[0]
-        # Rig-owned so cleanup() can find it. Re-pinned (round 6, decision:
-        # the in-session cleanup registry): owned through the registry, no
-        # __rig__ tag by default.
+        # Rig-owned so cleanup() can find it: owned through the in-session
+        # cleanup registry, no __rig__ tag by default.
         from rig._internal.container import _is_rig_owned
 
         self.assertTrue(_is_rig_owned(node_name))
@@ -154,8 +153,8 @@ class TestPlusMinusAverageRegression(MayaTestCase):
     BOTH operand inputs wired to ``input1D[0]`` and ``input1D[1]``,
     NOT an empty wrapper.
 
-    Triggered by the multi-root auto-index fix (``_inject_value`` now
-    auto-indexes ``node.input1D << x`` to the next free slot).
+    Guards the multi-root auto-index (``_inject_value`` auto-indexes
+    ``node.input1D << x`` to the next free slot).
     """
 
     TEST_START_NEW_SCENE = True
@@ -187,10 +186,10 @@ class TestPlusMinusAverageRegression(MayaTestCase):
 
     def test_compound_plus_literal_vector(self):
         # Regression (compound Plug + literal vec3): must sum per-channel,
-        # matching ``compound + compound``. Pre-fix this crashed with an
-        # InjectionError on ``add1.input3D[0].input3Dx`` -- a bare
-        # ``input3D << [x, y, z]`` spread one scalar per index instead of one
-        # vec3 into a single index.
+        # matching ``compound + compound``. A bare ``input3D << [x, y, z]``
+        # spreading one scalar per index instead of one vec3 into a single
+        # index would crash with an InjectionError on
+        # ``add1.input3D[0].input3Dx``.
         n = Node.create("transform", name="n")
         n.t << [1.0, 2.0, 3.0]
         out = Node.create("transform", name="out")
@@ -206,8 +205,8 @@ class TestPlusMinusAverageRegression(MayaTestCase):
 
     def test_literal_vector_plus_compound_operand_order(self):
         # __radd__: literal-first must equal plug-first (no index spread).
-        # Pre-fix this silently returned [16, 17, 18] (literal spread across
-        # indices 0/1/2, plug appended at index 3).
+        # A literal spread across indices 0/1/2, plug appended at index 3,
+        # would silently return [16, 17, 18].
         n = Node.create("transform", name="n")
         n.t << [1.0, 2.0, 3.0]
         out = Node.create("transform", name="out")
@@ -224,7 +223,7 @@ class TestPlusMinusAverageRegression(MayaTestCase):
 
     def test_compound_plus_scalar_literal_still_broadcasts(self):
         # Guard: compound + scalar literal must keep broadcasting (5 ->
-        # (5,5,5)) via the unchanged auto-append ``<<`` path.
+        # (5,5,5)) via the auto-append ``<<`` path.
         n = Node.create("transform", name="n")
         n.t << [1.0, 2.0, 3.0]
         out = Node.create("transform", name="out")
@@ -234,7 +233,7 @@ class TestPlusMinusAverageRegression(MayaTestCase):
     def test_compound_plus_scalar_plug_still_broadcasts(self):
         # Guard: compound + scalar PLUG must still broadcast. A scalar Plug is
         # a str-subclass so ``_is_sequence`` is False and it keeps the
-        # auto-append branch (NOT the new literal-vector index path).
+        # auto-append branch (NOT the literal-vector index path).
         n = Node.create("transform", name="n")
         n.t << [1.0, 2.0, 3.0]
         m = Node.create("transform", name="m")

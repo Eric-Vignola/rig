@@ -27,7 +27,7 @@ Two user-facing classes carry the language:
     node``), and an instanced node names its plugs through that node's path.
 
   * :class:`Container` -- a node class (a ``DGNode`` subclass) for Maya
-    container nodes. Adds the (DORMANT in v1) publish API.
+    container nodes. Adds the publish API.
 
   * :class:`List` -- vectorised broadcast list (NumPy-style strict).
 
@@ -275,7 +275,7 @@ from rig.nodetypes.errors import (
     NodeTypeError,
 )
 
-# v4.T: Re-export the spec submodule's public API for top-level
+# Re-export the spec submodule's public API for top-level
 # ergonomic imports. Spec types are value types used inline
 # (e.g. ``obj << Float("foo")``), so the ``spec.*`` prefix adds
 # verbosity without semantic clarity. The ``rig.spec.*`` paths
@@ -362,18 +362,18 @@ __all__ = [
     "vectorize",
     # Version-dispatch framework
     "NodeOp",
-    # Function libraries (v2.A)
+    # Function libraries
     "functions",
     "trigonometry",
-    # Function libraries (v2.B)
+    # Function libraries
     "matrix",
     "vector",
     "quaternion",
     "euler",
-    # Function libraries (v2.C)
+    # Function libraries
     "interpolate",
     "tween",
-    # Function libraries (v2.D)
+    # Function libraries
     "random",
     # Membership grammar
     "membership",
@@ -395,7 +395,7 @@ __all__ = [
     "to_matrix",
     # numpy.interp (rig.interpolate.interp)
     "interp",
-    # Spec types (v4.T -- re-exported from rig.spec for ergonomic imports)
+    # Spec types (re-exported from rig.spec for ergonomic imports)
     "Angle",
     "Bool",
     "Color",
@@ -414,7 +414,7 @@ __all__ = [
     "Time",
     "Typed",
     "Vector",
-    # Spec modifiers (v4.T)
+    # Spec modifiers
     "destroy",
     "hide",
     "lock",

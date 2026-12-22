@@ -1,10 +1,10 @@
-"""Round 6 S2 (decision 1A): the member add of a node ``container.createNode``
-made is deferred and sent once per statement.
+"""The member add of a node ``container.createNode`` made is deferred and sent
+once per statement.
 
 ``container._add(node, made=True)`` keeps its frame bookkeeping and its locked-leaf
 refusal, and puts ``(leaf, node)`` on ``journal._S.members``; `container._flush_members`
 sends one ``container -edit -addNode -force`` per run of consecutive entries with the
-same leaf (through S0's `_add_members`), the names read then, an invalid node dropped.
+same leaf (through `_add_members`), the names read then, an invalid node dropped.
 
 * ``TestOneAddPerStatement``: k nodes, one call, the same member order.
 * ``TestFlushPoints``: every flush point (the statement's end, normal or raising; an
@@ -12,10 +12,10 @@ same leaf (through S0's `_add_members`), the names read then, an invalid node dr
   call; a ``cmds_edit`` / ``mel_eval`` not in ``NO_MEMBERSHIP``) and the commands that
   do not flush.
 * ``TestEditsOfAPendingNode``: a rename, a delete or a lock of a pending node.
-* ``TestErrors``: a statement that raises keeps today's membership; a flush failure is
+* ``TestErrors``: a statement that raises keeps the membership; a flush failure is
   a note of the statement's own exception.
 * ``TestUndoInsideAContainer``: the one-undo-step checks run INSIDE ``with
-  container()`` (the critic's fix: the flush at an undo chunk's close).
+  container()`` (the flush at an undo chunk's close).
 * ``TestContainerRoute``: the lint that every rig ``cmds.container`` /
   ``cmds_edit.container`` call goes through ``journal.container_cmd``.
 """
@@ -71,7 +71,7 @@ class TestOneAddPerStatement(_Case):
         names = [str(n) for n in nodes]
         self.assertEqual(spy.call_count, 1)
         self.assertEqual(spy.call_args.args[1], names)
-        # today's order: the same nodes added one call each
+        # the reference order: the same nodes added one call each
         cmds.container(name="ref")
         ref = [cmds.createNode("multiplyDivide", skipSelect=True) for _ in range(5)]
         for name in ref:

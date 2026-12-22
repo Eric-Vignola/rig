@@ -1,15 +1,15 @@
-"""A new shape under an existing transform (feat/shape-under-transform, commit 2; the
-decision of 2026-10-29): ``transform=`` on ``Mesh.create``, ``NurbsCurve.create``,
-``NurbsSurface.create`` and their class-form ``load``. Only the shape is made, under the target,
-with ``world_space=`` (keyword-only, False by default) saying how the data's points go there:
+"""A new shape under an existing transform: ``transform=`` on ``Mesh.create``,
+``NurbsCurve.create``, ``NurbsSurface.create`` and their class-form ``load``. Only the shape is
+made, under the target, with ``world_space=`` (keyword-only, False by default) saying how the
+data's points go there:
 
 * False: the data's points (and a mesh's normals) become the shape's own, as they are; where
   the data sits is not used.
 * True: they land where the data puts them in the world (where it sits: under the transform its
   ``parent_uuid`` names), taken into the target's space (the inverse of its world matrix; a
   mesh's locked normals through the inverse transpose).
-  Without ``transform=`` it freezes the shape there (test_class_shape_decisions, commit 3, as for
-  a singular target and the shape's namespace).
+  Without ``transform=`` it freezes the shape there (test_class_shape_decisions, as for a
+  singular target and the shape's namespace).
 
 The shape rides the usual recorded ``createNode`` transform, then goes under the target (as
 ``parent -shape -relative``: a journaled API edit, the selection and the hilite list never
@@ -19,8 +19,6 @@ its selection change put back), the ride is deleted and the shape named ``<targe
 target is read before anything is made (missing: NodeNotFoundError; a shape or a DG node:
 NodeTypeError, a TypeError); a joint, a locked and a referenced target are taken; an instanced
 one only with ``world_space=False``. An error once the shape is under the target deletes it.
-
-Each test failed against the source files of 407a35e (negative control); none is a guard.
 """
 
 import inspect
@@ -208,8 +206,8 @@ class TestBothSpaces(_Case):
                     cmds.delete(source.get_parent().get_long_name())
 
     def test_a_mesh_s_normals_follow_its_points(self):
-        """Re-pinned ("lock only real locks", they were all set): a flat face's and a locked normal
-        land where the source's are; a soft fan's is Maya's own for the points under the target."""
+        """"Lock only real locks": a flat face's and a locked normal land where the source's are; a
+        soft fan's is Maya's own for the points under the target (they were all set)."""
         target = _sheared()
         source = _cube()
         shape  = Mesh.create(*_args(source), transform=target, world_space=True, uuids=False)
@@ -288,7 +286,7 @@ class TestLockedAndReferencedTargets(_Case):
         source = _cube()
         cmds.flushUndo()
         shape = Mesh.create(*_args(source), transform="ref:refctl", world_space=True, uuids=False)
-        # re-pinned (decision 2026-10-30): the default name is in the target's namespace
+        # the default name is in the target's namespace
         self.assertEqual(shape.get_long_name(), "|ref:refctl|ref:refctlShape")
         np.testing.assert_allclose(_world(shape), _world(source), atol=1e-5)
         node  = cmds.referenceQuery("ref:refctl", referenceNode=True)
@@ -373,7 +371,7 @@ class TestTheTargetIsReadFirst(_Case):
                 with self.subTest(cls=cls.__name__, target=str(target)):
                     self.assert_nothing_made(
                         TypeError,
-                        # re-pinned (decision 2026-10-30): any node derived from transform is one
+                        # any node derived from transform is one
                         rf"^{cls.__name__}\.create\(\): transform= is the transform \(or a node derived from one\) "
                         rf"the new shape goes under: '{shown}' is an? {kind}, not a transform",
                         lambda: cls.create(*args[cls], transform=target),
@@ -388,7 +386,7 @@ class TestTheTargetIsReadFirst(_Case):
             with self.subTest(value=value):
                 self.assert_nothing_made(
                     TypeError,
-                    # re-pinned (decision 2026-10-30): world_space= says this without transform= too
+                    # world_space= says this without transform= too
                     rf"^Mesh\.create\(\): world_space= takes True or False \(where the data's points land: in the "
                     rf"world, or as the shape's own\), not {value!r}$",
                     lambda: Mesh.create(*args, transform=target, world_space=value),
@@ -557,7 +555,7 @@ class TestTheShapeName(_Case):
         self.assertEqual([s.get_long_name() for s in made], ["|ctl|petal", "|ctl|ctlShape7", "|ctl|petal1"])
 
     def test_the_target_s_namespace_goes_with_the_default_name(self):
-        """Re-pinned (decision 2026-10-30): it was left out, the current namespace's instead."""
+        """It was left out, the current namespace's instead."""
         cmds.namespace(add="char")
         target = cmds.createNode("transform", name="char:ctl")
         source = _cube()
@@ -597,7 +595,7 @@ class TestInAContainer(_Case):
 
 
 class TestWhatTheRideGives(_Case):
-    """Everything a create gives its shape today comes with it under the target."""
+    """Everything a create gives its shape comes with it under the target."""
 
     def test_shading_uv_sets_hard_edges_and_locked_normals(self):
         target = _sheared()
@@ -726,8 +724,8 @@ class TestTheClassFormLoad(_Case):
 
 class TestTheKeywords(_Case):
     def test_create_takes_the_space_without_transform(self):
-        """Re-pinned (decision 2026-10-30): True was refused; it freezes the shape now
-        (test_class_shape_decisions), and False stays the default: a new transform either way."""
+        """True was refused; it freezes the shape (test_class_shape_decisions), and False stays the
+        default: a new transform either way."""
         for cls in CLASSES:
             with self.subTest(cls=cls.__name__):
                 args = _args(_source(cls))
@@ -736,7 +734,7 @@ class TestTheKeywords(_Case):
                 np.testing.assert_array_equal(_local(cls.create(*args, world_space=False, uuids=False)), _local(cls.create(*args, uuids=False)))
 
     def test_the_class_form_load_takes_it_without_transform(self):
-        """Re-pinned (decision 2026-10-30): it was refused whatever its value."""
+        """It was refused whatever its value."""
         folder = self.folder()
         for cls, what in ((Mesh, "mesh"), (NurbsCurve, "curve"), (NurbsSurface, "surface")):
             path = _source(cls).save(os.path.join(folder, f"{what}.npz"))

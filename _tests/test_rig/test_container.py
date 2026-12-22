@@ -2,7 +2,7 @@
 
 Covers visual-grouping, flattening, name-prefix breadcrumbs, the
 ``rig.set_options`` / ``rig.get_options`` toggles, and the dormant
-publish stubs (which return ``plug`` unchanged in v1).
+publish stubs (which return ``plug`` unchanged).
 """
 
 import gc
@@ -93,16 +93,16 @@ class TestContainerStack(MayaTestCase):
     TEST_START_NEW_SCENE = True
 
     def test_stack_empty_outside_with_block(self):
-        # re-pinned (decision 2026-10-16, the predicate guard): a method
+        # the predicate guard: a method
         self.assertFalse(container.is_active())
-        # re-pinned (decision 2026-10-16, rig.container.get_stack()): read-only (name, Container or None) tuples
+        # rig.container.get_stack(): read-only (name, Container or None) tuples
         self.assertEqual(container.get_stack(), ())
 
     def test_stack_populated_inside_with_block(self):
         with container("ctn1"):
-            # re-pinned (decision 2026-10-16, the predicate guard): a method
+            # the predicate guard: a method
             self.assertTrue(container.is_active())
-            # re-pinned (decision 2026-10-16, rig.container.get_stack()): read-only (name, Container or None) tuples
+            # rig.container.get_stack(): read-only (name, Container or None) tuples
             self.assertEqual(container.get_stack(), (("ctn1", Container("ctn1")),))
         self.assertFalse(container.is_active())
 
@@ -113,12 +113,12 @@ class TestContainerStack(MayaTestCase):
         except RuntimeError:
             pass
         # Stack must be empty after exception bubble-up.
-        # re-pinned (decision 2026-10-16, the predicate guard): a method
+        # the predicate guard: a method
         self.assertFalse(container.is_active())
 
 
 class TestOptionsReturnsDict(MayaTestCase):
-    """v2 base: ``get_options()`` returns a snapshot dict of current
+    """``get_options()`` returns a snapshot dict of current
     settings; ``set_options(...)`` mutates them. Mirrors numpy's
     ``np.set_printoptions`` / ``np.get_printoptions`` convention.
 
@@ -137,7 +137,7 @@ class TestOptionsReturnsDict(MayaTestCase):
 
     def tearDown(self):
         super().tearDown()
-        # Restore (only the keys present at this diff level).
+        # Restore (only the keys present).
         set_options(
             create_containers = self._saved["create_containers"],
             use_shorthand     = self._saved["use_shorthand"],
@@ -165,12 +165,12 @@ class TestOptionsReturnsDict(MayaTestCase):
 class TestScopeKeyHardening(MayaTestCase):
     """``_StackFrame._scope_key`` must stay unique across separate builds.
 
-    The memoize layer keys on the outermost frame's ``_scope_key``. When
+    The memoize layer keys on the outermost frame's ``_scope_key``. If
     that key embedded ``id(self)`` (a CPython address recycled after the
     popped frame was GC'd), two sequential builds sharing ``(name, depth)``
     -- e.g. two ``create_rail`` calls under ``with container("railNode1")``
     -- could be handed the same scope key, so the second build's memoize
-    lookups collided with the first's stale entries. A process-monotonic
+    lookups would collide with the first's stale entries. A process-monotonic
     uid must never repeat, even when CPython recycles the frame address.
     """
 
@@ -232,13 +232,13 @@ class TestFrameMembers(MayaTestCase):
 
         outside = Node(cmds.createNode("transform", name="outside"))
         with container("outer"):
-            # re-pinned (decision 2026-10-16, rig.container.get_stack()): the frames are rig's own bookkeeping
+            # rig.container.get_stack(): the frames are rig's own bookkeeping
             outer = container._stack[-1]
             golden.append([])
             a = Node.create("multiplyDivide", name="a")
             record(a)
             with container("mid"):
-                # re-pinned (decision 2026-10-16, rig.container.get_stack()): the frames are rig's own bookkeeping
+                # rig.container.get_stack(): the frames are rig's own bookkeeping
                 mid = container._stack[-1]
                 golden.append([])
                 b = Node.create("plusMinusAverage", name="b")
@@ -246,7 +246,7 @@ class TestFrameMembers(MayaTestCase):
                 container.add(a)
                 record(a)
                 with container("inner"):
-                    # re-pinned (decision 2026-10-16, rig.container.get_stack()): the frames are rig's own bookkeeping
+                    # rig.container.get_stack(): the frames are rig's own bookkeeping
                     inner = container._stack[-1]
                     golden.append([])
                     c = Node.create("condition", name="c")
@@ -270,7 +270,7 @@ class TestFrameMembers(MayaTestCase):
         node_a = Node(cmds.createNode("transform", name="mixedA"))
         name_b = cmds.createNode("transform", name="mixedB")
         with container("mixed") as ctn:
-            # re-pinned (decision 2026-10-16, rig.container.get_stack()): the frames are rig's own bookkeeping
+            # rig.container.get_stack(): the frames are rig's own bookkeeping
             frame = container._stack[-1]
             container.add([node_a, name_b])
             self.assertEqual(frame.members, [_uuid(node_a), _uuid(name_b)])
@@ -291,7 +291,7 @@ class TestFrameMembers(MayaTestCase):
         container_module._node_uuid = counting
         try:
             with container("lookups"):
-                # re-pinned (decision 2026-10-16, rig.container.get_stack()): the frames are rig's own bookkeeping
+                # rig.container.get_stack(): the frames are rig's own bookkeeping
                 frame = container._stack[-1]
                 node  = Node.create("multiplyDivide", name="lookupA")
                 self.assertEqual(calls, [])
@@ -306,7 +306,7 @@ class TestFrameMembers(MayaTestCase):
         node = Node(cmds.createNode("multiplyDivide", name="md"))
         cmds.rename(str(node), "abcdefabcdefabcdefabcdefabcdefab")
         with container("ctn") as ctn:
-            # re-pinned (decision 2026-10-16, rig.container.get_stack()): the frames are rig's own bookkeeping
+            # rig.container.get_stack(): the frames are rig's own bookkeeping
             frame = container._stack[-1]
             with self.assertRaises(TypeError) as ctx:
                 container.add(node)

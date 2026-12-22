@@ -1,22 +1,18 @@
-"""Round 5, B0, and container membership through ``cmds.container``.
+"""API edits on the undo queue, and container membership through ``cmds.container``.
 
-B0: an ``MDGModifier`` applied and put on the undo queue through ``rigUndoableAPICommand``
+An ``MDGModifier`` applied and put on the undo queue through ``rigUndoableAPICommand``
 (outside a journal statement, one unnamed undo step: undo is the modifier's ``undoIt``, redo
-its ``doIt``; round 5 D1 journals it, ``rig._internal.journal``); whether it may run (the
+its ``doIt``; inside one, ``rig._internal.journal`` journals it); whether it may run (the
 command loads, Maya is not undoing or redoing). With undo off the edit is applied and Maya
-keeps nothing. B0's helpers ``_register_api_edit`` / ``_api_edit_ready`` had no caller after
-phase D and were removed (R5 DFIX): the tests drive their successors, ``api_edits._apply``
-and ``plugins._fast_path_ready``.
+keeps nothing. The tests drive ``api_edits._apply`` and ``plugins._fast_path_ready``.
 
-C1 (eager API membership, 12f6921) is reverted (round 5 BCFIX): every member a scope
-makes joins its container through ``cmds.container -edit -addNode -force``, as in
-v2.0.0a4. `TestMembershipThroughCmds` pins what that command decides in the cases where
-the review of C1 found that an API connect to the hyperLayout decides otherwise
-(``runs\\r5\\review_bc_undo_membership``): the node types and the referenced nodes Maya
-refuses in an asset (its warning, no element, a shared solver that survives the
-container's delete); a hyperLayout disconnected between two statements (Maya makes a new
-one); and rig's undo plug-in, which membership neither loads nor uses (an unload after a
-build is not refused). An API route for members (round 5's phase D) must keep these.
+Every member a scope makes joins its container through ``cmds.container -edit -addNode
+-force``, as in v2.0.0a4. `TestMembershipThroughCmds` pins what that command decides in the
+cases where an API connect to the hyperLayout decides otherwise: the node types and the
+referenced nodes Maya refuses in an asset (its warning, no element, a shared solver that
+survives the container's delete); a hyperLayout disconnected between two statements (Maya
+makes a new one); and rig's undo plug-in, which membership neither loads nor uses (an unload
+after a build is not refused). An API route for members must keep these.
 """
 
 import os
@@ -144,13 +140,11 @@ class _MembershipCase(UndoWalk, MayaTestCase):
 
 
 class TestRegisterApiEdit(_MembershipCase):
-    """B0: one unnamed step; the readiness invariants (the command unloaded, a load
+    """One unnamed step; the readiness invariants (the command unloaded, a load
     failure, undo off, during undo and during redo); a failing doIt registers nothing.
 
-    R5 DFIX re-pin: B0's `_register_api_edit` / `_api_edit_ready` had no caller left (the
-    fast paths of phase D use their successors), so these tests drive the successors:
-    ``api_edits._apply`` (the modifier applied, then ``journal.add``) and
-    ``plugins._fast_path_ready``."""
+    These tests drive what the fast paths use: ``api_edits._apply`` (the modifier
+    applied, then ``journal.add``) and ``plugins._fast_path_ready``."""
 
     def setUp(self):
         super().setUp()
@@ -190,7 +184,7 @@ class TestRegisterApiEdit(_MembershipCase):
     def test_undo_off_applies_and_keeps_nothing(self):
         kept = []
 
-        # the object registered: the journal of the edit (round 5 D1 retired _APIEdit)
+        # the object registered: the journal of the edit
         class Tracked(journal._Journal):
             __slots__ = ("__weakref__",)
 
@@ -266,7 +260,7 @@ class TestRegisterApiEdit(_MembershipCase):
 
 class TestMembershipThroughCmds(_MembershipCase):
     """What ``cmds.container -addNode`` decides for a scope's new nodes, where an API
-    connect to the hyperLayout decides otherwise (the round 5 review of C1)."""
+    connect to the hyperLayout decides otherwise."""
 
     def setUp(self):
         super().setUp()
@@ -414,7 +408,7 @@ class TestMembershipThroughCmds(_MembershipCase):
         return cmds.container("c", query=True, nodeList=True)
 
     def test_membership_neither_loads_nor_queries_rigs_plugin(self):
-        # re-pinned (round 5 D2): the scope's connect goes through the API, which loads
+        # the scope's connect goes through the API, which loads
         # rig's plug-in (test_the_connect_loads_rigs_plugin_once); membership, which this
         # pins, is seen with the API fast paths off
         cmds.flushUndo()
@@ -427,7 +421,7 @@ class TestMembershipThroughCmds(_MembershipCase):
         self.assertFalse(hasattr(cmds, UNDOABLE_API_COMMAND))
 
     def test_the_connect_loads_rigs_plugin_once(self):
-        # round 5 D2: the first API connect of the session loads it (by full path), once;
+        # the first API connect of the session loads it (by full path), once;
         # the members are the same
         cmds.flushUndo()
         cmds.unloadPlugin(PLUGIN)
@@ -438,7 +432,7 @@ class TestMembershipThroughCmds(_MembershipCase):
         self.assertTrue(hasattr(cmds, UNDOABLE_API_COMMAND))
 
     def test_an_unload_after_a_build_is_not_refused(self):
-        # re-pinned (round 5 D2, decision U2): the build's connects are journals on
+        # the build's connects are journals on
         # the undo queue, which use rig's plug-in, so Maya refuses the unload until
         # flushUndo; then it unloads
         self.assertTrue(cmds.pluginInfo(PLUGIN, query=True, loaded=True))  # setUp loaded it

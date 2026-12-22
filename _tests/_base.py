@@ -1,11 +1,10 @@
 """
 A unit test case base class that provides shared functionality for Maya unit tests.
 
-Vendored from the original ``unittest`` test-harness module, with the two
-environment helpers it needed (``is_standalone`` / ``initialize_standalone``)
-inlined here, and ``own_interpreter`` for the tests that would need a child
-interpreter, which the suite does not start: it runs in the Maya session it was
-started in (the rule of 2026-11-10), and those tests are skipped.
+The two environment helpers it needs (``is_standalone`` /
+``initialize_standalone``) are inlined here, and ``own_interpreter`` for the
+tests that would need a child interpreter, which the suite does not start: it
+runs in the Maya session it was started in, and those tests are skipped.
 They live in the test tree rather than in :mod:`rig` because nothing in the
 shipped package uses them.
 
@@ -45,9 +44,9 @@ def own_interpreter(why: str) -> None:
     """Skips the test that calls it: the test needs a Python of its own (`why`: ``"a raw Maya
     case a crash must not take the suite with"``, ``"an import before
     maya.standalone.initialize()"``), and the suite runs in the Maya session it was started
-    in, GUI or mayapy, never starting a child (the rule of 2026-11-10: a child mayapy
-    started from the GUI opened a second Maya and held the test, and a child of any kind is
-    not the session under test). A test for another Maya version skips the same way, with
+    in, GUI or mayapy, never starting a child (a child mayapy started from the GUI opened a
+    second Maya and held the test, and a child of any kind is not the session under test). A
+    test for another Maya version skips the same way, with
     ``unittest.TestCase.skipTest``."""
     raise unittest.SkipTest(f"needs an interpreter of its own ({why}); the suite runs in this Maya session only")
 
@@ -161,7 +160,7 @@ class MayaTestCase(unittest.TestCase):
         This works for both Python lists and Maya API arrays.
 
         NOTE: returns a bool, it does not assert. Callers must wrap it in
-        ``assertTrue``. Preserved as-is from the original harness.
+        ``assertTrue``.
         """
         if isinstance(a[0], (list, tuple)):
             a = list(chain.from_iterable(a))

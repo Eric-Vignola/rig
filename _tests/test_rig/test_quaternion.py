@@ -237,7 +237,7 @@ class TestAngleValue(MayaTestCase):
 
 
 # --------------------------------------------------------------------- #
-#  v3.A -- axis-angle conversions
+#  axis-angle conversions
 # --------------------------------------------------------------------- #
 
 
@@ -316,7 +316,7 @@ class TestToAxisAngleValue(MayaTestCase):
 
 
 # --------------------------------------------------------------------- #
-#  v4.K -- container + published-attribute wrap (third_party.rig style)
+#  container + published-attribute wrap
 # --------------------------------------------------------------------- #
 
 
@@ -441,9 +441,8 @@ class TestQuaternionOneNode(MayaTestCase):
 
 class TestQuaternionAll(MayaTestCase):
     """``quaternion``'s public surface is the Hamilton arithmetic and the
-    axis-angle / vector conversions PLUS the cross-type ops, now exposed as
-    public per-type functions (also reachable through the top-level dispatch
-    verbs)."""
+    axis-angle / vector conversions PLUS the cross-type ops, exposed as public
+    per-type functions (also reachable through the top-level dispatch verbs)."""
 
     def test_public_surface(self):
         self.assertEqual(
@@ -471,9 +470,9 @@ class TestQuaternionAll(MayaTestCase):
             self.assertTrue(hasattr(q, name), f"quaternion.{name} missing")
 
     def test_cross_type_ops_public(self):
-        # The cross-type ops are now PUBLIC per-type funcs on quaternion
+        # The cross-type ops are PUBLIC per-type funcs on quaternion
         # (callable directly), in addition to the top-level dispatch verbs.
-        # The old ``_``-prefixed impl names are gone.
+        # No ``_``-prefixed impl name exists.
         for name in (
             "normalize",
             "inverse",

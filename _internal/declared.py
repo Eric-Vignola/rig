@@ -1,6 +1,6 @@
 """
-The typo guard of rig's value objects (decision 2026-10-17, as cgmath):
-an assignment to a public attribute the class does not declare raises
+The typo guard of rig's value objects (as cgmath): an assignment to a
+public attribute the class does not declare raises
 ``AttributeError: 'Tag' has no attribute 'nmae'; public attributes must be
 declared``, instead of making a new attribute nobody reads.
 

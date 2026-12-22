@@ -1,15 +1,15 @@
-"""Round 6, decision (replaces step S9): the in-session cleanup registry.
+"""The in-session cleanup registry.
 
-rig no longer stamps the ``__rig__`` tag at build time by default. The nodes
+rig does not stamp the ``__rig__`` tag at build time by default. The nodes
 ``_gc_tag`` tagged (``container.createNode`` of a GC-eligible type, a typed create
 of one) join an in-memory registry of ``MObjectHandle`` s instead: no node and no
 attribute is written. ``cleanup()``'s candidates are the valid registry nodes plus
 the nodes that carry a ``__rig__`` tag already (older files stay cleanable); the
 scope filter, the fixpoint, the empty-container promotion and the single delete
-are unchanged. The registry is cleared on a new or opened scene with the memo
+are those of the tagged route. The registry is cleared on a new or opened scene with the memo
 caches, and checked for validity when used: an undone create does not count, the
 same node redone does again. ``rig.set_options(cleanup_tags=True)`` (off by
-default) stamps the tag at creation as before, for cleanup in a later session.
+default) stamps the tag at creation, for cleanup in a later session.
 """
 
 import os

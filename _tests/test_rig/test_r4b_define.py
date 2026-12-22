@@ -1,4 +1,4 @@
-"""Round 4b, step NC4: ``Cls.define`` finds the node at its key, or makes it there.
+"""``Cls.define`` finds the node at its key, or makes it there.
 
 * ``TestDefine``: the key is the node ``create(name=..., parent=...)`` would make
   (the world without ``parent=``; the current namespace for a bare name), so a
@@ -14,14 +14,14 @@
   and keys, guards and makes a type no class is registered for, checking the exact
   type on a hit.
 * ``TestDefineElsewhere``: without ``parent=`` a name the reference already gives
-  another node (nested, ``|char_grp|root``: REC C2; in the other namespace the
-  lookup rule reads, ``:x`` while ``char`` is current: C3) is refused, not forked.
+  another node (nested, ``|char_grp|root``; in the other namespace the lookup
+  rule reads, ``:x`` while ``char`` is current) is refused, not forked.
 * ``TestDefineReferenceNamespace``: define never makes a node in a file reference's
-  namespace, loaded or unloaded, current or spelled (C4), never creates a
+  namespace, loaded or unloaded, current or spelled, never creates a
   namespace, and finds a node the reference holds.
 * ``TestDefineCleanup``: a made node that is not the key after all is deleted,
   exactly what the call made, with the undo queue on or off; the user's previous
-  undo step is never undone (CC-4).
+  undo step is never undone.
 * ``TestDefineInContainer``: the flattened scope's prefix is in the key; a node a
   container off the scope's stack owns is refused (a re-run in the same scene; a
   node from another module's container); an enclosing container's node is found;
@@ -96,7 +96,7 @@ class _Case(MayaTestCase):
 
 
 class TestDefine(_Case):
-    """REC W2 / W6: the key, the found branch, the checks before any write."""
+    """The key, the found branch, the checks before any write."""
 
     def test_twice_is_one_node(self):
         first  = Transform.define("rig")
@@ -138,13 +138,13 @@ class TestDefine(_Case):
         self.assertEqual(cmds.getAttr("|rig|L_arm|ctl.tx"), 1.0)
 
     def test_update_is_on_by_default(self):
-        # the script is the source of truth (the decision, 2026-10-01):
-        # every define, and a same-type conversion, sets the values it is given
+        # the script is the source of truth: every define, and a same-type
+        # conversion, sets the values it is given
         import inspect
 
         from rig.nodetypes.material_node import Material
 
-        # re-pinned (decision 2026-10-22, the shade module retired): its convert went
+        # the calls that take update= (the shade module's convert retired)
         for call in (DGNode.define, Node.define, Material.define, Material.astype):
             with self.subTest(call=call.__qualname__):
                 self.assertIs(inspect.signature(call).parameters["update"].default, True)
@@ -237,7 +237,7 @@ class TestDefine(_Case):
                 self.assertRefused(error, pattern, call)
 
     def test_a_name_maya_would_change_is_refused(self):
-        """CC-4: the renames are predicted before anything is made."""
+        """The renames are predicted before anything is made."""
         cmds.createNode("multiplyDivide", name="knob")
         cmds.createNode("transform", name="grp")
         for g in ("g1", "g2"):
@@ -341,7 +341,7 @@ class TestDefine(_Case):
                                    lambda: cls.define("cube"))
 
     def test_undone_or_renamed_away_is_made_again(self):
-        """E1: define reads the scene on every call: a node undone, or renamed
+        """Define reads the scene on every call: a node undone, or renamed
         off its key, is no longer there, so define makes a new one at the key."""
         first = Transform.define("rig")
         cmds.undo()
@@ -423,7 +423,7 @@ class TestNodeDefine(_Case):
 
 
 class TestDefineElsewhere(_Case):
-    """CC-1 / CC-2: without ``parent=`` a name the reference already gives another
+    """Without ``parent=`` a name the reference already gives another
     node is refused, not forked."""
 
     def test_c2_a_nested_name_is_refused_without_parent(self):
@@ -443,7 +443,7 @@ class TestDefineElsewhere(_Case):
 
     def test_another_type_nested_names_node(self):
         """The hint names no define of that key: a transform there would make
-        ``Joint.define('t', parent='grp')`` raise (FIX: review safety D7)."""
+        ``Joint.define('t', parent='grp')`` raise."""
         cmds.createNode("transform", name="grp")
         cmds.createNode("transform", name="t", parent="grp")
         self.assertRefused(
@@ -501,7 +501,7 @@ class TestDefineElsewhere(_Case):
 
 
 class TestDefineReferenceNamespace(_Case):
-    """CC-3 / REC C4: define never makes a node in a file reference's namespace."""
+    """Define never makes a node in a file reference's namespace."""
 
     @classmethod
     def setUpClass(cls):
@@ -568,7 +568,7 @@ class TestDefineReferenceNamespace(_Case):
 
 
 class TestDefineCleanup(_Case):
-    """CC-4: a made node that is not the key is deleted, never undone."""
+    """A made node that is not the key is deleted, never undone."""
 
     def _renaming(self):
         make = DAGNode._create.__func__
@@ -628,7 +628,7 @@ class TestDefineCleanup(_Case):
 
 
 class TestDefineInContainer(_Case):
-    """CC-11 and the flattened scope's key."""
+    """The containers a define meets, and the flattened scope's key."""
 
     def test_a_flattened_scope_prefixes_the_key(self):
         with container("arm") as arm:

@@ -1,10 +1,8 @@
-"""Follow-up of the features run (decision 3 of 2026-10-16): the review fix's
-element hold made every compound child access cost a walk.
+"""The element hold: a compound child access below no element costs no second walk.
 
-``DGNode.find_attr`` called ``_hold_if_element`` for every plug it built, and for a child
-plug (``tx``, ``ry`` ...) that walked the plug up with ``_top_path`` (a list of steps, its
-attribute MObjects) only to find it below no element: about 1.5-2 us per access,
-micro_plug_get_and_str +15 % over v2.0.0a5. Now:
+A ``_hold_if_element`` call from ``DGNode.find_attr`` for every plug it builds would walk a
+child plug (``tx``, ``ry`` ...) up with ``_top_path`` (a list of steps, its attribute
+MObjects) only to find it below no element: about 1.5-2 us per access. So:
 
 * ``find_attr`` reads "an element or below one" from the walk it already made for the
   unresolved multi child (``_multi_child_walk``), and calls ``_hold_if_element`` for such a
@@ -16,8 +14,8 @@ micro_plug_get_and_str +15 % over v2.0.0a5. Now:
   MFnDependencyNode per lock).
 
 The answers are the same: an exhaustive check over every attribute, element and child of a
-few node types compares the new walks with ``_top_path``. The "no walk" tests failed at
-750d051 (negative control); the exactness and lock tests are guards.
+few node types compares these walks with ``_top_path``'s. The exactness and lock tests are
+guards.
 """
 
 from unittest import mock
@@ -33,7 +31,7 @@ from rig._tests._base import MayaTestCase
 
 
 def _reference_element(mplug):
-    """The review fix's answer (9d34992): `_top_path`'s walk, element first."""
+    """The reference answer: `_top_path`'s walk, element first."""
     cur, element = mplug, False
     while True:
         if cur.isElement:
@@ -81,7 +79,8 @@ def _plugs():
 
 
 class TestTheSameAnswers(MayaTestCase):
-    """guards: the new walks answer as `_top_path` does, for every plug."""
+    """guards: `_multi_child_walk`, `_hold_if_element` and `_top_path` answer as the
+    reference walk does, for every plug."""
 
     TEST_START_NEW_SCENE = True
 
@@ -107,7 +106,7 @@ class TestTheSameAnswers(MayaTestCase):
         self.assertTrue(all(kinds.values()), kinds)
 
     def test_an_unresolved_child(self):
-        # a bare child of a multi: weightList[-1].weights, refused as before
+        # a bare child of a multi: weightList[-1].weights, refused
         cmds.select(clear=True)
         cmds.joint(name="j1")
         cmds.polyCube(name="geo", constructionHistory=False)

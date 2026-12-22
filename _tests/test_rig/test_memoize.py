@@ -147,7 +147,7 @@ class TestVectorizeStrictBroadcast(MayaTestCase):
         self.assertEqual(f(), "no-args")
 
     def test_falsy_returns_preserved(self):
-        # Distinguishes mine from Eric's behaviour -- `0` is preserved.
+        # `0` is preserved.
         @vectorize
         def f(a):
             return 0 if a < 5 else a
@@ -223,9 +223,9 @@ class TestMemoizeKeyCollisions(MayaTestCase):
     """Calls whose cache keys merely share a hash must not share an entry.
 
     CPython reserves -1 as an error code, so ``hash(-1) == hash(-2) == -2``
-    (and the same for -1.0 / -2.0). The caches used to key on
-    ``hash(key_tuple)``, so any two calls differing only by -1 vs -2 got the
-    first call's result: ``n.tx * -2`` returned the ``n.tx * -1`` node.
+    (and the same for -1.0 / -2.0). Caches keyed on ``hash(key_tuple)``
+    would give any two calls differing only by -1 vs -2 the first call's
+    result: ``n.tx * -2`` would return the ``n.tx * -1`` node.
     """
 
     TEST_START_NEW_SCENE = True
@@ -292,8 +292,8 @@ class TestMemoizeNodeKeyHardening(MayaTestCase):
     Maya recycles ``MObjectHandle.hashCode()`` after a node is deleted (the
     freed MObject slot is reused by the next node). A hashCode-only key
     therefore collides across a delete+recreate -- exactly the create_rail
-    proxy-curve churn that produced last session's non-deterministic
-    wrong-orient bug. The composite ``(uuid, hashCode)`` key distinguishes
+    proxy-curve churn, where it would give a non-deterministic wrong
+    orient. The composite ``(uuid, hashCode)`` key distinguishes
     them because a fresh node always gets a fresh, never-recycled UUID.
     """
 
@@ -314,7 +314,7 @@ class TestMemoizeNodeKeyHardening(MayaTestCase):
         for i in range(200):
             name = "recyc%d" % i
             node = Node.create("transform", name=name)
-            # re-pinned (round 5 NW6): an API 2.0 handle (the same hashCode)
+            # an API 2.0 handle (the same hashCode)
             sel = OpenMaya.MSelectionList()
             sel.add(name)
             mobj      = sel.getDependNode(0)
@@ -371,8 +371,7 @@ class TestMemoizeNodeKeyHardening(MayaTestCase):
     def test_node_identity_falls_back_to_cmds_when_api_uuid_unavailable(self):
         # Should the API not give the uuid, the resolver must fall back to
         # cmds.ls(uuid=True) and still return the correct (uuid, hashCode).
-        # Re-pinned (round 5 NW6): the resolver reads API 2.0, whose fn set is
-        # the one made to fail
+        # The resolver reads API 2.0, whose fn set is the one made to fail
         Node.create("transform", name="cube1")
         expected_uuid = cmds.ls("cube1", uuid=True)[0]
         with mock.patch.object(
@@ -385,7 +384,7 @@ class TestMemoizeNodeKeyHardening(MayaTestCase):
 
 
 def _name_based_key(attr):
-    """The attribute key as built from the node name (the pre-MPlug path)."""
+    """The attribute key as built from the node name (the by-name path)."""
     return (_node_identity(attr.get_full_name().split(".", 1)[0]), attr.get_alias())
 
 
@@ -533,7 +532,7 @@ def _stale_entries():
 
 
 class TestPruneOnNewScene(MayaTestCase):
-    """Round 3, decision D-A: every new scene and file open prunes the memo
+    """Every new scene and file open prunes the memo
     caches, so their entries stop holding the Plugs (and, under the owner rule,
     the nodes and attr caches) of the scene that is gone."""
 
@@ -589,7 +588,7 @@ class TestPruneOnNewScene(MayaTestCase):
 
     def test_a_deleted_node_is_still_pruned_on_lookup_only(self):
         # a delete is not a new scene: its entry stays until a lookup or a
-        # prune_memoize_caches() drops it, as before
+        # prune_memoize_caches() drops it
         from rig import constant
 
         self._build()

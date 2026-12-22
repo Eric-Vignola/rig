@@ -1,5 +1,5 @@
-"""``Transform.create_hierarchy`` and ``load_hierarchy`` key a ClipData (the decisions of
-2026-10-30; rig/nodetypes/README.md, Serialisation and files).
+"""``Transform.create_hierarchy`` and ``load_hierarchy`` key a ClipData (rig/nodetypes/README.md,
+Serialisation and files).
 
 * The type decides: a ClipData is built and keyed, with no keyword, by ``create_hierarchy`` (the
   object) and ``load_hierarchy`` (the object, or a file that holds one).
@@ -9,10 +9,10 @@
 * Frame for frame: a row's key lands on the row's frame number (``start_frame + k`` for a clip
   with a row a frame) whatever the scene's rate; a clip at another fps logs one warning naming
   both, keys or none; the time unit and the playback range are not touched.
-* The tangents and the infinities are the clip's (the decisions of 2026-12-19): linear
-  keys, as a clip reads a straight line between two rows, a step for a ``"step"`` clip, and the
-  clip's ``pre_infinity`` and ``post_infinity``. Maya's global default tangent is not read. What
-  Maya evaluates between two keys and past them is what ``clip.sample()`` reads there.
+* The tangents and the infinities are the clip's: linear keys, as a clip reads a straight line
+  between two rows, a step for a ``"step"`` clip, and the clip's ``pre_infinity`` and
+  ``post_infinity``. Maya's global default tangent is not read. What Maya evaluates between two
+  keys and past them is what ``clip.sample()`` reads there.
 * One ``List(plugs) << [AnimCurve(...), ...]``, inside the build's one undo step. The curves join a
   container as the nodes do, and the selection behaves as it does without keys.
 * ``parent=`` with ``world_space=True``: the roots are solved on every frame.
@@ -22,16 +22,12 @@
   without keys.
 * ``create_hierarchy(world_space=)`` takes a bool, as ``load_hierarchy`` does.
 
-On cgmath 4a9a226 (the decisions of 2026-11-19): a clip holds every frame and has no
-current one, so what gets no key (a flat channel) takes the first frame's value; a part of a
-clip (frames cut, nodes picked) is a clip and builds as one; one node of a clip is no
-TransformData.
+A clip holds every frame and has no current one, so what gets no key (a flat channel) takes
+the first frame's value; a part of a clip (frames cut, nodes picked) is a clip and builds as
+one; one node of a clip is no TransformData.
 
 A node's visibility and its keyable user attributes, which a clip holds frame by frame, are
-keyed where they change (the decision of 2026-12-11; ``test_class_serialize_clip``).
-
-Each test failed against the source files of 39a3dbb, the commit before the feature (negative
-control), except the guards.
+keyed where they change (``test_class_serialize_clip``).
 """
 
 import os
@@ -359,10 +355,10 @@ class TestWorldMatrices(_Case):
 
     def test_visibility_and_user_attributes_are_keyed_where_they_change(self):
         """A clip holds a node's visibility and its keyable user attributes frame by frame, and
-        rig keys the ones that change (the decision of 2026-12-11; until then each took
-        the first frame's value), from `create_hierarchy` and `load_hierarchy`. `key_hierarchy`
-        keys them too, a user attribute on a node that has one of its name, and writes no
-        other user attribute. One that does not change is a plain value, the first frame's."""
+        rig keys the ones that change (each took the first frame's value), from `create_hierarchy`
+        and `load_hierarchy`. `key_hierarchy` keys them too, a user attribute on a node that has
+        one of its name, and writes no other user attribute. One that does not change is a plain
+        value, the first frame's."""
         amounts = [0.25, 1.0, 1.5, 1.8]
         shown   = [False, True, True, False]
         top     = Transform.create(name="a")
@@ -505,7 +501,7 @@ class TestFrameForFrame(_Case):
 # ---------------------------------------------------------------------------------------------
 class TestTangents(_Case):
     """The tangents are the clip's: linear, as a clip reads a straight line between two rows,
-    whatever Maya's global default is (the decision of 2026-12-19)."""
+    whatever Maya's global default is."""
 
     def setUp(self):
         super().setUp()
@@ -1142,8 +1138,8 @@ class TestWithoutKeys(_Case):
 
 # ---------------------------------------------------------------------------------------------
 class TestAPartOfAClip(_Case):
-    """A part of a clip is a clip (a view of it; the decision of 2026-11-19): frames cut
-    or nodes picked build and key as a whole clip does, and the clip is left as it was."""
+    """A part of a clip is a clip (a view of it): frames cut or nodes picked build and key as a
+    whole clip does, and the clip is left as it was."""
 
     def _moving(self):
         clip = _clip(frames=6)
@@ -1191,9 +1187,9 @@ class TestAPartOfAClip(_Case):
 
 # ---------------------------------------------------------------------------------------------
 class TestOneNodeOfAClip(_Case):
-    """``clip["hips"]`` is that node on every frame, no TransformData (the decision of
-    2026-11-19): ``Transform.create`` refuses it naming the node on one frame, which it builds;
-    ``List(clip)`` finds a clip's nodes as it finds a hierarchy's."""
+    """``clip["hips"]`` is that node on every frame, no TransformData: ``Transform.create``
+    refuses it naming the node on one frame, which it builds; ``List(clip)`` finds a clip's
+    nodes as it finds a hierarchy's."""
 
     def _clip(self):
         clip                  = _two_transforms(frames=3)
@@ -1404,7 +1400,7 @@ class TestBetweenTheKeys(_Case):
     """A clip's rows sit on frame numbers, and it reads between them and past them (cgmath's
     ``ClipData(rig, frames=[0, 8, 24])``, ``clip.sample()``, ``interpolation``, the two
     infinities). Its keys land on those frames, and what Maya evaluates between two keys and
-    past them is what the clip reads there (the decisions of 2026-12-19)."""
+    past them is what the clip reads there."""
 
     INSIDE = np.arange(0.0, 24.25, 0.25)
     FAR    = np.arange(-60.0, 90.25, 0.25)
@@ -1603,8 +1599,8 @@ def _with_curves(frames=25):
 @unittest.skipUnless(_CURVES, _ROWS)
 class TestTheClipsOwnCurves(_Case):
     """A channel whose rows are baked from a curve the clip holds is keyed as that curve: its
-    keys, each tangent by its name, its handles, its infinities (the decisions of
-    2026-12-19). What Maya plays is what the curve reads, between the keys and past them."""
+    keys, each tangent by its name, its handles, its infinities. What Maya plays is what the
+    curve reads, between the keys and past them."""
 
     FAR = np.arange(-30.0, 55.0, 0.25)
 

@@ -1,18 +1,16 @@
-"""``create_hierarchy`` returns typed nodes; a ``List`` casts what a user gives it (HL, 2026-10-16).
+"""``create_hierarchy`` returns typed nodes; a ``List`` casts what a user gives it.
 
-The two reports:
+* ``Transform.create(name)`` returns a ``Transform`` node, and ``Transform.create_hierarchy(data)``
+  returns a ``List`` of the typed nodes it made (``Joint``, ``Transform``, the locator's
+  transform), parents first, as ``load_hierarchy`` does.
+* A List holds numbers and rig objects: a str is cast, an OpenMaya object through ``Node()`` /
+  ``Plug()``, any other object through its ``str`` (``str(TransformData)`` is its node's name),
+  and an object that names nothing is a TypeError naming its index, its type and its str, with
+  nothing added. ``List(items)``, ``append``, ``extend``, ``insert``, ``+=`` and item / slice
+  assignment cast alike.
 
-* ``Transform.create(name)`` returns a ``Transform`` node, but ``Transform.create_hierarchy(data)``
-  returned a list of str. It returns a ``List`` of the typed nodes it made (``Joint``,
-  ``Transform``, the locator's transform), parents first, as ``load_hierarchy`` does.
-* ``List(Node("root").serialize_hierarchy())`` was a List of ``TransformData`` (``lst[1].tx``
-  an AttributeError). A List holds numbers and rig objects: a str is cast as before, an
-  OpenMaya object through ``Node()`` / ``Plug()``, any other object through its ``str``
-  (``str(TransformData)`` is its node's name), and an object that names nothing is a TypeError
-  naming its index, its type and its str, with nothing added. ``List(items)``, ``append``,
-  ``extend``, ``insert``, ``+=`` and item / slice assignment cast alike.
-
-* `TestReportedExamples`: the two reports, as they were written.
+* `TestReportedExamples`: ``Transform.create_hierarchy(data)`` and
+  ``List(Node("root").serialize_hierarchy())``.
 * `TestCreateHierarchyReturn`: the element types, parents first, renamed duplicates, under a
   parent, inside a container.
 * `TestUserCasting`: a HierarchyData, a list of TransformData, the API objects, every way to add
@@ -20,11 +18,8 @@ The two reports:
 * `TestValueLists`: the Lists rig builds from values keep them (broadcasts of vectors, matrices,
   strings and enums, Python values, bound methods, operators, slices, ``multi[:]``, a
   vectorized call's and a command's results).
-* `TestCost`: ``List(nodes)`` and ``List(range(1000))`` cost no more than the loop they ran
-  before.
-
-Negative control: on fa2afe3 (runs\\features\\hierlist\\negctl.json) the tests of the two
-reports fail; the value-List tests pass there too (they pin what is kept).
+* `TestCost`: ``List(nodes)`` and ``List(range(1000))`` cost no more than the reference loop
+  (``_before``).
 """
 
 import numbers
@@ -124,7 +119,7 @@ class TestCreateHierarchyReturn(_Case):
         self.assertEqual(made.tx.get().tolist(), [0.0, 3.5, -3.5, 0.0])
 
     def test_one_undo_step(self):
-        # (HL_FIX F9) one undo step; undone and redone, the List's nodes live
+        # one undo step; undone and redone, the List's nodes live
         data = _skeleton_after_new_scene(self)
         cmds.undoInfo(state=True, infinity=True)
         cmds.flushUndo()
@@ -242,7 +237,7 @@ class TestUserCasting(_Case):
                     List([value])
 
     def test_a_name_more_than_one_node_has(self):
-        # (HL_FIX F1) each TransformData is found by its uuid: the node it was serialized from
+        # each TransformData is found by its uuid: the node it was serialized from
         Transform.create_hierarchy(self.data, uuids=False)  # a second pelvis
         self.assertEqual([x.get_long_name() for x in List(self.data)],
                          ["|root", "|root|pelvis", "|root|pelvis|probe", "|root|pelvis|box"])
@@ -288,7 +283,7 @@ class TestUserCasting(_Case):
         items = List()
         items.append(f"{cube}.vtx[0:3]")
         self.assertEqual(len(items), 4)
-        # (HL_FIX F5) a range that names nothing raises, wherever it is added
+        # a range that names nothing raises, wherever it is added
         why = r"\(str 'nope.vtx\[0:2\]'\) is no node or plug \(it names nothing\)"
         for add in (lambda: List(["nope.vtx[0:2]"]), lambda: items.append("nope.vtx[0:2]"),
                     lambda: items.insert(0, "nope.vtx[0:2]"), lambda: items.extend(["nope.vtx[0:2]"])):
@@ -309,7 +304,7 @@ class TestUserCasting(_Case):
         self.assertEqual(len(items), 3)
 
     def test_the_reasons_name_no_api_text(self):
-        # (HL_FIX F6) a class, a function, a data object, a null MPlug / MObject
+        # a class, a function, a data object, a null MPlug / MObject
         for value, why in (
             (Transform, "it has no node or plug"),
             (Node("root").get_parent, "it has no node or plug"),
@@ -351,7 +346,7 @@ class TestUserCasting(_Case):
         self.assertEqual(nodes.t.get().tolist(), [[1, 2, 3], [4, 5, 6]])
 
     def test_an_array(self):
-        # (HL_FIX F8) an array has no truth value: List(array) was a ValueError
+        # an array has no truth value: List(array) is no ValueError
         self.assertEqual(list(List(np.arange(3))), [0, 1, 2])
         rows = List(np.zeros((3, 3)))
         self.assertEqual([type(x) for x in rows], [np.ndarray] * 3)
@@ -361,7 +356,7 @@ class TestUserCasting(_Case):
         self.assertEqual([type(x) for x in List([np.int32(1), np.uint8(2)])], [np.int32, np.uint8])
 
     def test_openmaya_values_are_values(self):
-        # (HL_FIX F2) a vector, a point, a matrix ... as it is, as a tuple is
+        # a vector, a point, a matrix ... as it is, as a tuple is
         values = [
             OpenMaya.MVector(1, 2, 3), OpenMaya.MFloatVector(1, 2, 3), OpenMaya.MPoint(1, 2, 3),
             OpenMaya.MFloatPoint(1, 2, 3), OpenMaya.MMatrix(), OpenMaya.MFloatMatrix(),
@@ -383,7 +378,7 @@ class TestUserCasting(_Case):
         self.assertEqual([type(x) for x in items], [OpenMaya.MVector, tuple])
 
     def test_an_operand_row_of_plugs_and_numbers(self):
-        # (HL_FIX F3) a row mixing plugs and numbers is a value, as in a plain list
+        # a row mixing plugs and numbers is a value, as in a plain list
         a, b, c = (Transform.create(name=n) for n in "abc")
         c.tx << 4
         nodes = List([a, b])
@@ -397,11 +392,10 @@ class TestUserCasting(_Case):
         self.assertIs(List([row])[0], row)
 
     def test_a_list_gives_its_elements_as_they_are(self):
-        # (HL_FIX F4) List(other), extend(other), += other: a List's elements are kept
+        # List(other), extend(other), += other: a List's elements are kept
         nodes = List(["root", "pelvis"])
-        # re-pinned (decision 2026-10-16, the property ban): node.mobject
-        # is a method now, which does not broadcast; the List of values is built
-        # as rig builds one (a broadcast's)
+        # the property ban: node.mobject is a method, which does not broadcast;
+        # the List of values is built as rig builds one (a broadcast's)
         objects = list_module._values_list(x.get_mobject() for x in nodes)
         self.assertEqual([type(x) for x in List(objects)], [OpenMaya.MObject] * 2)
         methods = nodes.get_parent
@@ -414,12 +408,12 @@ class TestUserCasting(_Case):
             List(list(methods))  # a plain list of them is a user's: refused
 
     def test_a_copy_keeps_the_elements_and_the_state(self):
-        # (HL_FIX F4) copy / deepcopy / pickle rebuilt the List through the casting append
+        # copy / deepcopy / pickle do not rebuild the List through the casting append
         import copy
         import pickle
 
         nodes = List(["root", "pelvis"])
-        # re-pinned (the property ban): the values List built as rig builds one
+        # the property ban: the values List built as rig builds one
         objects = list_module._values_list(x.get_mobject() for x in nodes)
         for copied in (copy.copy(objects), copy.copy(List(objects))):
             self.assertIs(type(copied), List)
@@ -441,7 +435,7 @@ class TestUserCasting(_Case):
 
 
 class TestValueLists(_Case):
-    """What rig builds from values keeps them (each of these was so before)."""
+    """What rig builds from values keeps them."""
 
     def setUp(self):
         super().setUp()
@@ -460,9 +454,9 @@ class TestValueLists(_Case):
         self.assertEqual(self.nodes.ro.get().tolist(), [2, 4])
 
     def test_python_values_of_each_element(self):
-        # re-pinned (decision 2026-10-16, the property ban): is_locked and
-        # get_mobject are methods, which do not broadcast (a bare predicate has
-        # no truth value); a broadcast of values is a plug's (``nodes.t``)
+        # the property ban: is_locked and get_mobject are methods, which do not
+        # broadcast (a bare predicate has no truth value); a broadcast of values
+        # is a plug's (``nodes.t``)
         with self.assertRaisesRegex(TypeError, r"call it on each one"):
             bool(self.nodes.is_locked)
         self.assertEqual([x.is_locked() for x in self.nodes], [False, False])
@@ -504,8 +498,7 @@ class TestValueLists(_Case):
             return (x, x * 2)
 
         self.assertEqual(list(pair(List([1, 2]))), [(1, 2), (2, 4)])
-        # (re-pinned, decision 9A, 2026-10-17: a List == list has no truth value, and these were
-        # always true; the last one was false: rc.ls gives the nodes, cmds.ls the names)
+        # (a List == list has no truth value; rc.ls gives the nodes, cmds.ls the names)
         self.assertEqual(list(rc.getAttr("a.t")), [(0.0, 0.0, 0.0)])
         self.assertEqual(list(rc.getAttr("a.t")), cmds.getAttr("a.t"))
         self.assertEqual(list(rc.ls("a", "b")), [Node("a"), Node("b")])
@@ -521,7 +514,8 @@ class TestValueLists(_Case):
 
 
 def _before(items):
-    """The List build of fa2afe3, for the cost comparison."""
+    """The reference List build (numbers and rig objects as they are, any other object
+    through ``_lift_or_pass``), for the cost comparison."""
     out = list.__new__(List)
     object.__setattr__(out, "_parent_multi", None)
     if items:
@@ -556,7 +550,7 @@ class TestCost(_Case):
                 self.assertLess(now, before * 1.3, (now, before))
 
     def test_numpy_numbers_and_vector_tuples_cost_no_more(self):
-        # (HL_FIX F7) np.int32 is no int on Windows; a tuple of floats is checked flat
+        # np.int32 is no int on Windows; a tuple of floats is checked flat
         for items in ([np.int32(i) for i in range(1000)], [(1.0, 2.0, 3.0)] * 300):
             with self.subTest(items=type(items[0]).__name__):
                 now    = self._best(List, items)
@@ -564,7 +558,7 @@ class TestCost(_Case):
                 self.assertLess(now, before * 1.5, (now, before))
 
     def test_append_costs_a_python_call(self):
-        # (HL_FIX F7) append is a Python method now (it casts): about 3x list.append,
+        # append is a Python method (it casts): about 3x list.append,
         # the cost of a Python call. A loose bound against the bare Python override
         # (its one type check costs little more)
         class Override(list):
@@ -587,7 +581,6 @@ class TestCost(_Case):
             with self.subTest(items=type(items[0]).__name__):
                 now    = self._best(appended, items)
                 before = self._best(overridden, items)
-                # re-pinned (decisions 1A / 6C 2026-10-17, the List rule): an
-                # appended node or plug is checked (its handle), so the bound is 6x (it measures
-                # about 4.8x, and a bound of 5x failed at random on every tree)
+                # the List rule: an appended node or plug is checked (its handle), so
+                # the bound is 6x (it measures about 4.8x; a bound of 5x fails at random)
                 self.assertLess(now, before * 6, (now, before))

@@ -125,8 +125,8 @@ class SkinCluster(Deformer):
     _CREATE_TAKES_INPUTS = "geom, influences"
 
     # ``cmds.skinCluster``'s create-mode flags (Maya 2025 docs, each accepted in
-    # a create by runs/r4b/NC3/probe_flags.py) and the two inputs by keyword;
-    # ``create``'s other keywords are the skinCluster's attributes.
+    # a create) and the two inputs by keyword; ``create``'s other keywords are
+    # the skinCluster's attributes.
     # ``bindMethod``, ``dropoffRate``, ``heatmapFalloff``, ``normalizeWeights``,
     # ``nurbsSamples``, ``weightDistribution`` (and ``mi``) are attributes too:
     # the flag.
@@ -962,7 +962,7 @@ class _SetSkinWeightsCommand:
         self._set(self._weights, False)
 
 
-# the public names (decision 2026-10-17: import leaks hidden)
+# the public names (import leaks hidden)
 __all__ = [
     "flatten_vertices",
     "SkinCluster",

@@ -1,17 +1,18 @@
-"""Network fixes found by the fused-expression fuzzer that do not grow the graph.
+"""Network fixes that do not grow the graph.
 
   1. floor / ceil / trunc / int / // are exact at the integers (native nodes per
-     channel on a vector: floor(-4) was -5); int and trunc of a vector, and a
-     scalar //, also build fewer nodes;
-  2. a list of plugs is a vector against a scalar ([a.tx, a.ty, a.tz] / s kept
-     only a.tx); a list into a scalar attribute raises (it connected the first
-     plug); choice broadcasts over a List selector (it took the first selector);
-  3. a vector clamp is one clampRange per channel (12 nodes -> 3), with the
+     channel on a vector: floor(-4) is -4, not -5); int and trunc of a vector,
+     and a scalar //, also build fewer nodes than a long-cast network;
+  2. a list of plugs is a vector against a scalar ([a.tx, a.ty, a.tz] / s keeps
+     every channel, not only a.tx); a list into a scalar attribute raises (no
+     connect of the first plug); choice broadcasts over a List selector (not
+     only the first selector);
+  3. a vector clamp is one clampRange per channel (3 nodes, not 12), with the
      scalar's rule (x > hi gives hi, then x < lo gives lo);
   4. searchsorted's ladder compares exactly, in the same number of nodes.
-Not changed, on purpose (they add nodes; see rig_network_fixes_todo.md): the
-condition node's float32 and != tolerance, the rounding of a double into a bool
-for and / or / not, condition's test meaning == 1, a division by zero.
+Left as they are, on purpose (they add nodes): the condition node's float32 and !=
+tolerance, the rounding of a double into a bool for and / or / not, condition's
+test meaning == 1, a division by zero.
 """
 
 from maya import cmds
@@ -68,13 +69,13 @@ class TestRounding(_Case):
         self.put(self.w.t, (1, 1, 2))
         self.assertValue(self.v.t // self.w.t, [3, -4, 3])
         self.put(self.v.tx, -4.00000005)
-        self.assertValue(self.v.tx // self.w.tx, -5.0)        # the offset gave -4 this close
+        self.assertValue(self.v.tx // self.w.tx, -5.0)        # an offset would give -4 this close
 
     def test_node_counts(self):
-        # a vector floor / ceil: 3 native nodes + the gathering value (was 2, and wrong)
+        # a vector floor / ceil: 3 native nodes + the gathering value
         _, floor = self.made(lambda: F.floor(self.v.t))
         self.assertEqual(floor.count("floor"), 3)
-        # int, trunc and a scalar // build fewer nodes than the long-cast networks did
+        # int, trunc and a scalar // build fewer nodes than the long-cast networks
         _, scalar_int = self.made(lambda: F.int(self.v.tx))
         self.assertEqual(scalar_int, ["truncate"])
         _, floordiv = self.made(lambda: self.v.tx // self.w.tx)
@@ -110,7 +111,7 @@ class TestListsOfPlugs(_Case):
         self.put(self.v.tx, 0)
         self.put(self.w.tx, 2)
         self.assertValue(picked[0], [1, 0, 0])
-        self.assertValue(picked[1], [0, 0, 1])                # was the first row's pick, [1, 0, 0]
+        self.assertValue(picked[1], [0, 0, 1])                # not the first row's pick, [1, 0, 0]
 
 
 class TestClamp(_Case):
@@ -129,10 +130,10 @@ class TestClamp(_Case):
         self.assertValue(F.clamp(self.v.t, 0, 2), [0, 1.5, 2])
 
     def test_a_list_clamps_row_by_row(self):
-        # a List is rows, not a vector's channels: four plugs clamp one by one (the
-        # per-channel clamp took them for a four-channel vector: one Plug of zeros,
-        # and a '+' on it a quatAdd). Without containers, as on main: rig's network of
-        # a List in one can fail to connect (rig_network_fixes_todo.md, item 8)
+        # a List is rows, not a vector's channels: four plugs clamp one by one (a
+        # per-channel clamp would take them for a four-channel vector: one Plug of
+        # zeros, and a '+' on it a quatAdd). Without containers: rig's network of a
+        # List in one can fail to connect
         options = dict(get_options())
         self.addCleanup(lambda: set_options(**options))
         set_options(create_containers=False)

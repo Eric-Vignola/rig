@@ -1,9 +1,7 @@
 """
 Asymmetric iterator helpers used for vectorised broadcasts.
 
-Pure-Python -- no Maya dependency. Ported from Eric Vignola's BSD-3-licensed
-"rig" library (https://github.com/Eric-Vignola/rig), 2023, with Python 2
-fallbacks removed.
+Pure-Python -- no Maya dependency.
 """
 
 from __future__ import annotations

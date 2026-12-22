@@ -1,5 +1,4 @@
-"""BlendShape in-betweens and ``BlendShape.create(item)`` (the Renderable round, 3 of 6; the plan
-of 2026-11-09 and the decisions of 2026-11-10).
+"""BlendShape in-betweens and ``BlendShape.create(item)``.
 
 * A target's shapes are its inputTargetItem items, each at 5000 + 1000 x the weight it is reached
   at: a MorphData's ``at`` (1 its full target, 6000; an in-between below or above). Maya holds a

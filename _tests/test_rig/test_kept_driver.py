@@ -1,5 +1,4 @@
-"""A value over a driven plug keeps a driver Maya sets a value over (the decision,
-2026-12-17).
+"""A value over a driven plug keeps a driver Maya sets a value over.
 
 ``plug << value`` sets as Maya's setAttr does (`rig._internal.plug._do_set`). Over an animCurve
 by time, a driven key, a constraint, a pairBlend, an anim layer's blend node or a mute, setAttr
@@ -22,10 +21,6 @@ Every test runs through ``API_EDITS`` True and False (`_Case.each_route`).
 * `TestTheInfoLines`: the two lines, worded exactly; the sources are read only for the line.
 * `TestUndoRedo`: one step per bare statement, a List broadcast included; redo sets again.
 * `TestTheOtherForms`: the assignment sugar, ``<< None << 5``, a refused value over a key.
-
-Negative control: at 355b481 (2.0.0a20: the driver was removed before the set) 15 of the 19
-tests fail; the 4 guards pass there too: the locked child, the replaced drivers, the replaced
-wire's line and ``<< None << 5``.
 """
 
 import logging
@@ -454,8 +449,7 @@ class TestTheOtherForms(_Case):
 
     def test_a_refused_value_keeps_the_driver(self):
         """A value Maya refuses for another reason than the input (a str into a double) over a
-        key raises InjectionError with the curve kept (355b481 removed the curve, then
-        raised)."""
+        key raises InjectionError with the curve kept."""
         def body():
             a = _cube("a")
             _keys("a")

@@ -1,12 +1,11 @@
-"""The fix round after the features steps (2026-10-16): one class per finding, each
-failing on e69bae0 (the negative control).
+"""Freed and deleted plugs, the class-body rule, bare predicates, old names, token verbs,
+removals, str methods and the class-route mirrors: one class each.
 
 * `TestFreedPlugWalk`: walking every attribute of a plug of a node a new scene freed
-  never reads its MPlug (the private properties raised nothing and read freed memory:
-  an access violation).
+  never reads its MPlug (a read of freed memory is an access violation).
 * `TestUnderscoreProbeOnADeletedNode`: a '_' probe (hasattr, numpy) on a compound plug
-  or a bare Attribute of a node deleted to the undo queue is an AttributeError
-  (decision 2026-10-16, must-fix); any other name keeps "already deleted!".
+  or a bare Attribute of a node deleted to the undo queue is an AttributeError; any
+  other name keeps "already deleted!".
 * `TestLateClassAssignment`: only a mock is kept as it is; any other callable that is no
   function follows the class-body rule, as it does in a class body.
 * `TestPlugRuleInTheMetaclass`: a plug subclass cannot switch the class-body rule off.
@@ -16,11 +15,11 @@ failing on e69bae0 (the negative control).
 * `TestAliasOfAnElementChild`: an alias of a child below an element names that child at
   plug level too.
 * `TestSetNamespaceRefusal`: the locked-node refusal names set_namespace.
-* `TestHandleOldNames`: the scene handles' old member names name the method now.
-* `TestTokenVerbsArePrivate`: re-pinned by decision 6B (2026-10-17): a token's inject /
-  query / contains are PUBLIC (the tokens' protocol; the operators call them).
-* `TestRemovalDetails`: decisions "Removal methods details": Tag.remove takes
-  members only; DisplayLayer / ShadingEngine refuse the raw set verbs.
+* `TestHandleOldNames`: the scene handles' old member names name the method.
+* `TestTokenVerbsArePrivate`: a token's inject / query / contains are PUBLIC (the
+  tokens' protocol; the operators call them).
+* `TestRemovalDetails`: Tag.remove takes members only; DisplayLayer / ShadingEngine
+  refuse the raw set verbs.
 * `TestBareAttributeStrMethods`: a bare Attribute's str methods follow the name rule.
 * `TestPlugDir`: dir(plug) lists no str method names (a Plug's are lookups).
 * `TestNoNoiseAtExit`: no "Exception ignored" from the held-element table at exit.
@@ -50,9 +49,9 @@ from rig._tests._base import MayaTestCase, own_interpreter
 
 
 def _in_own_mayapy(code):
-    """(exit code, stdout, stderr) of `code`, which ran in a new mayapy on this rig until
-    2026-11-10 (an access violation failed the test, not the run): the suite runs in this
-    session only now, so the test is skipped (`own_interpreter`); the cases stay as they ran."""
+    """(exit code, stdout, stderr) `code` would give, run in a new mayapy on this rig (an
+    access violation fails the test, not the run): the suite runs in this session only, so
+    the test is skipped (`own_interpreter`); the cases are kept."""
     own_interpreter("a freed-plug case an access violation must not take the suite with")
 
 
@@ -146,7 +145,7 @@ class TestUnderscoreProbeOnADeletedNode(MayaTestCase):
             for name in ("_zz", "__array__", "__array_interface__"):
                 with self.subTest(plug=label, name=name):
                     self.assertIs(hasattr(plug, name), False)
-        # any other name on a deleted node raises its "already deleted!", as before
+        # any other name on a deleted node raises its "already deleted!"
         with self.assertRaisesRegex(RuntimeError, "already deleted!"):
             plugs["bare Attribute"].nope
         with self.assertRaisesRegex(RuntimeError, "already deleted!"):
@@ -322,9 +321,9 @@ class TestTokenVerbsArePrivate(MayaTestCase):
     TEST_START_NEW_SCENE = True
 
     def test_the_operators_are_the_only_spelling(self):
-        # Re-pinned by decision 6B (2026-10-17): inject / query / contains
-        # are PUBLIC again, documented as the tokens' protocol; the operators
-        # << / >> / in call them (the id is kept, the class name is historical)
+        # inject / query / contains are PUBLIC, documented as the tokens'
+        # protocol; the operators << / >> / in call them (the class name says
+        # otherwise)
         cube  = Node(cmds.polyCube(name="cube", constructionHistory=False)[0])
         layer = Layer.define("L")
         red   = Blinn.define("red")
@@ -368,7 +367,7 @@ class TestRemovalDetails(MayaTestCase):
         members = self.sph.vtx[:2]
         self.assertIs(Tag("cap").remove(members), members)
         self.assertEqual((self.sph >> Tag("cap")).tolist(), [2, 3])
-        # the operator still deletes the tag (what -c does is decided later)
+        # the operator still deletes the tag
         self.sph << -Tag("cap")
         self.assertEqual(Tag.of(self.sph), [])
 
@@ -427,7 +426,7 @@ class TestBareAttributeStrMethods(MayaTestCase):
         self.assertEqual(attr.split(".")[1], "cmp")
         self.assertEqual(t.find_attr("tx").upper(), "T.TRANSLATEX")
         self.assertEqual(Attribute.upper, str.upper)
-        # a Plug's str names are attribute lookups, as before
+        # a Plug's str names are attribute lookups
         self.assertEqual(str(t.cmp.upper), "t.upper")
 
 
@@ -582,8 +581,7 @@ class TestClassRouteMirrors(MayaTestCase):
         self.assertEqual(used - _base._MIRRORED, set())
 
     def test_a_rail_spine_build_makes_few_class_accesses(self):
-        # measured 2026-10-16: 152,761 descriptor class accesses per build on
-        # e69bae0, 4,548 (the cast's class data) before its mirror, about 300 now
+        # about 300 descriptor class accesses per build
         from rig.examples import rail_spine as rs
 
         options = dict(get_options())
@@ -623,5 +621,5 @@ class TestClassRouteMirrors(MayaTestCase):
         state["on"] = False
         self.assertLessEqual(sum(counts.values()), 1000, counts)
         # isinstance(x, Attribute) through the metaclass: the hot paths read
-        # `_PLUG_TYPES` instead (measured 2026-10-16: 152,425 per build on e69bae0)
+        # `_PLUG_TYPES` instead
         self.assertLessEqual(sum(instance_checks.values()), 30000, instance_checks)

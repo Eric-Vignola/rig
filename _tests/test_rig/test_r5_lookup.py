@@ -1,8 +1,8 @@
-"""Round 5, step A5: the lookup bundle.
+"""The attribute lookup: plug-path tests, skipped helpers, fresh attrs, memo keys.
 
-* H6: ``DGNode.find_attr``'s lookup (``DGNode._find_attr_fresh``) tells a plug
+* ``DGNode.find_attr``'s lookup (``DGNode._find_attr_fresh``) tells a plug
   path (a name with a "[" or a ".") with two ``in`` tests when the name has no
-  newline, where they decide as the regex did (the regex still decides a name
+  newline, where they decide as the regex does (the regex still decides a name
   with one); it asks ``_canonicalize_component_alias_plug`` about a component
   alias only, and ``_is_unresolved_multi_child`` about an element or a child
   plug only (each helper's own first test); it filters only when given a
@@ -10,7 +10,7 @@
   ``DGNode.__getattr__``, when ``node.find_attr`` is DGNode's own, gives the
   plug of such a fresh attr the attr's str instead of converting the MPlug a
   second time.
-* H8: ``memoize._attribute_key`` of a plug whose owner names it as a DGNode
+* ``memoize._attribute_key`` of a plug whose owner names it as a DGNode
   does (``_dg_named_owner``) runs the two checks naming it makes
   (``_ensure_dg_named``) and reads its owner's identity, without the name.
 
@@ -23,12 +23,11 @@ Tests:
   transform, an instanced shape through each path, children of unindexed
   multis, missing names, ints and a float), through ``getattr`` (twice),
   ``find_attr``, ``find_attr(quiet=True)``, a ``data_type`` filter and
-  ``find_attr`` on the node the ``getattr`` filled, gives what a74d089 gave
-  (``r5_lookup_oracle_a74d089.json`` beside this file, written by
-  ``runs\\r5\\A5\\gen_oracle.py`` running ``_lookup_outcomes`` on the snapshot
-  of a74d089): the result (type, str buffer, name, owner, handles, MPlug,
-  state keys, the cache it left, the cached instance) or the error with its
-  whole chain (``__cause__`` / ``__context__``), and what it printed.
+  ``find_attr`` on the node the ``getattr`` filled, gives what
+  ``r5_lookup_oracle_a74d089.json`` beside this file holds: the result (type, str
+  buffer, name, owner, handles, MPlug, state keys, the cache it left, the cached
+  instance) or the error with its whole chain (``__cause__`` / ``__context__``),
+  and what it printed.
 * ``TestThePlugPathTest``: the two ``in`` tests decide as the regex for every
   name with no newline (all names of up to four characters over an alphabet of
   the characters that matter), and the regex is asked only about a name with a
@@ -38,12 +37,12 @@ Tests:
   skinCluster and a blendShape), and is called exactly when that test passes;
   ``_filtered`` is called only with a filter.
 * ``TestAFreshLookup``: ``_find_attr_fresh`` says True exactly for an attr it
-  built; a ``getattr`` miss converts its MPlug to a str once (two times before),
-  and the plug's str is the MPlug's name, also after a rename between two
-  accesses and through each path of an instanced node.
+  built; a ``getattr`` miss converts its MPlug to a str once, and the plug's str
+  is the MPlug's name, also after a rename between two accesses and through each
+  path of an instanced node.
 * ``TestALookupOfItsOwn``: a class with its own ``find_attr``, a class-level or
   an instance-level patch of it, and a class whose ``__getattribute__`` hands
-  another one are asked as before, and their plugs are converted from the MPlug.
+  another one are asked, and their plugs are converted from the MPlug.
 * ``TestMemoKeys``: ``_attribute_key`` equals the key through the name on DG,
   DAG, instanced, owner-less, component and user-class plugs (a class with its
   own ``name``, a DG class holding a DAG node) and builds no name for a
@@ -51,8 +50,7 @@ Tests:
   name does, with no API 2.0 call; patched classes take the name; a memo entry
   is found through either key.
 
-``runs\\r5\\A5\\make_mutants.py`` / ``run_mutants.py`` check that these tests
-catch eight wrong versions of the two items.
+These tests catch eight wrong versions of the lookup and the memo key.
 """
 
 import contextlib
@@ -80,8 +78,8 @@ from rig._tests._base import MayaTestCase
 
 
 # --------------------------------------------------------------------------- #
-#  The outcomes table (`_lookup_outcomes` runs on a74d089 too: public API, and
-#  the node and plug state both sides keep)
+#  The outcomes table (`_lookup_outcomes`: the public API, and the node and plug
+#  state the oracle keeps)
 # --------------------------------------------------------------------------- #
 
 
@@ -330,14 +328,14 @@ def _lookup_outcomes():
     return table
 
 
-# a74d089's outcomes of `_NAMES` (runs\r5\A5\gen_oracle.py on its snapshot)
+# the recorded outcomes of `_NAMES`
 _ORACLE_PATH = os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "r5_lookup_oracle_a74d089.json"
 )
 
-# re-pinned (round 5 A6): an attr's caches of its child attributes are made on
-# first use, so a74d089's state keys (written out for a component plug, whose
-# keys are not a fresh Attribute's) lose them; no lookup here makes them
+# an attr's caches of its child attributes are made on first use, so the
+# oracle's state keys (written out for a component plug, whose keys are not a
+# fresh Attribute's) lose them; no lookup here makes them
 _LAZY_CACHES = ("_Attribute__child_name_dict", "_Attribute__child_id_dict")
 
 
@@ -354,7 +352,7 @@ def _without_lazy_caches(value):
 
 
 class TestTheOutcomesOfA74d089(MayaTestCase):
-    """Every lookup of `_NAMES` gives what a74d089 gave (`_ORACLE_PATH`)."""
+    """Every lookup of `_NAMES` gives what the oracle holds (`_ORACLE_PATH`)."""
 
     def test_every_lookup_as_a74d089(self):
         with open(_ORACLE_PATH) as fh:
@@ -387,7 +385,7 @@ class TestTheOutcomesOfA74d089(MayaTestCase):
 
 
 # --------------------------------------------------------------------------- #
-#  H6: the lookup's tests
+#  the lookup's tests
 # --------------------------------------------------------------------------- #
 
 _PATH_REGEX = r"^.*[\[\.].*$"
@@ -493,7 +491,7 @@ class TestTheSkippedHelpers(MayaTestCase):
             DGNode, "_canonicalize_component_alias_plug", autospec=True, side_effect=canonicalize
         ) as aliased, mock.patch.object(
             # the walk `_is_unresolved_multi_child` answers through, which `find_attr`
-            # asks itself (it also says whether to hold the attr: follow-up FU 3)
+            # asks itself (it also says whether to hold the attr)
             dg_node, "_multi_child_walk", wraps=dg_node._multi_child_walk
         ) as unresolved:
             for node, name, alias, element in (
@@ -529,7 +527,7 @@ class TestTheSkippedHelpers(MayaTestCase):
 
 
 # --------------------------------------------------------------------------- #
-#  H6: the str of a fresh lookup's plug
+#  the str of a fresh lookup's plug
 # --------------------------------------------------------------------------- #
 
 
@@ -591,8 +589,7 @@ class TestAFreshLookup(MayaTestCase):
         node = Node("md")
         with _Builds() as builds:
             plug = node.input1X
-        # the attr of the lookup, then the plug from its str (a74d089: two
-        # `_new_attr`, each converting the MPlug)
+        # the attr of the lookup, then the plug from its str
         self.assertEqual(builds.counts, (1, 1))
         self.assertIs(type(plug), Plug)
         self.assertEqual(str.__str__(plug), str(vars(plug)["_mplug"]))
@@ -653,8 +650,8 @@ class TestAFreshLookup(MayaTestCase):
 
 
 class TestALookupOfItsOwn(MayaTestCase):
-    """A `find_attr` other than DGNode's own is asked, as before, and its plugs
-    are converted from the MPlug."""
+    """A `find_attr` other than DGNode's own is asked, and its plugs are
+    converted from the MPlug."""
 
     TEST_START_NEW_SCENE = True
 
@@ -697,9 +694,8 @@ class TestALookupOfItsOwn(MayaTestCase):
             self.assertEqual(builds.counts,     (2, 0))
             self.assertEqual(str.__str__(plug), "md.input1X")
         node = Node("md")
-        # re-pinned (decision 2026-10-16, name clashes: assignment is
-        # strict, a method is never replaced on one node by assignment): the
-        # instance patch is written to vars(node)
+        # assignment is strict (a method is never replaced on one node by
+        # assignment): the instance patch is written to vars(node)
         patched = mock.Mock(wraps=node.find_attr)
         with mock.patch.dict(vars(node), find_attr=patched):
             with _Builds() as builds:
@@ -739,7 +735,7 @@ class TestALookupOfItsOwn(MayaTestCase):
 
 
 # --------------------------------------------------------------------------- #
-#  H8: memo keys
+#  memo keys
 # --------------------------------------------------------------------------- #
 
 _FULL_NAME_CODE = Attribute.get_full_name.__code__
@@ -765,7 +761,7 @@ class _Names:
 
 
 def _named_key(plug):
-    """The key `_attribute_key` gave at a74d089: through the plug's name."""
+    """The key through the plug's name."""
     node_str = plug.get_full_name().split(".", 1)[0]
     identity = memoize._named_dg_identity(plug, node_str)
     if identity is None:
@@ -953,9 +949,9 @@ class TestMemoKeys(MayaTestCase):
             checked.append(node)
             return original(node)
 
-        # re-pinned (decision 2026-10-16, the property ban): the naming is
-        # DGNode's __str__ and private `_name` (the name and fn_set properties are
-        # the methods get_name / get_fn_set, which naming does not read)
+        # the naming is DGNode's __str__ and private `_name` (the name and fn_set
+        # properties are the methods get_name / get_fn_set, which naming does not
+        # read)
         for owner, name, value in (
             (DGNode, "_check_valid", _check_valid),
             (DGNode, "_name", lambda node: (node._check_valid(), node._fn_set.name())[1]),
@@ -978,8 +974,7 @@ class TestMemoKeys(MayaTestCase):
     def test_a_user_class_with_its_own_name(self):
         self._scene()
 
-        # re-pinned (decision 2026-10-16, the property ban): a node class
-        # declares no property, so its own naming is its __str__
+        # a node class declares no property, so its own naming is its __str__
         class _OwnName(DGNode):
             CUSTOM_NODE_TYPE = "r5lookupOwnName"
 

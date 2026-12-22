@@ -1,4 +1,4 @@
-"""Tests for ``rig.cleanup`` (v2.E garbage collection).
+"""Tests for ``rig.cleanup`` (garbage collection).
 
 Covers the four-filter safety model:
     1. Per-node ``__rig__`` ownership tag.
@@ -26,9 +26,9 @@ class TestCleanupOwnership(MayaTestCase):
     TEST_START_NEW_SCENE = True
 
     def test_rig_created_math_node_is_tagged(self):
-        # re-pinned (round 6, decision: the in-session cleanup registry):
-        # the node is rig-owned through the registry and carries no __rig__ tag
-        # by default; set_options(cleanup_tags=True) stamps it as before
+        # the node is rig-owned through the in-session cleanup registry and
+        # carries no __rig__ tag by default; set_options(cleanup_tags=True)
+        # stamps it
         from rig._internal.container import _is_rig_owned
 
         with container("ctn"):

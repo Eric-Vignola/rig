@@ -6,7 +6,7 @@ The eleven top-level verbs (``dist`` / ``lerp`` / ``slerp`` / ``elerp`` /
 ``math_type`` and route to the per-type private impl. These tests pin the
 routing table (which type -> which node), the rejected ``(verb, type)`` pairs
 (``TypeError``), ``List`` vectorisation, and the ``matrix.aim`` ->
-conversion composition that replaced the old ``vector.to_*`` constructors.
+conversion composition.
 """
 
 from maya import cmds
@@ -214,7 +214,7 @@ class TestDispatchRouting(MayaTestCase):
 
 
 # --------------------------------------------------------------------- #
-#  matrix.aim -> conversion composition (replaces the old vector.to_*).
+#  matrix.aim -> conversion composition.
 # --------------------------------------------------------------------- #
 
 
@@ -231,7 +231,7 @@ class TestDispatchAimConversions(MayaTestCase):
         set_options(publish_attributes=True)
 
     def test_to_euler_of_aim(self):
-        # The old ``vector.to_euler(aim, up)`` is now ``to_euler(matrix.aim(...))``.
+        # ``to_euler(matrix.aim(...))``: the euler of an aim.
         a      = Node.create("transform", name="a")
         b      = Node.create("transform", name="b")
         result = to_euler(matrix.aim(a.t, b.t))
@@ -366,10 +366,10 @@ class TestDispatchRaises(MayaTestCase):
 
 # --------------------------------------------------------------------- #
 #  Numeric correctness on FLAT LITERAL vector inputs (container publishing
-#  ON -- the default). Regression: a raw ``[x, y, z]`` was mis-typed as a
-#  scalar by ``_infer_attr_type``, so ``publish_input`` crashed and
-#  ``slerp([0,0,1],[1,0,0],0.5)`` raised instead of returning the spherical
-#  midpoint. These exercise the publish path the routing tests bypass
+#  ON -- the default). Regression: a raw ``[x, y, z]`` mis-typed as a
+#  scalar by ``_infer_attr_type`` would crash ``publish_input``, and
+#  ``slerp([0,0,1],[1,0,0],0.5)`` would raise instead of returning the
+#  spherical midpoint. These exercise the publish path the routing tests bypass
 #  (they set ``publish_attributes=False``).
 # --------------------------------------------------------------------- #
 
@@ -407,8 +407,8 @@ class TestDispatchNumericLiterals(MayaTestCase):
 
     def test_lerp_scalar_plug_uses_native_node(self):
         # Scalar Plug inputs (not compound, not a sequence) take the scalar
-        # fast path -- the True branch of the ``inputs_are_scalar`` guard that
-        # the literal-vector fix added. The value (midpoint) holds on every
+        # fast path -- the True branch of the ``inputs_are_scalar`` guard of
+        # the literal-vector path. The value (midpoint) holds on every
         # Maya version; the native ``lerp`` node is only built on 2024+
         # (older Maya uses blendWeighted), so gate that assertion on version.
         a = Node.create("transform", name="a")
@@ -423,7 +423,7 @@ class TestDispatchNumericLiterals(MayaTestCase):
 
 # --------------------------------------------------------------------- #
 #  ``blend`` top-level verb -- full-transform interpolation for matrices.
-#  Pins the contract that distinguishes it from ``slerp`` (which is now
+#  Pins the contract that distinguishes it from ``slerp`` (which is
 #  orientation-only for matrices) and that non-matrix operands raise.
 # --------------------------------------------------------------------- #
 

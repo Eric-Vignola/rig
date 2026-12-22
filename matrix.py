@@ -1,7 +1,6 @@
 """
 Matrix operations for the rig DSL.
 
-Direct port of Eric Vignola's ``rig/matrix/matrix_functions.py``.
 Public, matrix-specific operations: ``decompose`` / ``transpose`` /
 ``compose`` / ``fourbyfour`` / ``aim`` (orthonormal orientation from an
 aim + up vector) / ``multiply`` / ``add`` / ``determinant`` plus the
@@ -385,7 +384,7 @@ def determinant(token: Any) -> Any:
 
 
 # --------------------------------------------------------------------- #
-#  v3.A -- matrix decomposition / extraction helpers (Maya 2024+)
+#  Matrix decomposition / extraction helpers (Maya 2024+)
 #
 #  ``translation`` / ``rotation`` / ``scale_of`` use the native
 #  ``translationFromMatrix`` / ``rotationFromMatrix`` / ``scaleFromMatrix``

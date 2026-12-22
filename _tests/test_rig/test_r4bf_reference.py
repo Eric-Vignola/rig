@@ -1,5 +1,5 @@
-"""Round 4b follow-up F3: the typed reference ``Cls(x)`` and ``Node(x)`` build
-a node of an already-cast type without its type check.
+"""The typed reference ``Cls(x)`` and ``Node(x)`` build a node of an
+already-cast type without its type check.
 
 The cast builds a class that keeps the DGNode or DAGNode constructor, type
 check and name property, for a (typeName, typeId) it already
@@ -56,8 +56,7 @@ def _state(node):
     d   = vars(node)
     out = [type(node).__name__, repr(node), node.get_name(), node.get_long_name(), list(d)]
     out.append(type(d["_fn_set"]).__name__)
-    # re-pinned (round 5 NW6): the node handle (API 2.0), in place of the API
-    # 1.0 fn set and handle: of the same node, and valid
+    # the node handle (API 2.0): of the same node, and valid
     out.append((d["_objhandle"].hashCode(), d["_objhandle"].isValid()))
     out.append(d["_mdagpath"].fullPathName() if "_mdagpath" in d else None)
     out.append(dict(d["_attr_dict"]))
@@ -279,8 +278,7 @@ class TestTheShortcut(MayaTestCase):
     def test_a_class_with_its_own_constructor_or_type_check_runs_them_for_a_name(self):
         class _Network(DGNode):
             NATIVE_NODE_TYPE = "network"
-            # re-pinned (decision 2026-10-16, class data): a node class keeps
-            # Python state under a '_' name
+            # a node class keeps Python state under a '_' name
             _inits = 0
 
             def __init__(self, node):

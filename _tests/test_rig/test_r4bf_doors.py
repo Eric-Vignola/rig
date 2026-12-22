@@ -1,5 +1,5 @@
-"""Round 4b follow-up F4: a class reference's miss names ``define``; a missing
-tag reads no ids with a node on the left too.
+"""A class reference's miss names ``define``; a missing tag reads no ids with a
+node on the left too.
 
 * ``TestDefineDoor``: ``Cls("x")`` for a name no node has ends its
   NodeNotFoundError with "; Cls.define('x') finds or makes it", after the
@@ -10,7 +10,7 @@ tag reads no ids with a node on the left too.
   (DGNode, DAGNode, Geometry, the generic Material, which takes ``type=``),
   ``Node("x")``, a uuid, a name ``define`` refuses as written (a path,
   ``1bad``, ``''``) and a key in a namespace that does not exist or belongs
-  to a file reference keep the message they had. The door is read when the
+  to a file reference get no door. The door is read when the
   error is printed, as the hints are (a caller that discards the error never
   reads it). Only the message changes: the same error class and facts,
   nothing written, and the hit is untouched. A pickled copy keeps the message
@@ -93,7 +93,7 @@ DOOR_CLASSES = (
     _DoorCtl, _DoorWrapper,
 )
 
-# the classes whose define refuses the name alone: their miss is as it was
+# the classes whose define refuses the name alone: their miss does not name it
 NO_DOOR_CLASSES = (
     DGNode, DAGNode, Geometry, Material,                                    # abstract / type=
     Mesh, NurbsCurve, NurbsSurface, SkinCluster, BlendShape, Reference, Follicle, Container,
@@ -142,7 +142,7 @@ class TestDefineDoor(_Case):
                 self.assertEqual(_scene(), before)
 
     def test_the_refusals_of_the_classes_built_from_files_name_their_load(self):
-        # round features s7: each class a cgmath file builds names its load beside its create
+        # each class a cgmath file builds names its load beside its create
         for cls, text in (
             (Mesh, "a mesh is built from its data: Mesh.create(mesh_data, name='x') or "
                    "Mesh.load(path, name='x') makes one; Mesh('x') refers to one"),
@@ -275,7 +275,7 @@ class TestDefineDoor(_Case):
         cmds.createNode("joint", name="spine_01")
         error = self.miss(lambda: Joint("spnie_01"))
         # the facts and the family are the reference's
-        # re-pinned (decision 2026-10-17): .uuid is .by_uuid, .node_class is ._node_class
+        # .uuid is .by_uuid, .node_class is ._node_class
         self.assertEqual((error.name, error.label, error.by_uuid), ("spnie_01", "joint", False))
         self.assertEqual(error.args, ("spnie_01",))
         self.assertEqual(repr(error), "NodeNotFoundError('spnie_01')")
@@ -354,14 +354,14 @@ class TestDefineDoor(_Case):
                 error = self.miss(lambda: cls("spnie_01"))
                 copy  = pickle.loads(pickle.dumps(error))
                 self.assertIs(type(copy), NodeNotFoundError)
-                # re-pinned (decision 2026-10-17): by_uuid, _node_class
+                # by_uuid, _node_class
                 self.assertEqual((copy.args, copy.name, copy.label, copy.by_uuid),
                                  (error.args, error.name, error.label, error.by_uuid))
                 self.assertEqual((str(copy), copy.door), (str(error), error.door))
                 self.assertIn(f"; {cls.__name__}.define('spnie_01') finds or makes it", str(copy))
                 self.assertIsNone(copy._node_class)
                 self.assertIs(error._node_class, cls)
-        # Node(x)'s error has no class: pickled as before, its message read when printed
+        # Node(x)'s error has no class: pickled, its message read when printed
         error = self.miss(lambda: Node("spnie_01"))
         copy  = pickle.loads(pickle.dumps(error))
         self.assertIsNone(copy._message)
@@ -369,7 +369,7 @@ class TestDefineDoor(_Case):
 
 
 def _reference_scan(namespace):
-    """``dg_node._reference_of`` as round 4b wrote it (the oracle): every
+    """``dg_node._reference_of`` as the scan (the oracle): every
     reference node of the scene, asked for its namespace."""
     for node in cmds.ls(type="reference") or ():
         try:
@@ -480,7 +480,7 @@ class TestGhostTag(_Case):
                 node_ids = lhs >> Tag("ghost")
                 self.assertEqual(node_ids.shape, (comps >> Tag("ghost")).shape)
                 # the dtype of the node's own reads (a component read keeps its
-                # selection's dtype, as before)
+                # selection's dtype)
                 comps << Tag("real")
                 self.assertEqual(node_ids.dtype, (lhs >> Tag("real")).dtype)
         # a transform stands for its shape, a List of one node for the node

@@ -1,7 +1,6 @@
 """
 Quaternion operations for the rig DSL.
 
-Direct port of Eric Vignola's ``rig/quaternion/quaternion_functions.py``.
 Public, quaternion-specific operations: ``add`` / ``multiply`` /
 ``subtract`` (Hamilton arithmetic) / ``negate`` / ``conjugate`` /
 ``to_vector`` / ``from_axis_angle`` / ``to_axis_angle``.
@@ -13,7 +12,7 @@ the top-level dispatch verbs exported from :mod:`rig`.
 
 All public functions are :func:`vectorize` + :func:`memoize`.
 Quaternion operations require the ``quatNodes`` Maya plugin -- loaded
-lazily via the v1 NodeOp framework.
+lazily via the NodeOp framework.
 """
 
 from __future__ import annotations
@@ -253,7 +252,7 @@ def pow(quat: Any, weight: Any = 0.5) -> Any:
 
 # --------------------------------------------------------------------- #
 #  Plugin-load helper attached to the container module for convenience.
-#  (The v1 NodeOp framework already lazy-loads quatNodes for the *_op
+#  (The NodeOp framework already lazy-loads quatNodes for the *_op
 #  helpers; raw createNode calls here need their own loadPlugin.)
 # --------------------------------------------------------------------- #
 
@@ -272,7 +271,7 @@ container._load_plugin_for_quaternion = _load_plugin_for_quaternion_impl
 
 
 # --------------------------------------------------------------------- #
-#  v3.A -- axis-angle conversions (quatNodes plugin, all Maya)
+#  Axis-angle conversions (quatNodes plugin, all Maya)
 # --------------------------------------------------------------------- #
 
 

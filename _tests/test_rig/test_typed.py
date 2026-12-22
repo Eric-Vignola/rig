@@ -1,7 +1,7 @@
-"""Features step 4: ``Typed``, the attribute that holds any data, and the generic-slot rule.
+"""``Typed``, the attribute that holds any data, and the generic-slot rule.
 
 ``node << Typed("mix", multi=True)`` adds ``addAttr -attributeType typed``: an
-``MFnTypedAttribute`` of Maya's kAny data, not keyable unless ``keyable=True`` (D4). The rule
+``MFnTypedAttribute`` of Maya's kAny data, not keyable unless ``keyable=True``. The rule
 covers every such attribute, a *generic slot* (``choice.input`` / ``output``, an objectSet's
 member slots ... included):
 
@@ -562,8 +562,8 @@ class TestNoneDrop(_Case):
         mix[0] << None
         dropped = self.scene_state()
         self.assertEqual(cmds.getAttr("net.mix[0]", type=True), "Tdata")
-        # re-pinned by the review fix (two steps at s4): the disconnect and the drop are
-        # one step, so one undo never leaves the slot disconnected with the stale data
+        # the disconnect and the drop are one step, so one undo never leaves the slot
+        # disconnected with the stale data
         self.undo_steps(1)
         self.assert_state_equal(self.scene_state(), connected)
         self.assertEqual(cmds.getAttr("net.mix[0]", type=True), "matrix")
@@ -864,10 +864,10 @@ class TestChoice(_Case):
         ch     = Node.create("choice", name="ch")
         before = _nodes()
         ch.input[0] << self.objA.wm
-        ch.input[0] << self.objA.t   # 858ceab: a composeMatrix
+        ch.input[0] << self.objA.t   # was a composeMatrix
         ch.input[1] << self.objA.t
-        ch.input[1] << self.objA.wm  # 858ceab: 'Plug is not a compound parent'
-        ch.input[2] << 2.0           # 858ceab: setAttr's type 'Tdata' refused
+        ch.input[1] << self.objA.wm  # was 'Plug is not a compound parent'
+        ch.input[2] << 2.0           # was setAttr's type 'Tdata' refused
         self.assertEqual(_nodes(), before)
         self.assertEqual(_inputs("ch.input[0]"), ["objA.translate"])
         self.assertEqual(_inputs("ch.input[1]"), ["objA.worldMatrix"])

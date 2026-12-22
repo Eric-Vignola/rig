@@ -17,7 +17,7 @@ Speed comes from reading little, once a sample:
 * the clip is built once, each channel written as one (F, N, 3) block. What does not
   change along the frames stays one static value (cgmath's rule).
 
-Measured on a game skeleton (220 joints, 479 driven channels, 149 frames, mayapy 2025):
+Measured on a skeleton (220 joints, 479 driven channels, 149 frames, mayapy 2025):
 about 9 ms a frame, against 675 ms for ``serialize_hierarchy()`` on each frame.
 
 Samples. ``step=`` is the distance between two of them, in frames: 1 a frame, 0.5 two a
@@ -263,8 +263,8 @@ def _ik_joints() -> set:
 def holds_any_user_attribute() -> bool:
     """True when this cgmath's clip holds a numeric user attribute frame by frame whatever
     its ``keyable`` says, and lists the ones it animates: its ``ClipData`` has
-    ``user_channels`` (cgmath of 2026-12-11 on). An older cgmath's clip holds a keyable one
-    only, and refuses rows for another."""
+    ``user_channels``. An older cgmath's clip holds a keyable one only, and refuses rows
+    for another."""
     from cgmath.hierarchy import ClipData
 
     return hasattr(ClipData, "user_channels")

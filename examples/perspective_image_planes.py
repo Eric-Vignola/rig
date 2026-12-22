@@ -1,7 +1,4 @@
-"""Port of Eric Vignola's BSD-3 ``perspective_image_planes.py`` example
-from ``third_party.rig`` to ``rig``.
-
-Builds N camera-aligned image planes shaped to each image's exact aspect
+"""Builds N camera-aligned image planes shaped to each image's exact aspect
 ratio, scaled by distance to the camera via the camera's angle of view.
 Supports static, sequence, looping, and ping-pong animation modes per
 plane.

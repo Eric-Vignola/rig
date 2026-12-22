@@ -1,19 +1,15 @@
-"""Review fix (features run): an element plug held across Maya's undo or redo.
+"""An element plug held across Maya's undo or redo.
 
-Step 1 made rig find an element's MPlug again after each disconnect rig makes. Maya's undo
-and redo remove connections too, and rig did not see those: ``p = n.w[0]; p << a.tx;
-cmds.undo(); p << b.tx`` used the freed MPlug of ``p``, an access violation in mayapy, on a
+rig finds an element's MPlug again after each disconnect rig makes. Maya's undo and redo
+remove connections too: without a fresh MPlug, ``p = n.w[0]; p << a.tx; cmds.undo();
+p << b.tx`` would use the freed MPlug of ``p``, an access violation in mayapy, on a
 non-keyable dynamic multi (``Float`` / ``Vector`` with ``keyable=False``), a ``Typed`` multi
-(``keyable=False`` by default, D4) or after ``<< hide``; also through ``p >> None`` or
-``p.plug``, on the API route and the cmds one (review_undo_speed probe_p0_undo: 8 of 14 Typed
-runs, 7 of 14 Float, 6 of 14 Vector crashed at 8286cb8; Float and Vector on 858ceab too).
+(``keyable=False`` by default) or after ``<< hide``; also through ``p >> None`` or
+``p.plug``, on the API route and the cmds one.
 
-rig now keeps every element Attribute it hands out (and every plug below one) by a weak
+rig keeps every element Attribute it hands out (and every plug below one) by a weak
 reference, with the path that finds its MPlug again from its top plug, and the Undo / Redo
 event callbacks give each one a fresh MPlug (``rig.nodetypes._base._HELD_ELEMENTS``).
-
-Every test of `TestHeldAcrossUndo` crashed mayapy at 8286cb8 or failed, except the guards
-(named so in their docstrings). Run them one per process on the old tree.
 """
 
 import gc
@@ -148,7 +144,7 @@ class TestHeldAcrossUndo(UndoWalk, MayaTestCase):
         self.each_kind(body)
 
     def test_a_child_below_an_element(self):
-        """guard (8286cb8 survived it): ``n.w[0].wX`` of a Vector multi, held across the
+        """guard: ``n.w[0].wX`` of a Vector multi, held across the
         undo of its connect."""
         def body():
             n, _s1, _s2, _n1, _n2 = _setup("Vector")
@@ -162,7 +158,7 @@ class TestHeldAcrossUndo(UndoWalk, MayaTestCase):
         self.each_route(body)
 
     def test_a_list_and_find_attr(self):
-        """guard (8286cb8 survived it): the elements of a held List, and an element
+        """guard: the elements of a held List, and an element
         ``find_attr`` returned."""
         def body():
             n, s1, s2, name1, name2 = _setup("Typed")

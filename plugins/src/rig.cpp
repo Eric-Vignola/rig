@@ -232,7 +232,7 @@ double np_divmod(double a, double b, double& mod)
 {
     mod = std::fmod(a, b);
     if (b == 0.0)
-        return a / b;                       // inf or nan; fmod gave nan
+        return a / b;                       // inf or nan; fmod gives nan
     double div = (a - mod) / b;
     if (mod != 0.0) {
         if ((b < 0.0) != (mod < 0.0)) {

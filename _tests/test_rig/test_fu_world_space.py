@@ -1,28 +1,20 @@
-"""Follow-up of the features run (decision 2 of 2026-10-16): the instance forms
-``NurbsCurve('x').load(...)`` and ``NurbsSurface('x').load(...)`` REQUIRE ``world_space=``.
+"""``world_space=`` of the instance forms ``NurbsCurve('x').load(...)`` and
+``NurbsSurface('x').load(...)``.
 
 A NurbsCurveData / NurbsSurfaceData holds no space: a file saved with ``world_space=False``
-and loaded with the old default (True) put its object-space CVs in the world, moved by the
-transform, silently. A load without ``world_space=``, or with anything but a bool, is now a
-TypeError naming the argument, raised before the file is read (nothing read, nothing
-changed, no undo step). ``Mesh('x').load`` keeps its default (a MeshData names the transform it
-sits under),
-and the class forms (creating) still take no ``world_space=`` without ``transform=``.
+and loaded with True would put its object-space CVs in the world, moved by the transform,
+silently.
 
-Each test failed at fc692b9 (negative control: the default True moved the CVs), except the
-guards.
+One space rule: local / object space by default everywhere, world space by
+``world_space=True`` alone, by keyword. The updates in place take ``world_space=False`` by
+default, as ``Mesh('x').load`` does, and save writes object space by default, so a default save
+and a default load pair up (and a NurbsCurveData holds its matrix, as a MeshData does, on the
+cgmath that adds it). The keyword is not required; anything but a bool is a TypeError naming
+the argument, raised before the file is read (nothing read, nothing changed, no undo step): the
+tests pin the default, the keyword, the check and each space's round trip.
 
-Re-pinned for the decision of 2026-10-29 (one space rule: local / object space by
-default everywhere, world space by ``world_space=True`` alone, by keyword): the updates in
-place take ``world_space=False`` by default, as ``Mesh('x').load`` does, and save writes object
-space by default, so a default save and a default load pair up (and a NurbsCurveData holds its
-matrix, as a MeshData does, on the cgmath that adds it). The required keyword is gone; its bool
-check stays (anything but a bool is a TypeError, before the file is read): the tests pin the
-default, the keyword, the check and each space's round trip.
-
-Re-pinned for the decision of 2026-10-30: the class forms take ``world_space=`` without
-``transform=`` too, where True freezes the new shape at its world positions; the bool check is
-theirs as well.
+The class forms take ``world_space=`` without ``transform=`` too, where True freezes the new
+shape at its world positions; the bool check is theirs as well.
 """
 
 import inspect
@@ -59,11 +51,10 @@ class _SpaceCase(_Case):
 
 
 class TestTheUpdateDefaultsToObjectSpace(_SpaceCase):
-    """Re-pinned (2026-10-29, was TestWorldSpaceIsRequired): no longer required, object space by
-    default, still a bool."""
+    """Not required, object space by default, a bool."""
 
     def test_no_world_space_is_object_space(self):
-        """re-pinned: no world_space= loads in object space, the inverse of the default save."""
+        """No world_space= loads in object space, the inverse of the default save."""
         for cls, shape, _data in self.cases():
             with self.subTest(cls=cls.__name__):
                 local, world = _cvs(shape, world_space=False), _cvs(shape)
@@ -78,7 +69,7 @@ class TestTheUpdateDefaultsToObjectSpace(_SpaceCase):
                 self.assert_kept_selection()
 
     def test_anything_but_a_bool_is_a_type_error(self):
-        """guard: the check of 2026-10-16, kept with the default."""
+        """guard: the bool check, kept with the default."""
         for cls, shape, _data in self.cases():
             path = cls(shape).save(self.path(f"{shape}.npz"))
             for value in (None, 0, 1, "world", [True]):
@@ -93,7 +84,7 @@ class TestTheUpdateDefaultsToObjectSpace(_SpaceCase):
                     read.assert_not_called()
 
     def test_the_signature_defaults_to_object_space(self):
-        """re-pinned: False by default, by keyword only; the docstring requires nothing."""
+        """False by default, by keyword only; the docstring requires nothing."""
         for cls, shape, _data in self.cases():
             with self.subTest(cls=cls.__name__):
                 parameter = inspect.signature(cls(shape).load).parameters["world_space"]
@@ -127,7 +118,7 @@ class TestEachSpaceLoads(_SpaceCase):
                 self.assert_kept_selection()
 
     def test_a_world_space_file_round_trips_with_true(self):
-        """guard: save(world_space=True) with world_space=True (re-pinned: both by keyword)."""
+        """guard: save(world_space=True) with world_space=True (both by keyword)."""
         for cls, shape, _data in self.cases():
             with self.subTest(cls=cls.__name__):
                 world = _cvs(shape)
@@ -137,7 +128,7 @@ class TestEachSpaceLoads(_SpaceCase):
                 np.testing.assert_allclose(_cvs(shape), world, atol=1e-9)
 
     def test_the_data_object_too(self):
-        """re-pinned: the data object loads in object space by default."""
+        """The data object loads in object space by default."""
         for cls, shape, _data in self.cases():
             with self.subTest(cls=cls.__name__):
                 local = _cvs(shape, world_space=False)
@@ -150,7 +141,7 @@ class TestEachSpaceLoads(_SpaceCase):
 
 class TestTheOtherFormsKeepTheirRules(_SpaceCase):
     def test_the_mesh_has_the_same_default(self):
-        """re-pinned: Mesh('x').load(path) is object space too, the inverse of the default save."""
+        """Mesh('x').load(path) is object space too, the inverse of the default save."""
         t = cmds.polyCube(name="body", constructionHistory=False)[0]
         cmds.xform(t, translation=(1, 2, 3))
         local     = np.array(Mesh(t).get_points())[:, :3]
@@ -163,8 +154,8 @@ class TestTheOtherFormsKeepTheirRules(_SpaceCase):
         np.testing.assert_allclose(np.array(Mesh(t).get_points())[:, :3], local, atol=1e-6)
 
     def test_the_class_forms_take_a_bool(self):
-        """Re-pinned (decision 2026-10-30: world_space= without transform= freezes the shape
-        at its world positions, test_class_shape_decisions): a bool, by keyword."""
+        """world_space= without transform= freezes the shape at its world positions
+        (test_class_shape_decisions): a bool, by keyword."""
         for cls, shape, _data in self.cases():
             with self.subTest(cls=cls.__name__):
                 path = cls(shape).save(self.path(f"{shape}.npz"))

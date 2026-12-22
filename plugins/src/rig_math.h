@@ -1,10 +1,10 @@
 // rig_math.h: the matrix and quaternion math of rig's nodes (rig.mll), written to give
 // what Maya's own nodes give: decomposeMatrix, composeMatrix, inverseMatrix,
 // multMatrix, quatSlerp, quatToEuler, aimMatrix, blendMatrix ... (each function names
-// the node it stands for). Checked against those nodes by check_math_nodes.py, and
-// timed against Maya's classes (MMatrix, MTransformationMatrix, MEulerRotation,
-// MQuaternion) by rigMathBench.cpp: 1.4x to 11x faster than the classes, equal to
-// them within float rounding (the matrix product bit for bit).
+// the node it stands for). Checked against those nodes, and timed against Maya's
+// classes (MMatrix, MTransformationMatrix, MEulerRotation, MQuaternion): 1.4x to 11x
+// faster than the classes, equal to them within float rounding (the matrix product bit
+// for bit).
 //
 // Conventions (Maya's):
 //   a matrix is 16 doubles, row-major, for row vectors: p' = p * M, the translation

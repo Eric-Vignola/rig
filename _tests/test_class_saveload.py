@@ -1,13 +1,12 @@
-"""``save`` / ``load`` on rig.nodetypes (round features s7, feature 3; D2 of
-2026-10-15): cgmath files for Mesh, NurbsCurve, NurbsSurface, SkinCluster, BlendShape and
-the hierarchy.
+"""``save`` / ``load`` on rig.nodetypes: cgmath files for Mesh, NurbsCurve, NurbsSurface,
+SkinCluster, BlendShape and the hierarchy.
 
 * A file is cgmath's own (``.npz`` / ``.json`` / ``.pkl``, by extension on a save; on a
   load an npz or a json by its header, a pickle by its extension on cgmath 3.0.0), or for
   a mesh an asset cgmath's MeshData reads (``.obj``). Every
   input is a path (str, ``pathlib.Path``, ``~``) or the data object itself.
-* ``Cls.load(path, ...)`` from the class CREATES a new node, always, as ``Cls.create`` does
-  (D2). ``node.load(path)`` from a node UPDATES that node in place, the inverse of
+* ``Cls.load(path, ...)`` from the class CREATES a new node, always, as ``Cls.create`` does.
+  ``node.load(path)`` from a node UPDATES that node in place, the inverse of
   ``node.save(path)``: a mesh of the same topology, a curve or surface of the same CV
   layout, a skinCluster's weights, a blendShape's targets by name. A hierarchy has the
   class form only: ``Transform('root').load_hierarchy(...)`` is a TypeError before
@@ -19,8 +18,6 @@ the hierarchy.
   before ``serialize`` (mocked here, never called).
 * Each load is ONE undo step named ``rig.<Cls>.load`` / ``rig.<Cls>.load_hierarchy``,
   redo brings it back, and the selection is kept.
-
-Probes: runs\\features\\saveload\\probes (P1 to P7) and runs\\features\\s7-saveload\\probes.
 """
 
 import os
@@ -124,7 +121,7 @@ class _Case(UndoWalk, MayaTestCase):
         try:
             cmds.namespace(set=":")
             shutil.rmtree(self.dir, ignore_errors=True)
-            # re-pinned (decision 2026-10-16, the predicate guard): a method
+            # the predicate guard: a method
             self.assertFalse(container.is_active())
         finally:
             super().tearDown()
@@ -205,7 +202,7 @@ class TestTheTwoForms(MayaTestCase):
                     self.assertIn(form, method.__doc__)
 
     def test_the_names_shadow_no_maya_attribute(self):
-        # P1: no node type has an attribute of these names
+        # no node type has an attribute of these names
         for node_type in ("mesh", "nurbsCurve", "nurbsSurface", "skinCluster", "blendShape", "transform", "joint"):
             for name in ("save", "load", "save_hierarchy", "load_hierarchy"):
                 with self.subTest(node_type=node_type, name=name):
@@ -297,9 +294,8 @@ class TestFiles(_Case):
 
     def test_an_older_cgmath_is_refused_naming_the_pin(self):
         """A cgmath whose shapes carry no parent_uuid (3.0.1, 3.2.0), whose MeshData holds no
-        colours (a commit before 09a9544) or no hard edges (one before 6001ea6), or whose
-        NurbsCurveData holds no weights (one before 8fb221e): the first data path says which
-        cgmath rig needs, before anything is read or made."""
+        colours or no hard edges, or whose NurbsCurveData holds no weights: the first data path
+        says which cgmath rig needs, before anything is read or made."""
         import dataclasses
         import sys
         import types
@@ -371,10 +367,10 @@ class TestFiles(_Case):
                 self.assertEqual(os.listdir(self.dir), [])
 
     def test_a_cgmath_whose_clip_is_a_hierarchy_is_refused_naming_the_pin(self):
-        """A cgmath before ad87ba3, whose ClipData is a HierarchyData standing on a current frame
-        (it says 4.0.0rc1 as the pin does, so the version tells nothing): every door that takes
-        cgmath data names the pin, a hierarchy's and a clip's among them, before anything is read
-        or made (the decision of 2026-11-19: the older cgmath is refused, not supported)."""
+        """A cgmath whose ClipData is a HierarchyData standing on a current frame (it says
+        4.0.0rc1 as the pin does, so the version tells nothing): every door that takes cgmath
+        data names the pin, a hierarchy's and a clip's among them, before anything is read or
+        made (the older cgmath is refused, not supported)."""
         import sys
         import types
 
@@ -561,7 +557,7 @@ class TestMesh(_Case):
         self.assertEqual(str(Mesh.load(data, uuids=False).get_parent()), "polySurface1")
 
     def test_the_class_form_always_creates(self):
-        # D2: Mesh.load() creates, as Mesh.create does (Mesh('x').load() updates)
+        # Mesh.load() creates, as Mesh.create does (Mesh('x').load() updates)
         _, path, uvs = self.saved()
         first  = Mesh.load(path, uvs, name="m", uuids=False)
         second = Mesh.load(path, uvs, name="m", uuids=False)
@@ -640,8 +636,8 @@ class TestMesh(_Case):
         world = _world_points("bodyShape")
         Mesh.load(path, uvs, name="copy", uuids=False)
         cmds.xform("copy", translation=(0, 10, 0), rotation=(0, 90, 0))
-        # world_space=True (re-pinned, decision 2026-10-29: by keyword; object space is the
-        # default): the points land where the file puts them
+        # world_space=True (by keyword; object space is the default): the points land where
+        # the file puts them
         Mesh("copy").load(path, world_space=True)
         np.testing.assert_allclose(_world_points("copyShape"), world, atol=1e-5)
         self.assertEqual(cmds.getAttr("copy.t")[0], (0.0, 10.0, 0.0))  # the transform is not moved
@@ -702,9 +698,9 @@ class TestMesh(_Case):
         self.assertEqual(mesh_state("bodyShape"), before)
 
     def test_the_node_form_without_normals_is_all_soft(self):
-        """Re-pinned (decision 2026-11-11; it kept the mesh's own shading): data that stores no
-        normals and names no hard edge says every edge is soft, which the mesh becomes, its locks
-        released. ``normals=False`` keeps the mesh's own."""
+        """Data that stores no normals and names no hard edge says every edge is soft, which the
+        mesh becomes, its locks released (it kept the mesh's own shading). ``normals=False``
+        keeps the mesh's own."""
         _, path, _ = self.saved()
         data = Mesh("body").serialize(uvs=False)
         self.assertEqual((data.normals, data.normal_indices, len(data.hard_edges)), (None, None, 12))
@@ -738,9 +734,9 @@ class TestNurbsCurve(_Case):
         return {k: cmds.listRelatives(v, shapes=True)[0] for k, v in out.items()}
 
     def test_the_round_trip_in_each_format(self):
-        # re-pinned (decision 2026-10-29): a world-space file by keyword (the default, object
-        # space, round-trips under the transform the data names: test_class_shape_space); the
-        # sources by their paths (a new curve is Maya's curve<N>)
+        # a world-space file by keyword (the default, object space, round-trips under the
+        # transform the data names: test_class_shape_space); the sources by their paths (a new
+        # curve is Maya's curve<N>)
         for label, shape in self.sources().items():
             shape = cmds.ls(shape, long=True)[0]
             fn    = NurbsCurve(shape).get_fn_set()
@@ -761,8 +757,8 @@ class TestNurbsCurve(_Case):
     def test_world_space_false_loads_at_the_origin_without_its_transform(self):
         # an object-space file names the transform its CVs sat under; a scene without that
         # transform (another scene, or the transform deleted) places it at identity: save in world
-        # space to carry where the curve is (re-pinned on cgmath's shape model, 2026-11-09; with
-        # the transform there, the curve sits under it, test_class_shape_space)
+        # space to carry where the curve is (with the transform there, the curve sits under it,
+        # test_class_shape_space)
         shape = cmds.ls(self.sources()["moved"], long=True)[0]
         NurbsCurve(shape).save(self.path("local.npz"), world_space=False)
         local = _cvs(shape, world_space=False)
@@ -777,7 +773,7 @@ class TestNurbsCurve(_Case):
         data  = NurbsCurve(shape).serialize()
         NurbsCurve(shape).save(self.path("c.npz"))
         first = NurbsCurve.load(data, uuids=False)
-        # a NurbsCurveData holds no name: Maya's curve<N> (re-pinned on cgmath's shape model)
+        # a NurbsCurveData holds no name: Maya's curve<N>
         stem = "curve"
         self.assertEqual(str(first.get_parent()), f"{stem}1")
         self.assertEqual(str(NurbsCurve.load(pathlib.Path(self.path("c.npz")), uuids=False).get_parent()), f"{stem}2")
@@ -879,7 +875,7 @@ class TestNurbsSurface(_Case):
         return {k: cmds.listRelatives(v, shapes=True)[0] for k, v in out.items()}
 
     def test_the_round_trip_in_each_format(self):
-        # re-pinned (decision 2026-10-29): a world-space file by keyword, as the curve's
+        # a world-space file by keyword, as the curve's
         for label, shape in self.sources().items():
             fn = NurbsSurface(shape).get_fn_set()
             for ext in FORMATS:
@@ -902,7 +898,7 @@ class TestNurbsSurface(_Case):
     def test_names_flags_and_wrong_inputs(self):
         shape = self.sources()["plane"]
         NurbsSurface(shape).save(self.path("p.npz"))
-        # re-pinned: the data's name names it on a cgmath whose NurbsSurfaceData has one
+        # the data's name names it on a cgmath whose NurbsSurfaceData has one
         default = "plane1" if getattr(NurbsSurface(shape).serialize(), "name", None) else "surface1"
         self.assertEqual(str(NurbsSurface.load(self.path("p.npz"), uuids=False).get_parent()), default)
         self.assertEqual(str(NurbsSurface.load(self.path("p.npz"), name="patch", uuids=False).get_parent()), "patch")
@@ -922,7 +918,7 @@ class TestNurbsSurface(_Case):
 
     def test_the_node_form_updates_the_cvs(self):
         shape = self.sources()["sphere"]
-        # re-pinned (decision 2026-10-29): the world-space file the load below reads
+        # the world-space file the load below reads
         NurbsSurface(shape).save(self.path("s.npz"), world_space=True)
         source = _cvs(shape)
         copy   = NurbsSurface.load(self.path("s.npz"), name="copy", uuids=False)
@@ -938,8 +934,8 @@ class TestNurbsSurface(_Case):
         np.testing.assert_allclose(_cvs(str(copy)), source, atol=1e-9)
 
     def test_the_node_form_keeps_its_knots(self):
-        # an update keeps the surface's own knots (re-pinned: data that holds knots, on a cgmath
-        # whose NurbsSurfaceData takes them, holds these; an older one's holds none)
+        # an update keeps the surface's own knots (data that holds knots, on a cgmath whose
+        # NurbsSurfaceData takes them, holds these; an older one's holds none)
         shape = self.sources()["plane"]
         knots = np.array(NurbsSurface(shape).get_fn_set().knotsInU())
         NurbsSurface(shape).save(self.path("p.npz"))
@@ -991,7 +987,7 @@ class TestSkinCluster(_Case):
                 self.assertEqual(self.undo_name(), "rig.SkinCluster.load")
 
     def test_the_class_form_replaces_the_geometrys_own_skin(self):
-        # D2: SkinCluster.load() creates, as create does: the geometry's own skin is deleted first
+        # SkinCluster.load() creates, as create does: the geometry's own skin is deleted first
         geo, skin, weights = self.bound()
         skin.save(self.path("skin.npz"))
         old   = cmds.ls("geo_skincluster", uuid=True)
@@ -1131,7 +1127,7 @@ class TestBlendShape(_Case):
                 np.testing.assert_allclose(np.array(base.get_shape().get_points(world_space=False))[3, :3], (1.5, 1.5, 1.5))
 
     def test_the_class_form_stacks_another(self):
-        # D2: BlendShape.load() creates, as create does: a second blendShape on the base
+        # BlendShape.load() creates, as create does: a second blendShape on the base
         base, bs = self.shaped()
         bs.save(self.path("face.npz"))
         self.ready()
@@ -1260,7 +1256,7 @@ class TestHierarchy(_Case):
         matrices = _world_matrices(["root", "spine"])
         rig_grp  = Transform.create(name="rig_grp")
         rig_grp.t.set(10, 0, 0)
-        # re-pinned (decision 2026-10-29: local by default): the world matrices by keyword
+        # local by default: the world matrices by keyword
         kept = Transform.load_hierarchy(self.path("skel.npz"), parent="rig_grp", world_space=True, uuids=False)
         self.assertEqual(kept[0].get_long_name(), "|rig_grp|root")
         np.testing.assert_allclose(_world_matrices([kept[1].get_long_name()])["spine"], matrices["spine"], atol=1e-9)
@@ -1296,8 +1292,8 @@ class TestHierarchy(_Case):
         self.assertEqual(Transform.load_hierarchy(pathlib.Path(self.path("skel.npz")), uuids=False)[0].get_short_name(), "root2")
         from cgmath.hierarchy import ClipData
 
-        # re-pinned (decision 2026-10-30: a clip is built and keyed): one that stands still
-        # is its plain values, one that moves has a curve for what moves
+        # a clip is built and keyed: one that stands still is its plain values, one that
+        # moves has a curve for what moves
         clip = ClipData(data, frames=3)
         self.assertEqual(Transform.load_hierarchy(clip, uuids=False)[0].get_short_name(), "root3")
         self.assertEqual(cmds.ls(type="animCurve"), [])

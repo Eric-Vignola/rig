@@ -1,6 +1,6 @@
 """Tests for lock / connection-aware injection semantics of ``<<``.
 
-Covers P0-1: ``<<`` asserts the destination's desired state.
+``<<`` asserts the destination's desired state.
 
 * A **locked** attribute is an inviolable barrier -- setting a value or
   connecting into it raises :class:`InjectionError`, and a failed connect
@@ -76,9 +76,9 @@ class TestInjectLockedRaises(MayaTestCase):
             n.tx << drv.tx
 
     def test_connect_into_locked_preserves_existing_connection(self):
-        # Regression: the old code disconnected the existing driver *first*,
-        # then failed to connect the new (locked) one -> left the attr with
-        # neither. Lock must be checked before any mutation.
+        # Regression: disconnecting the existing driver *first*, then failing
+        # to connect the new (locked) one would leave the attr with neither.
+        # Lock must be checked before any mutation.
         n     = Node.create("transform", name="c1")
         drv   = Node.create("transform", name="drv")
         other = Node.create("transform", name="other")
@@ -123,7 +123,7 @@ class TestInjectDisconnect(MayaTestCase):
         self.assertEqual(_incoming("c1.translateX"), [])
 
     def test_disconnect_none_allowed_on_locked(self):
-        # Decision: lock blocks set/connect, but NOT disconnect.
+        # Lock blocks set/connect, but NOT disconnect.
         n   = Node.create("transform", name="c1")
         drv = Node.create("transform", name="drv")
         n.tx << drv.tx
@@ -347,9 +347,9 @@ class TestInjectLockDefensiveCoverage(MayaTestCase):
         # _locked_channels: a leaf whose is_locked query raises is skipped
         # (``except Exception: pass``).
         n = Node.create("transform", name="c1")
-        # re-pinned (decisions 2026-10-16, the property ban and class data):
-        # is_locked is a method, and a class assignment of a descriptor (a
-        # PropertyMock) is refused, so the method is patched with a plain mock
+        # the property ban and class data: is_locked is a method, and a class
+        # assignment of a descriptor (a PropertyMock) is refused, so the method
+        # is patched with a plain mock
         with mock.patch.object(
             type(n.translateX), "is_locked", side_effect=RuntimeError("boom")
         ):

@@ -1,4 +1,4 @@
-"""The property ban, plug side (decision 2026-10-16).
+"""The property ban, plug side.
 
 Every public member of Attribute / Plug / ComponentPlug is a method, under the
 rule: a bare name is the Maya attribute if one exists (a compound child of the
@@ -12,17 +12,17 @@ and ``lock()`` / ``unlock()``; ``next_index`` is ``get_next_available_index()``.
 * `TestRenamedReads`: each method answers what its property did.
 * `TestNoPublicProperty`: no public property is left on the plug classes; the
   ``str`` method names are a non-data descriptor (`_StrRoute`).
-* `TestTheClashesTheBanFixes`: names a property hid are plugs now
+* `TestTheClashesTheBanFixes`: names a property hid are plugs
   (renderLayer.adjustments[0].plug, user compound children named alias / node /
   is_locked, a sibling named like an old property).
-* `TestTheResidues`: the regressions the prototypes left (shorthand's
-  quaternion routing, a Typed child of a compound in serialize, Node()'s
-  defensive cast, the clone spec's type queries, an aliased channel's routing).
+* `TestTheResidues`: the regressions (shorthand's quaternion routing, a Typed
+  child of a compound in serialize, Node()'s defensive cast, the clone spec's
+  type queries, an aliased channel's routing).
 * `TestOldNames`: an old spelling raises naming the new one (a property before the
-  ban, or a method the names review retired, decision 2026-10-30); a bare
-  Attribute has no public state; ``hasattr`` answers on a bare Attribute.
+  ban, or a retired method); a bare Attribute has no public state; ``hasattr``
+  answers on a bare Attribute.
 * `TestBarePredicates`: a predicate named without brackets has no truth value
-  (decision: the guard), on a plug and over a List.
+  (the guard), on a plug and over a List.
 * `TestPlugClassEnforcement`: a plug class declares no public member but methods
   (and UPPER_CASE data), checked when the class is made.
 * `TestRigSourceLint`: rig's own code reads no old name, names no predicate bare,
@@ -67,7 +67,7 @@ _RENAMED = {
 _SETTERS = ("set_alias", "set_keyable", "set_channel_box", "set_default_value")
 _PREDICATES = ("is_dynamic", "is_locked", "is_keyable", "is_channel_box", "is_connected",
                "is_free_to_change", "is_typed", "is_multi")
-# the plug methods the names review retired (decision 2026-10-30), and their spelling now
+# the retired plug methods, and their spelling
 _OLD_METHODS = {
     "logical_index":             "get_logical_index",
     "element_by_logical_index":  "get_element",
@@ -422,8 +422,8 @@ class TestOldNames(MayaTestCase):
                 with self.assertRaisesRegex(AttributeError, "a bare Attribute has no '=' sugar"):
                     setattr(attr, name, value)
                 self.assertNotIn(name, vars(attr))
-        # re-pinned (decision 2026-10-16, the '_' rule B): its own state is
-        # rig's plug state or what its class declares; any other '_' name raises
+        # the '_' rule: its own state is rig's plug state or what its class
+        # declares; any other '_' name raises
         with self.assertRaisesRegex(AttributeError, r"a '_' name on a plug"):
             attr._private = 1
         self.assertNotIn("_private", vars(attr))

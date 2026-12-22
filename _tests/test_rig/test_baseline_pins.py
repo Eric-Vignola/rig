@@ -1,18 +1,16 @@
-"""Baseline pins for the ``<<`` / ``>>`` operators before the membership grammar.
+"""Baseline pins for the ``<<`` / ``>>`` operators beside the membership grammar.
 
-The membership grammar (``Tag``, materials, later ``Set`` / ``VertexColor``)
-adds new RHS families to ``Node``, ``Plug`` and ``List`` operators. Every
-test here pins what those operators do TODAY for the RHS families that
-already exist, so the new branches cannot silently alter them. None of the
-behaviour below is new; each test is a contract that the later steps must
-keep green.
+The membership grammar (``Tag``, materials) adds RHS families to ``Node``,
+``Plug`` and ``List`` operators. Every test here pins what those operators do
+for the other RHS families, so the membership branches cannot silently alter
+them; each test is a contract.
 
 Error tests assert a zero ``cmds.ls()`` delta: a refused spelling writes
 nothing to the scene.
 
-One test pins a defect that was FIXED by the membership step: the spec
-fan-out used to drop non-Plug/Node elements silently (3 in, 2 out); it is
-now a ``TypeError`` naming the element, with nothing applied.
+One test pins the spec fan-out over a non-Plug/Node element: a
+``TypeError`` naming the element, with nothing applied, not a silent drop
+(3 in, 2 out).
 """
 
 from __future__ import annotations
@@ -72,13 +70,11 @@ class TestPlugListSpecBroadcast(MayaTestCase):
             self.assertFalse(cmds.attributeQuery("q", node=node, writable=True))
 
     def test_fanout_refuses_foreign_elements(self):
-        # Before the membership grammar landed, list.py's spec fan-out
-        # filtered with ``isinstance(x, (Plug, Node))``, so a foreign element
-        # was dropped from the result with no error -- 3 in, 2 out (this
-        # test pinned that as ``..._TODAY``). The fan-out now refuses the
-        # element by index BEFORE applying the spec to anything. (A List no
-        # longer takes a foreign object at all, a TypeError naming it; a
-        # number is the element that is no node or plug.)
+        # The fan-out refuses a foreign element by index BEFORE applying the
+        # spec to anything (a filter on ``isinstance(x, (Plug, Node))`` would
+        # drop it from the result with no error -- 3 in, 2 out). (A List
+        # takes no foreign object at all, a TypeError naming it; a number is
+        # the element that is no node or plug.)
         with self.assertRaisesRegex(TypeError, r"^List element \[2\] \(_Opaque '_Opaque\(\)'\) is no node or plug"):
             List([self.n1, self.n2, _Opaque()])
         pl = List([self.n1, self.n2, 3.0])

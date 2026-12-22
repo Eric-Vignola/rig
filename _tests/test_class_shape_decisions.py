@@ -1,45 +1,39 @@
-"""The decisions of 2026-10-30 on shapes and their spaces (feat/shape-under-transform,
-commits 3 and 4), one test class each:
+"""Shapes and their spaces, one test class each:
 
-* Q1, a surface update: data without knots in a direction (Maya's default ones, or set to None)
+* A surface update: data without knots in a direction (Maya's default ones, or set to None)
   says even knots there. It is refused, as other knots are, when the surface is uneven
   there at degree 2 or more (the shape would change); a degree-1 uneven direction stays taken
   (it only reparametrizes), and the surface keeps its knots.
-* Q2, ``Mesh('x').load(path, world_space=...)``: anything but a bool is a TypeError, before the
+* ``Mesh('x').load(path, world_space=...)``: anything but a bool is a TypeError, before the
   files are read, with the message of the NURBS node-form loads.
-* Q3, ``Mesh.get_face_vertex_normals(*, world_space=False)``: object space by default.
-* Q5, ``serialize_hierarchy`` skips user attributes that hold geometry, with a warning: their
+* ``Mesh.get_face_vertex_normals(*, world_space=False)``: object space by default.
+* ``serialize_hierarchy`` skips user attributes that hold geometry, with a warning: their
   value never loads back (no file takes it; it broke every save of the hierarchy). A message
-  attribute (2026-12-11) is left out with no warning: it holds a connection and no value. A
-  compound keeps its other children, and goes when none of them loads back.
-* Q6, ``world_space=True`` without ``transform=`` freezes the shape at its world positions, on
+  attribute is left out with no warning: it holds a connection and no value. A compound keeps
+  its other children, and goes when none of them loads back.
+* ``world_space=True`` without ``transform=`` freezes the shape at its world positions, on
   ``create`` and on the class-form ``load``: where the data sits goes in the points, a mesh's
   locked normals through its inverse transpose, and the new transform sits at the origin with
   identity channels. False, the default, is the new transform where the data sits, the points the
   shape's own.
-* Q7, ``transform=`` takes any node derived from transform (the README says so).
-* Q8, ``transform=`` with ``world_space=True`` refuses a singular target (its world 3x3 scales some
+* ``transform=`` takes any node derived from transform (the README says so).
+* ``transform=`` with ``world_space=True`` refuses a singular target (its world 3x3 scales some
   direction by less than 1e-9), before anything is built; ``world_space=False`` stays taken.
-* Q9, the default shape name under ``transform=`` is in the target's namespace, whatever the
+* The default shape name under ``transform=`` is in the target's namespace, whatever the
   current one: a referenced target's shape is a local node in the reference's namespace, which
   survives a save and a reopen. ``name=`` is used as given.
-* "Lock only real locks" (commit 4), with ``world_space=True`` on a mesh: a normal is locked when
+* "Lock only real locks", with ``world_space=True`` on a mesh: a normal is locked when
   Maya computes it away from the data's on the data's own points, as a plain create decides it,
   and where it lands too. Only those normals go through the matrix and are set; every other one
   stays Maya's own for the points where they land. A mirror keeps locking every normal.
 
-Q4 (a locked or driven segmentScaleCompensate keeps raising) changes nothing.
+A locked or driven segmentScaleCompensate keeps raising.
 
-Since the decisions of 2026-11-11 `serialize` stores a mesh's normals only when its points
-do not give them, and data that stores none locks nothing through any matrix but a mirror
-(test_fu_hard_edges). What stored normals lock is still decided as above, for a mesh with a
-locked normal, a file rig wrote through 2.0.0a11 and another program's: the tests of it take
-their data under `_stored`, which stores every mesh's normals as those hold them.
-
-Each test failed against the source files of 4c53f99 (negative control), except the guards;
-`TestOnlyRealLocks`' against those of e949d38; `TestWorldSpaceDataBack`'s against commit 4's first
-version, which compared on the data's own points alone (e949d38 compared where they land: all but
-its last test pass there). The tests of commit 3 that pinned the old locks say "re-pinned".
+`serialize` stores a mesh's normals only when its points do not give them, and data that
+stores none locks nothing through any matrix but a mirror (test_fu_hard_edges). What stored
+normals lock is still decided as above, for a mesh with a locked normal, a file rig wrote
+through 2.0.0a11 and another program's: the tests of it take their data under `_stored`,
+which stores every mesh's normals as those hold them.
 
 The four tests that read ``rig/nodetypes/README.md`` skip where it is not: a copy of rig shipped
 without its .md pages.
@@ -511,7 +505,7 @@ class TestQ6FrozenAtWorldPositions(_Case):
         return source, _args(source)
 
     def test_the_reported_example(self):
-        """vtx[0] of a polyCube moved to (0, 10, 0), the numbers reported."""
+        """vtx[0] of a polyCube moved to (0, 10, 0)."""
         cmds.polyCube(name="box")
         cmds.xform("box", translation=(0, 10, 0))
         cmds.xform(cmds.createNode("transform", name="ctl"), translation=(5, 0, 0))
@@ -735,10 +729,10 @@ class TestQ6FrozenAtWorldPositions(_Case):
 
     @_stored()
     def test_a_non_uniform_scale_locks_no_soft_normal(self):
-        """Re-pinned (it locked nearly every soft normal): Maya computes other normals for the frozen
-        points than the inverse transpose gives the data's, and they stay Maya's own, those of
-        normals=False, a little off the source's world normals; the source locks none, nor does a
-        plain create."""
+        """Maya computes other normals for the frozen points than the inverse transpose gives the
+        data's, and they stay Maya's own, those of normals=False, a little off the source's world
+        normals; the source locks none, nor does a plain create (it locked nearly every soft
+        normal)."""
         source = _soft_sphere(scale=(1, 2, 3))
         args   = _args(source)
         frozen = Mesh.create(*args, world_space=True, uuids=False)
@@ -765,8 +759,8 @@ class TestQ6FrozenAtWorldPositions(_Case):
 
     @_stored()
     def test_the_same_goes_under_a_target_and_in_an_update(self):
-        """Re-pinned (both locked nearly every soft normal): whichever call takes the points there,
-        none locks."""
+        """Whichever call takes the points there, none locks (both locked nearly every soft
+        normal)."""
         source = _soft_sphere()
         args   = _args(source, True)
         target = cmds.createNode("transform", name="ctl")
@@ -779,7 +773,7 @@ class TestQ6FrozenAtWorldPositions(_Case):
 
     @unittest.skipUnless(HAS_README, NO_README)
     def test_the_readme_says_what_locks(self):
-        """Re-pinned: the paragraph that said ``world_space=True`` can lock a mesh's normals."""
+        """The paragraph that said ``world_space=True`` can lock a mesh's normals."""
         with open(README, encoding="utf-8") as fh:
             text = " ".join(fh.read().split())
         self.assertIn("**`world_space=True` locks a normal that differs on both sets of points**", text)
@@ -846,8 +840,8 @@ class TestQ6FrozenAtWorldPositions(_Case):
 class TestOnlyRealLocks(_Case):
     """"Lock only real locks": with ``world_space=True`` a normal the moved points alone put away from
     the data's, which Maya computes on the data's own points, stays Maya's own, and follows a
-    deformer. At e949d38 a soft sphere's 994 normals locked 988 at a scale of (1, 2, 3), 192 at
-    (1, 1.1, 1), 2 at (100, 50, 30). Every test takes its data with the normals stored (`_stored`)."""
+    deformer. A soft sphere's 994 normals locked 988 at a scale of (1, 2, 3), 192 at (1, 1.1, 1),
+    2 at (100, 50, 30). Every test takes its data with the normals stored (`_stored`)."""
 
     def shapes(self, source):
         """Each call that takes `source`'s data where it lands: ``(its label, the Mesh it gives)``."""
@@ -995,8 +989,8 @@ class TestOnlyRealLocks(_Case):
         self.assertEqual(_locked_rows(path), rows)
 
     def test_a_mirror_keeps_locking_every_normal(self):
-        """guard: as at e949d38, a soft mesh too: Maya's own would face the other way, and the world
-        normals stay the source's."""
+        """guard: a soft mesh too: Maya's own would face the other way, and the world normals stay
+        the source's."""
         target = cmds.createNode("transform", name="mirror")
         cmds.xform(target, translation=(3, 0, 0), rotation=(0, 30, 0), scale=(-1, 1, 1))
         source = _soft_sphere(16, translation=(1, 2, 3), rotation=(10, 20, 30))
@@ -1013,14 +1007,14 @@ class TestOnlyRealLocks(_Case):
         self.assertLess(_turn(_normals(frozen), _normals(source)), 1e-3)
 
     def test_two_mirrors_make_none(self):
-        """guard: a mirrored source under a mirrored target: nothing locks, as at e949d38."""
+        """guard: a mirrored source under a mirrored target: nothing locks."""
         target = cmds.createNode("transform", name="mirror")
         cmds.xform(target, translation=(3, 0, 0), rotation=(0, 30, 0), scale=(-1, 1, 1))
         source = _soft_sphere(scale=(-1, 1, 1))
         self.assertEqual(_shading(Mesh.create(*_args(source), transform=target, world_space=True, uuids=False)), (0, 0))
 
     def test_the_identity_is_a_plain_create(self):
-        """guard: the data's points are the mesh's, and what it locks is decided there, as ever."""
+        """guard: the data's points are the mesh's, and what it locks is decided there."""
         source = _locked_sphere()
         args   = _args(source)
         plain  = Mesh.create(*args, uuids=False)
@@ -1055,8 +1049,8 @@ class TestOnlyRealLocks(_Case):
             OpenMaya.MFnMesh(frozen.get_fn_set().findPlug("cachedInMesh", False).asMObject())
 
     def test_nothing_differing_where_it_lands_makes_no_copy(self):
-        """guard (it failed against commit 4's first version): the copy, and the array of the data's own
-        points, wait for the compare on the mesh itself."""
+        """guard: the copy, and the array of the data's own points, wait for the compare on the mesh
+        itself."""
         args = _args(_soft_sphere(translation=(1, 2, 3), rotation=(30, 40, 50), scale=(2, 2, 2)))
         with mock.patch("rig.nodetypes.mesh.OpenMaya.MFnMeshData", side_effect=AssertionError("a copy")):
             self.assertEqual(_shading(Mesh.create(*args, world_space=True, uuids=False)), (0, 0))
@@ -1069,9 +1063,9 @@ class TestWorldSpaceDataBack(_Case):
     every soft one for a lock. Back on the points they were computed on, nothing differs, and only
     what the source locked locks. Compared on the data's own points alone, a file saved in world
     space and loaded with ``world_space=True``, which the README asks for, locked 988 of a soft
-    sphere's 994 normals at a scale of (1, 2, 3); at e949d38, none. Every test takes its data with
-    the normals stored (`_stored`), as world-space data holds them through a non-uniform scale or a
-    shear, and as it held them through every matrix until 2.0.0a11."""
+    sphere's 994 normals at a scale of (1, 2, 3). Every test takes its data with the normals stored
+    (`_stored`), as world-space data holds them through a non-uniform scale or a shear, and as it
+    held them through every matrix until 2.0.0a11."""
 
     def back(self, source):
         """Each call that lands `source`'s world-space data back on its points, `source` itself
@@ -1145,8 +1139,8 @@ class TestWorldSpaceDataBack(_Case):
         self.assertGreater(_turn(_normals(source), rest), 10)
 
     def test_elsewhere_its_soft_normals_lock(self):
-        """guard: the README's limit, as at e949d38: frozen (the identity, a plain create) or under
-        another target, no points the data knows of tell them from locks."""
+        """guard: the README's limit: frozen (the identity, a plain create) or under another target,
+        no points the data knows of tell them from locks."""
         args   = _args(_soft_sphere(scale=(1, 2, 3)), True)
         target = cmds.createNode("transform", name="ctl")
         cmds.xform(target, translation=(1, 2, 3))
@@ -1174,7 +1168,7 @@ class TestWorldSpaceDataBack(_Case):
 
 class TestQ7AnyNodeDerivedFromTransform(_Case):
     """A joint is not the only other one. The first test holds the README's line; the others are
-    guards: the targets were taken at 4c53f99."""
+    guards."""
 
     PLUGIN = '''
 import maya.OpenMaya as om1
@@ -1303,8 +1297,8 @@ class TestQ8ASingularTarget(_Case):
                                  lambda: Mesh.create(*args, transform=kid, world_space=True))
 
     def test_a_rotated_child_of_a_flat_parent(self):
-        """No axis of its world 3x3 is short, and it is as flat: at 4c53f99 this cube's points landed
-        1.5e5 off, through object points 4.4e12 out (a probe). The message adds the flat direction."""
+        """No axis of its world 3x3 is short, and it is as flat: this cube's points landed 1.5e5 off,
+        through object points 4.4e12 out. The message adds the flat direction."""
         flat = self.flat()
         kid  = cmds.createNode("transform", name="kid", parent=flat)
         cmds.xform(kid, rotation=(30, 45, 60))

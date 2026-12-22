@@ -1,5 +1,5 @@
-"""Round 5, step A2: the library loops that fill a multi of the node they just
-made write each operand at its own index (``node.input[i] << obj``) while every
+"""The library loops that fill a multi of the node they just made write each
+operand at its own index (``node.input[i] << obj``) while every
 operand so far filled one element, and keep the auto-index ``node.input << obj``
 from the first other operand on: ``functions.choice`` (``choice.input``) and the
 legacy ``plusMinusAverage`` (``input3D`` / ``input1D``; Maya 2024+ builds it for
@@ -9,28 +9,27 @@ queries the auto-index makes (``attributeQuery``, ``get_next_available_index``).
 
 * ``TestFillsOneElement``: the operand rule (``types._fills_one_element``): a
   number, or an attribute that is not a multi; never raises.
-* ``TestTheOldLoopsOutcomes``: for the token kinds of the round-5 probe
-  (``runs\\r5\\P0\\probe_explicit_index.py``: plugs of DG and DAG nodes, scalar,
-  compound, matrix and quaternion ones, numbers, a multi root, a mix, ``None``
-  first, a List) and more (a multi root between two plugs, a sequence between two
-  plugs, a generic source, an instanced shape's world matrix, a component, a
-  namespaced and a renamed node, a deleted dynamic attribute, a deleted and a
-  freed node's plug), each library call gives what the same call gives with the
-  old loops (the rule patched to answer False, so every operand takes
-  ``multi << obj``, the e9287a8 code): the result or the exception (type,
-  message, context, cause), what it prints (Maya's command output, rig's log
+* ``TestTheOldLoopsOutcomes``: for the token kinds (plugs of DG and DAG nodes,
+  scalar, compound, matrix and quaternion ones, numbers, a multi root, a mix,
+  ``None`` first, a List) and more (a multi root between two plugs, a sequence
+  between two plugs, a generic source, an instanced shape's world matrix, a
+  component, a namespaced and a renamed node, a deleted dynamic attribute, a
+  deleted and a freed node's plug), each library call gives what the same call
+  gives with the auto-index loops (the rule patched to answer False, so every
+  operand takes ``multi << obj``): the result or the exception (type, message,
+  context, cause), what it prints (Maya's command output, rig's log
   records, Python warnings, stdout / stderr), every node and connection, the
   multi indices and values, the selection and the number of undo steps.
 * ``TestTheRootQueriesAreSkipped``: ``functions.choice([a, b, c])`` and the
   legacy ``plusMinusAverage`` of three operands make no ``attributeQuery`` and no
-  ``get_next_available_index`` call (the old loops: 3 and 3).
+  ``get_next_available_index`` call (the auto-index loops: 3 and 3).
 * ``TestAHookOfItsOwn``: a choice class whose data type hook is not rig's keeps
   the auto-index for every token (the element's shorthand facts would read its
-  data type once more): the hook runs as often as with the old loop.
+  data type once more): the hook runs as often as with the auto-index loop.
 * ``TestMultMatrixKeepsTheAutoIndex``: ``multMatrix`` / ``addMatrix`` are not
   changed: on an element shorthand reads a matrix where the root reads none, so a
   scalar, compound, quaternion or transform-channel token converts on an element
-  and raises on the root (the round-5 probe: 5 token kinds differ).
+  and raises on the root (5 token kinds differ).
 """
 
 import contextlib
@@ -55,12 +54,12 @@ from rig._tests._undo import UndoWalk, scene_connections
 
 
 def _never(obj):
-    """The rule answering False: every operand takes the auto-index (the old loops)."""
+    """The rule answering False: every operand takes the auto-index."""
     return False
 
 
 class _OldLoops:
-    """Context: the library loops run as at e9287a8 (``multi << obj`` for every operand)."""
+    """Context: the library loops with ``multi << obj`` for every operand."""
 
     def __enter__(self):
         self._patches = [
@@ -373,7 +372,7 @@ class TestFillsOneElement(UndoWalk, MayaTestCase):
 
 
 class TestTheOldLoopsOutcomes(UndoWalk, MayaTestCase):
-    """Every library call against the same call with the old loops, in fresh scenes."""
+    """Every library call against the same call with the auto-index loops, in fresh scenes."""
 
     def tearDown(self):
         try:

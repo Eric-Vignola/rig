@@ -126,7 +126,7 @@ class TestYieldEmptyContainers(MayaTestCase):
 
 
 def _legacy_yield(obj, index):
-    """Reference copy of the pre-fast-path ``_yield`` sequence branch."""
+    """Reference copy of the generic ``_yield`` sequence branch (``list(obj)[index]``)."""
     from rig._internal.generators import _is_sequence
 
     if _is_sequence(obj):
@@ -147,7 +147,7 @@ def _outcome(func, obj, index):
 
 class TestYieldFastPath(MayaTestCase):
     """``_yield`` indexes lists and tuples in place; every answer, including
-    errors, matches the ``list(obj)[index]`` path it replaces.
+    errors, matches the ``list(obj)[index]`` path.
     """
 
     TEST_CASE_START_NEW_SCENE = True
@@ -220,7 +220,7 @@ class TestYieldFastPath(MayaTestCase):
 
         self.assertEqual(_yield(Reversed([1, 2, 3]), 0), 3)
         self.assertEqual(_yield(TupleReversed((1, 2, 3)), 0), 3)
-        # a raising __len__ makes the legacy code treat obj as a scalar
+        # a raising __len__ makes the reference code treat obj as a scalar
         bad = BadLen([1, 2])
         self.assertIs(_yield(bad, 0), bad)
         for obj in (Reversed([1, 2, 3]), Short([1, 2, 3]), Short(), bad):
@@ -282,14 +282,14 @@ class TestYieldFastPath(MayaTestCase):
         class ListAsDict(list):
             __class__ = property(lambda self: dict)
 
-        # isinstance(obj, str) holds, so the legacy code broadcasts it whole
+        # isinstance(obj, str) holds, so the reference code broadcasts it whole
         for obj in (ListAsStr([1, 2]), TupleAsStr((1, 2))):
             self.assertIs(_yield(obj, 0), obj)
             rows = list(sequences(obj, [1, 2]))
             self.assertEqual([row[1] for row in rows], [1, 2])
             self.assertTrue(all(row[0] is obj for row in rows))
 
-        # isinstance(obj, dict) holds, so the legacy code walks it as keys
+        # isinstance(obj, dict) holds, so the reference code walks it as keys
         as_dict = ListAsDict([1, 2])
         self.assertEqual(_yield(as_dict, 1), 2)
         self.assertEqual(_yield(as_dict, 1.0), 2)

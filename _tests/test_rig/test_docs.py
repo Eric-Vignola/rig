@@ -10,12 +10,11 @@
 * The clip block of the root page (``rig/CHEATSHEET.md``), which does not run whole:
   that block alone runs, and every line it prints must be its comment.
 * Every page: each name a block imports from ``rig`` exists, and no page names
-  ``PlugList`` or ``PyNode``, which round 4a removed (``List`` and ``Node`` are
-  the names).
-* Every page and every python file of rig, its tests included: no method the
-  names review retired is named, called or not, outside the hint tables, the Was
-  cell of a ``| Was | Now |`` row and the tables of the tests that pin them.
-* The review's docstrings, its keyword rule and its undo steps
+  ``PlugList`` or ``PyNode`` (``List`` and ``Node`` are the names).
+* Every page and every python file of rig, its tests included: no retired method
+  is named, called or not, outside the hint tables, the Was cell of a
+  ``| Was | Now |`` row and the tables of the tests that pin them.
+* The docstrings, the keyword rule and the undo steps
   (`TestDocstringsSayWhatTheMethodsDo`, `TestTheKeywordRule`,
   `TestTheUndoTablesNameTheNewSteps`).
 """
@@ -165,10 +164,9 @@ class TestDocsNameLiveNames(MayaTestCase):
                     self.assertEqual(lines, [], f"{relpath} names {name} on these lines")
 
 
-# The property ban (decision 2026-10-16, "Name clashes + property ban") and the
-# per-object rule ("Objects outside nodes and plugs"): the members rig renamed, by the
-# spelling they had up to v2.0.0a5. A predicate kept its name (called now), so only a
-# dotted mention of one is checked.
+# The property ban and the per-object rule: the members rig renamed, by the spelling
+# they had up to v2.0.0a5. A predicate kept its name (called), so only a dotted mention
+# of one is checked.
 _RENAMED_NODE = (
     "name long_name short_name clean_name uuid namespace node_type is_locked is_valid "
     "mobject fn_set mdagpath is_shape local_shape_attr world_shape_attr injection_node "
@@ -197,7 +195,7 @@ _VALUE_RECEIVER = re.compile(r"^(Tag\(.*\)|data|uv|keys|err|spec|cgmath.*|rig\._
 _SHOWN_ON_PURPOSE = {
     "if a.tx.is_locked:", "if ctl.is_locked:", "if attr.is_locked:", "attr.is_locked = x",
     "nodes.is_locked", "renderLayer.adjustments[0].plug", 'node.namespace = "ns"',
-    # the guard covers a comparison too (fix round 2026-10-16)
+    # the guard covers a comparison too
     "a.tx.is_locked == False", "ctl.is_valid == True",
 }
 
@@ -220,11 +218,11 @@ def _prose_spans(relpath):
         yield text.count("\n", 0, m.start()) + 1, " ".join(m.group(1).split())
 
 
-# The methods the names review retired (decision 2026-10-30), and the keys value's
-# count: `TestRetiredMethods` sees them called, where the lint above reads only a name
-# with no brackets, only in prose, and blanks every Was | Now row. Each name has its
-# hint (`_OLD_NODE_NAMES`, `_OLD_PLUG_NAMES`, the `_OLD_NAMES` of a handle or of the keys
-# value), which keeps the spelling on purpose.
+# The retired methods, and the keys value's count: `TestRetiredMethods` sees them
+# called, where the lint above reads only a name with no brackets, only in prose, and
+# blanks every Was | Now row. Each name has its hint (`_OLD_NODE_NAMES`,
+# `_OLD_PLUG_NAMES`, the `_OLD_NAMES` of a handle or of the keys value), which keeps the
+# spelling on purpose.
 _OLD_METHODS = (
     # Attribute
     "logical_index element_by_logical_index element_by_physical_index delete_logical_index "
@@ -310,7 +308,7 @@ def _old_method_lines(relpath, text):
 
 
 class TestRetiredMethods(MayaTestCase):
-    """No page or python file of rig names a method the names review retired."""
+    """No page or python file of rig names a retired method."""
 
     def test_no_file_names_an_old_method(self):
         root = os.path.dirname(rig.__file__)
@@ -352,9 +350,9 @@ class TestRetiredMethods(MayaTestCase):
 
 
 class TestDocsSpeakTheNewSpellings(MayaTestCase):
-    """Every page names rig's members as they are spelled since the property ban
-    and the per-object rule (decisions 2026-10-16); the one-sentence rule is
-    stated where the operators are introduced."""
+    """Every page names rig's members as they are spelled under the property ban
+    and the per-object rule; the one-sentence rule is stated where the operators
+    are introduced."""
 
     def test_prose_names_no_renamed_member(self):
         for relpath in _PAGES:
@@ -406,8 +404,8 @@ class TestDocsSpeakTheNewSpellings(MayaTestCase):
 
 
 class TestDocstringsSayWhatTheMethodsDo(MayaTestCase):
-    """The docstrings the names review found wrong, each with the words that were wrong and
-    the words it holds now, and its typos (decision 2026-10-30)."""
+    """Docstrings, each with the wrong words it must not hold and the words it holds, and
+    typos no source file holds."""
 
     def test_no_docstring_keeps_its_wrong_words(self):
         from rig.nodetypes import Mesh
@@ -443,8 +441,7 @@ class TestDocstringsSayWhatTheMethodsDo(MayaTestCase):
 
 class TestTheKeywordRule(MayaTestCase):
     """``failfast=`` where the default answers, ``quiet=`` where the default raises: both stay,
-    and the conventions state the rule (decision 2026-10-30). A test named ``guard`` holds
-    on the tree before it too: what stays."""
+    and the conventions state the rule. A test named ``guard`` pins what stays."""
 
     TEST_START_NEW_SCENE = True
 
@@ -497,8 +494,9 @@ class TestTheKeywordRule(MayaTestCase):
 
 
 class TestTheUndoTablesNameTheNewSteps(MayaTestCase):
-    """The one-step calls the names review added are in both pages' undo paragraphs
-    (decision 2026-10-30): the root CHEATSHEET's table with their step names."""
+    """The one-step calls ``BlendShape.create``, ``BlendShape.set_target_data`` and
+    ``SkinCluster.connect_bind_pre_matrix`` are in both pages' undo paragraphs: the root
+    CHEATSHEET's table with their step names."""
 
     def test_both_pages_name_them(self):
         rows    = [line for line in _text("CHEATSHEET.md").splitlines() if line.startswith("| `Mesh.create`")]

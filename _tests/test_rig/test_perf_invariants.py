@@ -1,4 +1,4 @@
-"""Invariants the performance work must keep: the typed cast's dispatch through
+"""Invariants the fast paths must keep: the typed cast's dispatch through
 the per-type class cache picks the same class, raises the same errors and follows
 new class registrations like the name-based path does. A cast that skips the
 type check builds the same node object as the constructor, and the node a plug
@@ -15,8 +15,8 @@ query only for a destination it must find unconnected, with the same result,
 errors and scene as the query path. DGNode's data type fallback hook reuses the
 type ``Attribute.data_type`` just queried only when no code that could change it
 ran in between, and queries again otherwise. ``Attribute.full_name`` reads a
-plug owner's name property once (the owner is the node itself since the
-round-4a class swap), with the same names and errors."""
+plug owner's name property once (the owner is the node itself), with the same
+names and errors."""
 
 import contextlib
 import os
@@ -75,9 +75,9 @@ def _holds_freed_node(plug):
     """True if the node object ``plug`` holds is a node that was freed (by a new
     scene or a reference unload), not just deleted to the undo queue. Only the
     node's handle is read: naming a freed node reads freed memory."""
-    # re-pinned (round 4a M4, C8): the owner is the node object itself (no
-    # wrapper to unwrap), so its handle is read from its __dict__ directly;
-    # re-pinned (round 5 NW6): the handle is `_objhandle` (API 2.0)
+    # the owner is the node object itself (no wrapper to unwrap), so its
+    # handle is read from its __dict__ directly; the handle is `_objhandle`
+    # (API 2.0)
     owner  = plug.__dict__["_node"]
     handle = getattr(owner, "__dict__", {}).get("_objhandle")
     return handle is not None and not handle.isAlive()
@@ -238,9 +238,9 @@ class TestCastDispatch(MayaTestCase):
         self.assertEqual([m.call_count for m in mocks], [0, 0, 0])
 
     def test_cast_error_messages_unchanged(self):
-        # re-pinned (round 4b NC1): the cast core's errors are unchanged, and
-        # Node() raises the lookup family instead of the cast's Maya text
-        # (each one still a TypeError and a ValueError)
+        # the cast core's errors are unchanged, and Node() raises the lookup
+        # family instead of the cast's Maya text (each one still a TypeError
+        # and a ValueError)
         cmds.createNode("transform", name="dup")
         cmds.createNode("transform", name="dup", parent=cmds.createNode("transform"))
         for name, cls, text in (
@@ -324,11 +324,11 @@ class TestCastDispatch(MayaTestCase):
         cmds.delete(jnt)
         cmds.createNode("transform", name="foo")
         self.assertEqual(_outcome(_cast, held), ("ok", Transform, "foo"))
-        # re-pinned (round 3b review): a plug built from an MPlug of a node
-        # deleted to the undo queue can take no handle of it (a deleted node is
-        # not found by name), so it raises the deleted node's "already
-        # deleted!" when it is built; it read the node that took the name
-        # ("foo.translateX"), or another one once the deleted node was freed
+        # a plug built from an MPlug of a node deleted to the undo queue can
+        # take no handle of it (a deleted node is not found by name), so it
+        # raises the deleted node's "already deleted!" when it is built; it
+        # read the node that took the name ("foo.translateX"), or another one
+        # once the deleted node was freed
         with self.assertRaises(RuntimeError) as ctx:
             Plug(plug)
         self.assertEqual(str(ctx.exception), "foo already deleted!")
@@ -341,8 +341,8 @@ def _node_state(node):
         "keys":  list(vars(node)),
         "fn":    type(node._fn_set),
         "name":  node.get_name(),
-        # re-pinned (round 5 NW6): the node handle (API 2.0), in place of the
-        # API 1.0 fn set and handle: of the same node, and valid
+        # the node handle (API 2.0), in place of the API 1.0 fn set and
+        # handle: of the same node, and valid
         "handle": (node._objhandle.hashCode(), node._objhandle.isValid()),
         "attrs":  node._attr_dict,
     }
@@ -432,8 +432,7 @@ class TestCheckedTypeConstruction(MayaTestCase):
     def test_class_with_its_own_constructor_or_type_check_runs_them(self):
         class _Network(DGNode):
             NATIVE_NODE_TYPE = "network"
-            # re-pinned (decision 2026-10-16, class data): a node class keeps
-            # Python state under a '_' name
+            # a node class keeps Python state under a '_' name
             _inits = 0
 
             def __init__(self, node):
@@ -504,19 +503,19 @@ class TestCheckedTypeConstruction(MayaTestCase):
                 owner = named.get_node()
                 cmds.delete(name)
 
-                # (re-pinned, decision 6C 2026-10-17: a plug's name as rig reads it, `_name_of`; str() is marked)
+                # (a plug's name as rig reads it, `_name_of`; str() is marked)
                 with self.assertRaises(RuntimeError) as ctx:
                     _base._name_of(named)
                 self.assertEqual(str(ctx.exception), f"{name} already deleted!")
                 self.assertEqual(str(named), f"{name}.{attr} (deleted)")
                 self.assertIs(named.get_node(), owner)
                 self.assertFalse(owner.is_valid())
-                # re-pinned (round 3b): a plug built from an MPlug, never asked
-                # for its node, checks the handle of its node it took and raises
-                # the deleted node's "already deleted!" (it raised a TypeError or
-                # a ValueError casting the deleted node)
+                # a plug built from an MPlug, never asked for its node, checks
+                # the handle of its node it took and raises the deleted node's
+                # "already deleted!" (it raised a TypeError or a ValueError
+                # casting the deleted node)
                 with self.assertRaises(RuntimeError) as ctx:
-                    _base._name_of(fresh)  # (re-pinned, decision 6C 2026-10-17: rig's name reader; str() is marked)
+                    _base._name_of(fresh)  # (rig's name reader; str() is marked)
                 self.assertEqual(str(ctx.exception), f"{name} already deleted!")
 
                 cmds.undo()
@@ -536,14 +535,13 @@ class TestCheckedTypeConstruction(MayaTestCase):
             )
 
     def test_plug_hash_is_one_key(self):
-        # Round 3, decision D-B: a plug hashes by its Maya plug (no longer
-        # v2.0.0a2's value), so a rename keeps the key (it was the node's name
-        # plus the alias). Step S2 used the node's API 1.0
-        # MObjectHandle hashCode, which Maya hands to a node made after a freed
-        # one, so a plug of the freed node and one of the new node shared a key
-        # (the review of 29a4128); the node part is now a serial that is never
-        # reused (see `_node_serial`). The value is still pinned: every spelling
-        # of one plug hashes the same.
+        # a plug hashes by its Maya plug (not v2.0.0a2's value), so a rename
+        # keeps the key (it was the node's name plus the alias). The node part
+        # is a serial that is never reused (see `_node_serial`), not the node's
+        # API 1.0 MObjectHandle hashCode, which Maya hands to a node made after
+        # a freed one (a plug of the freed node and one of the new node would
+        # share a key). The value is still pinned: every spelling of one plug
+        # hashes the same.
         from rig.nodetypes._base import _node_serial
 
         def hash_code(node_name):
@@ -601,11 +599,10 @@ class TestSetTypeArgument(MayaTestCase):
                     plug.set(0.25)
                 self.assertNotIsInstance(ctx.exception, InjectionError)
                 self.assertEqual(str(ctx.exception), message)
-                # Re-pinned (features step 3, lock): ``plug << lock`` is
-                # ``plug.lock()``, ``setAttr -lock`` with no type query, so it
-                # locks the plug the type query cannot read (v2.0.0a2's modifier
-                # went through Attribute.set, logged that error at DEBUG and left
-                # the plug unlocked)
+                # ``plug << lock`` is ``plug.lock()``, ``setAttr -lock`` with no
+                # type query, so it locks the plug the type query cannot read
+                # (v2.0.0a2's modifier went through Attribute.set, logged that
+                # error at DEBUG and left the plug unlocked)
                 with self.assertNoLogs("rig.spec._base", level="DEBUG"):
                     self.assertIs(plug << lock, plug)
                 self.assertTrue(cmds.getAttr(name, lock=True))
@@ -619,8 +616,8 @@ class TestSetTypeArgument(MayaTestCase):
         plug = Plug("net.items[3].weight")
         with mock.patch.object(cmds, "getAttr", wraps=cmds.getAttr) as probe:
             self.assertIs(plug << lock, plug)
-        # re-pinned (features step 3, lock): 1 -> 0, ``plug.lock()`` reads no
-        # attribute type (it was Attribute.set's type query)
+        # ``plug.lock()`` reads no attribute type (it was Attribute.set's type
+        # query)
         self.assertEqual(len(_type_queries(probe)), 0)
         self.assertTrue(cmds.getAttr("net.items[3].weight", lock=True))
         self.assertEqual(cmds.getAttr("net.items", multiIndices=True), [3])
@@ -665,7 +662,7 @@ class TestSetTypeArgument(MayaTestCase):
             (net.str, ["text"], {"type": "string"}),
             (net.dbl, [1.5], {}),
         ):
-            # the cmds route's kwargs (R5 D3: a double's set takes the API, journaled)
+            # the cmds route's kwargs (a double's set takes the API, journaled)
             with self.subTest(attr=str(attr)), mock.patch.object(journal, "API_EDITS", False):
                 self.assertEqual(self._set_kwargs(attr, *args), expected)
         self.assertEqual(cmds.getAttr("net.dtm")[12:15], [2.0, 3.0, 4.0])
@@ -676,7 +673,7 @@ class TestSetTypeArgument(MayaTestCase):
         for spec in (Float("foo"), Vector("foo")):
             net << spec
             plug = net.foo
-            # another type: replaced only when asked (round 4b NC8)
+            # another type: replaced only when asked
             net << Matrix("foo", overwrite=True)
             self.assertEqual(self._set_kwargs(plug, *matrix), {"type": "matrix"})
             self.assertEqual(cmds.getAttr("net.foo"), matrix)
@@ -732,9 +729,9 @@ class TestSetTypeArgument(MayaTestCase):
         gone = Plug(f"{network('gone')}.cmpY")
         str(gone)
         cmds.delete("gone")
-        # re-pinned (decision 2026-12-17, two additions to set): one number on a
-        # compound of plain numbers sets every child, on both paths (it raised Maya's
-        # "Error reading data element number 2"); two numbers for three children still raise
+        # one number on a compound of plain numbers sets every child, on both
+        # paths (it raised Maya's "Error reading data element number 2"); two
+        # numbers for three children still raise
         cases = [
             (lambda: loc.tx.set(1.0), True),  # connected destination
             (lambda: Plug("net.dbl").set("text"), True),
@@ -865,9 +862,9 @@ class TestStaticDataTypeCache(MayaTestCase):
         self.assertIsNotNone(Plug(f"{md}.input1X")._static_type_key())
 
     def test_element_subtree_not_cached(self):
-        # re-pinned in place by round 6 step S1 (the static type cache answers
-        # for a numeric kind under an element): these plugs are now shared, one
-        # query for the first, none after it, made element or new
+        # the static type cache answers for a numeric kind under an element:
+        # these plugs are shared, one query for the first, none after it, made
+        # element or new
         pma = cmds.createNode("plusMinusAverage", name="pma")
         cmds.setAttr("pma.input3D[2]", 1, 2, 3)
         for name, other in (
@@ -887,8 +884,8 @@ class TestStaticDataTypeCache(MayaTestCase):
         self.assertEqual(self._data_type("pma.input3D"), ("compound", 0))
 
     def test_element_numeric_kinds_answer_from_the_cache(self):
-        # round 6, S1: a new and a made element, and a numeric child under an
-        # element, answer as getAttr does, with no query after the first
+        # a new and a made element, and a numeric child under an element,
+        # answer as getAttr does, with no query after the first
         mul = cmds.createNode("multiply", name="mul")
         add = cmds.createNode("sum", name="add")
         pma = cmds.createNode("plusMinusAverage", name="pma")
@@ -915,13 +912,13 @@ class TestStaticDataTypeCache(MayaTestCase):
         self.assertEqual(self._data_type("mul.input")[1], 1)
 
     def test_a_cache_hit_still_makes_a_missing_element(self):
-        # round 6, S1: getAttr -type makes a missing element (it stays after an
-        # undo); a cache hit makes the same elements, with no query
+        # getAttr -type makes a missing element (it stays after an undo); a
+        # cache hit makes the same elements, with no query
         cmds.undoInfo(state=True, infinity=True)
         cmds.createNode("plusMinusAverage", name="warm")
-        # re-pinned in place (round 6 final fix, review finding 2): a hit repeats
-        # what a query did in the same element state, so each warm query starts
-        # from a missing element (input3D[1], not the input3D[0] just made)
+        # a hit repeats what a query did in the same element state, so each
+        # warm query starts from a missing element (input3D[1], not the
+        # input3D[0] just made)
         for name in ("warm.input1D[0]", "warm.input3D[0]", "warm.input3D[1].input3Dx"):
             self.assertEqual(self._data_type(name)[1], 1)
         for ref, hit in (("ref", "hit"), ("ref2", "hit2")):
@@ -946,9 +943,9 @@ class TestStaticDataTypeCache(MayaTestCase):
                         )
 
     def test_a_cache_hit_makes_no_element_the_query_did_not_make(self):
-        # round 6 final fix (review finding 2): getAttr -type on a deformer's
-        # weightList[i].weights[j] makes no weightList element; a cache hit
-        # makes none either (it made one through MPlug.asDouble)
+        # getAttr -type on a deformer's weightList[i].weights[j] makes no
+        # weightList element; a cache hit makes none either (it made one
+        # through MPlug.asDouble)
         def deformer(kind):
             cube = cmds.polyCube()[0]
             if kind == "cluster":
@@ -992,8 +989,8 @@ class TestStaticDataTypeCache(MayaTestCase):
         )
 
     def test_element_other_kinds_still_query(self):
-        # round 6, S1: matrix, generic, typed, message and dynamic kinds under
-        # an element are never shared
+        # matrix, generic, typed, message and dynamic kinds under an element
+        # are never shared
         mm = cmds.createNode("multMatrix", name="mm")
         cmds.createNode("choice", name="pick")
         net = cmds.createNode("network", name="net")
@@ -1030,9 +1027,9 @@ class TestStaticDataTypeCache(MayaTestCase):
             cmds.loadPlugin(plugin, quiet=True)
             self.assertEqual(_base._STATIC_DATA_TYPE, {})
             self.assertEqual(_base._ELEMENT_MADE, {})
-            # re-pinned in place (round 6 final fix, review finding 2): a hit
-            # repeats what a query did in the same element state, so the warm
-            # query is on a missing element (input[1], not the input[0] made above)
+            # a hit repeats what a query did in the same element state, so the
+            # warm query is on a missing element (input[1], not the input[0]
+            # made above)
             self.assertEqual(self._data_type("mul.input[1]")[1], 1)
             self.assertEqual(self._data_type("mul.input[2]")[1], 0)
         finally:
@@ -1392,9 +1389,9 @@ class TestStaticTypedRootCache(MayaTestCase):
 
 
 # The instance state ``Attribute.__init__`` leaves, in the order it is stored.
-# re-pinned (round 5 A6, S4 Q6 / F18): the caches of queried child attributes
-# (``_Attribute__child_name_dict``, ``_Attribute__child_id_dict``) are made on
-# first use, so they left the initial state
+# The caches of queried child attributes (``_Attribute__child_name_dict``,
+# ``_Attribute__child_id_dict``) are made on first use, so they are not in the
+# initial state
 _ATTRIBUTE_STATE_KEYS = (
     "_mplug",
     "_mobject",
@@ -1404,14 +1401,12 @@ _ATTRIBUTE_STATE_KEYS = (
     "_geometry_attr_cache",
     "_polymorphic_owner_cache",
     "_static_key_cache",
-    # re-pinned (round 3b): an attr with no owner keeps a handle of its node,
-    # so it raises "already deleted!" once the node is deleted or freed;
-    # re-pinned (round 5 NW6, F17): `_handle` (API 2.0), the owner's own handle
-    # when the attr has an owner
+    # an attr with no owner keeps a handle of its node, so it raises "already
+    # deleted!" once the node is deleted or freed; `_handle` (API 2.0), the
+    # owner's own handle when the attr has an owner
     "_handle",
-    # re-pinned (round 3b review): a dynamic attr keeps a handle of its
-    # attribute, which a delete frees once it leaves the undo queue (None here);
-    # re-pinned (round 5 NW6): `_attrh` (API 2.0)
+    # a dynamic attr keeps a handle of its attribute, which a delete frees once
+    # it leaves the undo queue (None here); `_attrh` (API 2.0)
     "_attrh",
 )
 _COMPONENT_STATE_KEYS = ("_comp_node", "_comp_alias", "_comp_ndims", "_comp_coords")
@@ -1424,8 +1419,8 @@ class TestAttributeInitState(MayaTestCase):
         state = vars(attr)
         self.assertEqual(tuple(state), _ATTRIBUTE_STATE_KEYS)
         self.assertIs(state["_mplug"], mplug)
-        # re-pinned (round 5 A6): `_mobject` to `_polymorphic_owner_cache`, the
-        # child caches no longer between them
+        # `_mobject` to `_polymorphic_owner_cache`, with no child cache between
+        # them
         for key in _ATTRIBUTE_STATE_KEYS[1:7]:
             self.assertIsNone(state[key])
         self.assertIs(state["_static_key_cache"], _base._STATIC_KEY_UNSET)
@@ -1440,8 +1435,8 @@ class TestAttributeInitState(MayaTestCase):
                 self._assert_fresh_state(named, vars(named)["_mplug"])
                 self.assertEqual(named.get_mplug(), mplug)
                 self.assertEqual(named.get_full_name(), "md.input1")
-                # every instance gets its own child caches (re-pinned (round 5
-                # A6): once made, on first use)
+                # every instance gets its own child caches (once made, on first
+                # use)
                 first, second = cls(mplug), cls(mplug)
                 for each in (first, second):
                     each.child(0)
@@ -1495,7 +1490,7 @@ class TestAttributeInitState(MayaTestCase):
 def _owner(plug):
     """The name, owner classes and owner path a plug reports, or what it raises."""
     try:
-        name = _base._name_of(plug)  # (re-pinned, decision 6C 2026-10-17: a plug's name as rig reads it, `_name_of`; str() is marked)
+        name = _base._name_of(plug)  # (a plug's name as rig reads it, `_name_of`; str() is marked)
         node = plug.get_node()
         path = node._mdagpath.fullPathName() if "_mdagpath" in vars(node) else None
     except Exception as exc:
@@ -1520,9 +1515,9 @@ class TestPlugNodeReuse(MayaTestCase):
     def _casts(self, func):
         """The typed casts made while ``func`` runs: calls of the module global
         ``_base._cast``, the one cast core, which ``Attribute.node``'s lazy cast
-        and the ``Node`` factory both call (R2)."""
-        # re-pinned (round 4a M4, C8): Plug.node is gone, the lazy cast is
-        # Attribute.node's, through the nodetypes._base global
+        and the ``Node`` factory both call."""
+        # there is no Plug.node: the lazy cast is Attribute.node's, through the
+        # nodetypes._base global
         cast = mock.Mock(side_effect=_cast)
         with mock.patch.object(_base, "_cast", cast):
             func()
@@ -1551,7 +1546,7 @@ class TestPlugNodeReuse(MayaTestCase):
             with self.subTest(plug=expected):
                 self.assertEqual(self._casts(lambda: str(plug)), 0)
                 self.assertEqual(str(plug), expected)
-                # re-pinned (round 4a M4, C8): the owner is the typed node
+                # the owner is the typed node
                 self.assertIsInstance(plug.get_node(), Node)
                 self.assertIs(plug.get_node(), pma if expected.startswith("plus") else node)
                 fresh = Plug(plug.get_mplug())
@@ -1567,7 +1562,7 @@ class TestPlugNodeReuse(MayaTestCase):
         self.assertEqual(self._casts(lambda: str(held[2])), 0)
 
     def test_first_plug_on_a_type_makes_no_cast(self):
-        # the owner rule (round 3, D-A): the first plug on a type casts nothing
+        # the owner rule: the first plug on a type casts nothing
         _base._CLASS_BY_TYPE.clear()
         _base._CASTABLE_TYPES.clear()
         node = Node(cmds.createNode("multiplyDivide"))
@@ -1583,10 +1578,10 @@ class TestPlugNodeReuse(MayaTestCase):
         Node(_mobject(cmds.createNode("transform", name="S", parent=top)))
         other = cmds.createNode("transform", name="T2")
         cmds.parent("T1|S", other, add=True, relative=True)
-        # Owner rule (C3): a plug holds the node it was read from, so building
-        # and naming it casts nothing, and it is named through that path.
-        # re-pinned (round 4a M4, C8): the Node factory casts through the same
-        # _cast global (R2), so the node is built outside the counted call
+        # Owner rule: a plug holds the node it was read from, so building and
+        # naming it casts nothing, and it is named through that path. The Node
+        # factory casts through the same _cast global, so the node is built
+        # outside the counted call
         held_t2 = Node("|T2|S")
         for attr, lookup in (
             ("visibility", lambda: held_t2.visibility),
@@ -1604,9 +1599,9 @@ class TestPlugNodeReuse(MayaTestCase):
         self.assertEqual(self._casts(lambda: str(held_t1.visibility)), 0)
 
     def test_instanced_plug_names_follow_the_path_read_through(self):
-        # the |T2|S subTests are named through T2 under the owner rule (round 3,
-        # D-A), no longer as on v2.0.0a2; the |T1|S ones and the Plug-from-string
-        # ones still match v2.0.0a2.
+        # the |T2|S subTests are named through T2 under the owner rule, not as
+        # on v2.0.0a2; the |T1|S ones and the Plug-from-string ones still match
+        # v2.0.0a2.
         top = cmds.createNode("transform", name="T1")
         cmds.createNode("transform", name="S", parent=top)
         other = cmds.createNode("transform", name="T2")
@@ -1623,13 +1618,13 @@ class TestPlugNodeReuse(MayaTestCase):
                 ("translate.child(1)", lambda n: n.translate.child(1), "translateY"),
             ):
                 with self.subTest(path=path, lookup=lookup):
-                    # Owner rule (C3): a plug is named through the path of the
-                    # node it was read from ('|T1|S' as in v2.0.0a2, '|T2|S'
-                    # through the second instance)
+                    # Owner rule: a plug is named through the path of the node
+                    # it was read from ('|T1|S' as in v2.0.0a2, '|T2|S' through
+                    # the second instance)
                     plug = get(Node(path))
                     self.assertEqual(str(plug), f"{path[1:]}.{attr}")
                     self.assertEqual(plug.get_full_name(), f"{path[1:]}.{attr}")
-                    # re-pinned (round 4a M4, C8): the owner is the typed node
+                    # the owner is the typed node
                     self.assertIsInstance(plug.get_node(), Node)
                     self.assertIs(type(plug.get_node()), Transform)
                     self.assertEqual(plug.get_node().get_long_name(), path)
@@ -1643,8 +1638,8 @@ class TestPlugNodeReuse(MayaTestCase):
         self.assertEqual(len({first: 1, second: 2}), 1)
 
     def test_user_chosen_class_not_seeded(self):
-        # re-pinned (round 4b NC2): Transform(joint) is the reference, which
-        # returns Joint; the exact-class wrapper is Transform._wrap
+        # Transform(joint) is the reference, which returns Joint; the
+        # exact-class wrapper is Transform._wrap
         plug = Node(Transform._wrap(self._known_type("joint"))).tx
         self.assertEqual(self._casts(lambda: str(plug)), 0)
         self.assertIs(type(plug.get_node()), Transform)
@@ -1670,8 +1665,7 @@ class TestPlugNodeReuse(MayaTestCase):
                 self.assertEqual(str(child), f"y.{attr}")
 
     def test_container_plug_node_is_the_container(self):
-        # the owner rule (round 3, D-A): the plug's node is the Container it was
-        # read from
+        # the owner rule: the plug's node is the Container it was read from
         Node(_mobject(cmds.container(name="box0")))
         ctn  = Container(cmds.container(name="box"))
         plug = ctn.blackBox
@@ -1725,9 +1719,9 @@ class TestPlugNodeReuse(MayaTestCase):
                 self.assertNotEqual(_owner(plug), _owner(Plug(plug.get_mplug())))
 
     def test_held_plug_of_a_deleted_reused_name_raises(self):
-        # the owner rule (round 3, D-A): a held plug of a deleted node raises
-        # '<name> already deleted!', also once a new node takes the name,
-        # instead of retargeting to it (v2.0.0a2 named the new node).
+        # the owner rule: a held plug of a deleted node raises '<name> already
+        # deleted!', also once a new node takes the name, instead of
+        # retargeting to it (v2.0.0a2 named the new node).
         cmds.undoInfo(state=True, infinity=True)
         for node_type, attr, parent in (
             ("multiplyDivide", "input1X", "input1"),
@@ -1742,9 +1736,9 @@ class TestPlugNodeReuse(MayaTestCase):
                 # a held plug's owner is the deleted node, not a new cast
                 for plug in plugs:
                     self.assertEqual(_owner(plug), deleted)
-                    # re-pinned (round 3b review): a plug built from the MPlug
-                    # of a deleted node raises when it is built (it can take no
-                    # handle of the node), no longer when it is named
+                    # a plug built from the MPlug of a deleted node raises when
+                    # it is built (it can take no handle of the node), not when
+                    # it is named
                     self.assertEqual(_outcome(Plug, plug.get_mplug()), deleted)
                 cmds.undo()
                 for plug in plugs:
@@ -1758,14 +1752,14 @@ class TestPlugNodeReuse(MayaTestCase):
                 cmds.createNode(node_type, name=name)
                 for plug in plugs:
                     self.assertEqual(_owner(plug), deleted)
-                    # re-pinned (round 3b review): it named the node that took
-                    # the name ("ok"); a plug built from the MPlug of a deleted
-                    # node now raises when it is built, as a held plug does
+                    # a plug built from the MPlug of a deleted node raises when
+                    # it is built, as a held plug does (it named the node that
+                    # took the name, "ok")
                     self.assertEqual(_outcome(Plug, plug.get_mplug()), deleted)
 
     def test_plug_node_is_the_node_it_was_read_from(self):
-        # the owner rule (round 3, D-A): the plug's node is the user's own node
-        # object, with its caches and Python attributes
+        # the owner rule: the plug's node is the user's own node object, with
+        # its caches and Python attributes
         node   = Node(self._known_type("transform"))
         held   = node >> None
         cached = held.find_attr("tx")
@@ -1832,20 +1826,19 @@ class TestCachedAttributeOwner(MayaTestCase):
 
                 cmds.delete(name)
                 cmds.createNode(node_type, name=name)
-                # (re-pinned, decision 6C 2026-10-17: a plug's name as rig reads it, `_name_of`; str() is marked)
+                # (a plug's name as rig reads it, `_name_of`; str() is marked)
                 for func in (_base._name_of, lambda a: a.get(), lambda a: a.set(3.0)):
                     with self.assertRaises(RuntimeError) as ctx:
                         func(cached)
                     self.assertEqual(str(ctx.exception), f"{name} already deleted!")
-                # re-pinned (robustness run, decision 2026-10-16 "Deleted
-                # nodes in a List"): the repr answers, marked
+                # the repr answers, marked
                 self.assertEqual(repr(cached), f'Attribute("{str.__str__(cached)}", deleted)')
                 self.assertFalse(cached.get_node().is_valid())
                 self.assertEqual(cmds.getAttr(f"{name}.{attr}"), 0.0)
 
     def test_cached_attr_of_an_instance_names_the_path_read_through(self):
-        # the owner rule (round 3, D-A): the cached attr is named through the
-        # path the node was read from (T2), not the first
+        # the owner rule: the cached attr is named through the path the node
+        # was read from (T2), not the first
         top = cmds.createNode("transform", name="T1")
         Node(_mobject(cmds.createNode("locator", name="S", parent=top)))
         cmds.instance(top, name="T2")
@@ -2118,8 +2111,8 @@ class TestConnectQuery(MayaTestCase):
         self.assertIn(("a.translateX", "b.translateX"), state[2])
 
     def test_connect_names_each_plug_once(self):
-        # re-pinned (round 5 D2): the cmds route, which this pins, is the one with the
-        # API fast paths off (a free dst's connect goes through the API, unnamed)
+        # the cmds route, which this pins, is the one with the API fast paths
+        # off (a free dst's connect goes through the API, unnamed)
         self._scene()
         names    = []
         original = _base.Attribute.get_full_name
@@ -2143,13 +2136,12 @@ class TestConnectQuery(MayaTestCase):
 
     def test_names_own_plug(self):
         self._scene()
-        # re-pinned (round 3b review): the extension plug is made first. Its
-        # addExtension flushes the undo queue, which freed the attributes of the
-        # re-added and undone plugs made before it, and a plug of a freed
-        # attribute now raises "already deleted!" when it is named: the
-        # subtests are labelled by the str buffer, and a plug is named inside
-        # its subtest, since the deleted extension attr's attribute is freed too
-        # (naming it read freed memory)
+        # the extension plug is made first. Its addExtension flushes the undo
+        # queue, which freed the attributes of the re-added and undone plugs
+        # made before it, and a plug of a freed attribute raises "already
+        # deleted!" when it is named: the subtests are labelled by the str
+        # buffer, and a plug is named inside its subtest, since the deleted
+        # extension attr's attribute is freed too (naming it read freed memory)
         extension = _extension(True)
         for plug, expected in (
             (Node("a").tx, True),
@@ -2246,7 +2238,7 @@ class TestFallbackQueryReuse(MayaTestCase):
             return self._data_type(plug)
 
     def test_unresolved_choice_queries_once(self):
-        # from an empty cache, whatever an earlier test stored (round 6, S4b)
+        # from an empty cache, whatever an earlier test stored
         _base._STATIC_DATA_TYPE.clear()
         Node.create("transform", name="src")
         pick = Node.create("choice", name="pick")
@@ -2265,10 +2257,10 @@ class TestFallbackQueryReuse(MayaTestCase):
                     resolved = selector == 1 and plug.get_name() == "output"
                     requery  = self._requery(plug)
                     if resolved and index == 0:
-                        # re-pinned (round 6, S4b): the Choice-owned output is
-                        # answered from its source, which the first read stored
-                        # (patching `_keeps_query` leaves the rule's vouch, bound
-                        # at load, on): one source query, then none
+                        # the Choice-owned output is answered from its source,
+                        # which the first read stored (patching `_keeps_query`
+                        # leaves the rule's vouch, bound at load, on): one
+                        # source query, then none
                         self.assertEqual(requery, ("double3", 1))
                         self.assertEqual(self._data_type(plug), ("double3", 0))
                     elif resolved:
@@ -2394,9 +2386,8 @@ class TestFallbackQueryReuse(MayaTestCase):
         # the hook that runs first changes the attr, then reaches DGNode's hook
         connected = ("double3", 2)
 
-        # re-pinned (round 4a M4, C8): the Node wrapper and its forwarding hook
-        # are gone, so its two blocks patch and subclass the node class itself.
-        # A class-level patch of DGNode's hook
+        # with no Node wrapper and no forwarding hook, the two blocks patch and
+        # subclass the node class itself. A class-level patch of DGNode's hook
         patched = mock.patch.object(
             DGNode, "_attr_data_type_fallback", _connecting_hook(base_hook)
         )
@@ -2494,13 +2485,13 @@ def _result(func):
 
 def _name_forwards(func):
     """What ``func()`` returns or raises, and the reads of the ``DGNode`` /
-    ``DAGNode`` naming it makes: their private ``_name`` (re-pinned, decision
-    2026-10-16, the property ban: the ``name`` property is the method
-    ``get_name``, and ``str(node)`` and a plug's name read ``_name``)."""
-    # re-pinned (round 4a M4, C8): there is no Node.__getattr__ forwarding to
-    # count any more; a plug's owner is the node, whose name property is read.
-    # The constructor parts the casts compare the property with are bound first,
-    # so they never capture the counting ones
+    ``DAGNode`` naming it makes: their private ``_name`` (the property ban: the
+    ``name`` property is the method ``get_name``, and ``str(node)`` and a
+    plug's name read ``_name``)."""
+    # there is no Node.__getattr__ forwarding to count; a plug's owner is the
+    # node, whose name property is read. The constructor parts the casts
+    # compare the property with are bound first, so they never capture the
+    # counting ones
     _base._construct_checked_type(DGNode, "")
     reads   = []
     patches = []
@@ -2522,9 +2513,8 @@ def _name_forwards(func):
 
 def _name_raises():
     """A plug owned by a node whose ``get_name`` raises and that has a ``name``
-    Maya attr. Re-pinned (decision 2026-10-16, the property ban): a node
-    class declares no ``name`` property; the plug is named by the node's private
-    naming, which neither reaches."""
+    Maya attr. A node class declares no ``name`` property (the property ban);
+    the plug is named by the node's private naming, which neither reaches."""
 
     class _NameRaises(Transform):
         NATIVE_NODE_TYPE = "perfFullNameProbe"
@@ -2577,7 +2567,7 @@ def _instanced():
 
 def _half_built_node():
     """A plug whose node object was never constructed."""
-    # re-pinned (round 4a M4, C8): no wrapper; a half-built DGNode instead
+    # no wrapper; a half-built DGNode instead
     plug                   = Node("b").tx
     plug.__dict__["_node"] = DGNode.__new__(DGNode)
     return plug
@@ -2588,12 +2578,10 @@ _DELETED_B = (RuntimeError, "b already deleted!")
 # (case, plug factory, full_name or (error type, message), the reads of the
 # DGNode / DAGNode name property each full_name makes, and whether the fn-set
 # oracle (`_fn_set_full_name`) names the plug too). No case holds a freed node:
-# its "already deleted" message would be read from freed memory.
-# Re-pinned (round 4a M4, C8): the rows counted the name lookups the Node
-# wrapper forwarded (0 on the fast path, 1 through the forwarding); with the
-# wrapper gone every owner is the node itself and full_name reads its name
-# property once. A component is named after its component (not the oracle's
-# MPlug name); a node whose name property raises is named by its fn set.
+# its "already deleted" message would be read from freed memory. With no Node
+# wrapper every owner is the node itself and full_name reads its name property
+# once. A component is named after its component (not the oracle's MPlug
+# name); a node whose name property raises is named by its fn set.
 _FULL_NAME_CASES = (
     ("node_attr", lambda: Node("a").tx, "a.translateX", 1, True),
     ("compound", lambda: Node("a").t, "a.translate", 1, True),
@@ -2621,8 +2609,8 @@ _FULL_NAME_CASES = (
     ("readded", lambda: _readded("b"), "b.dd", 1, True),
     ("undone", lambda: _undone("b"), "b.undone", 1, True),
     ("extension", lambda: _extension(False), "pma.perfConnect", 1, True),
-    # re-pinned (round 3b review): deleteExtension frees the attribute, which the
-    # name was read from ("pma."); the plug keeps a handle of it and raises
+    # deleteExtension frees the attribute, which the name was read from
+    # ("pma."); the plug keeps a handle of it and raises
     ("extension_gone", lambda: _extension(True),
      (RuntimeError, "pma.perfConnect already deleted!"), 1, False),
     ("deleted", lambda: _deleted("b"), _DELETED_B, 1, False),
@@ -2630,15 +2618,14 @@ _FULL_NAME_CASES = (
     ("component", _component, "planeShape.cv[1][1]", 1, False),
     ("attribute", lambda: _base.Attribute("b.tx"), "b.translateX", 1, True),
     ("container_owner", _container_owner, "ctr.blackBox", 1, True),
-    # re-pinned (the property ban): named through `_name`, read once, was 0
+    # named through `_name`, read once (the property ban)
     ("name_raises", _name_raises, "w.translateX", 1, True),
     # the half-built node's name property raises AttributeError, which Python
-    # retries through DGNode.__getattr__ ("name"). Re-pinned (decision
-    # 2026-10-16, the property ban): get_full_name is a method, so its error is
-    # not retried through Plug.__getattr__ (whose container query named the node
-    # once more): one read, was two
-    # Re-pinned again (the property ban): the name is the private `_name`, whose
-    # validity check reads the missing handle: AttributeError '_objhandle'
+    # retries through DGNode.__getattr__ ("name"). Under the property ban
+    # get_full_name is a method, so its error is not retried through
+    # Plug.__getattr__ (whose container query named the node once more): one
+    # read. The name is the private `_name`, whose validity check reads the
+    # missing handle: AttributeError '_objhandle'
     ("half_built_node", _half_built_node, (AttributeError, "_objhandle"), 1, False),
 )
 
@@ -2655,9 +2642,9 @@ def _fn_set_full_name(plug):
 
 
 class TestChoiceOutputFromSource(MayaTestCase):
-    """Round 6, S4: a Choice's output takes its selected input's source type
-    when that source is a static cache hit (exact class, rig's own hook), with
-    the answer getAttr and the hook give; every other case queries."""
+    """A Choice's output takes its selected input's source type when that
+    source is a static cache hit (exact class, rig's own hook), with the answer
+    getAttr and the hook give; every other case queries."""
 
     TEST_START_NEW_SCENE = True
 
@@ -2839,9 +2826,9 @@ def _getattr_type(name):
 
 
 class TestChoiceSourceFill(MayaTestCase):
-    """Round 6, S4b: a Choice's output whose selected input's source has a
-    static key but no `_STATIC_DATA_TYPE` entry queries the source once,
-    stores it and answers from it; every other case queries the output."""
+    """A Choice's output whose selected input's source has a static key but no
+    `_STATIC_DATA_TYPE` entry queries the source once, stores it and answers
+    from it; every other case queries the output."""
 
     TEST_START_NEW_SCENE = True
 
@@ -3148,7 +3135,7 @@ class TestFullNameReadsTheOwner(MayaTestCase):
         plug = factory()
         results, reads = _name_forwards(
             lambda: [
-                # (re-pinned, decision 6C 2026-10-17: a plug's name as rig reads it, `_name_of`; str() is marked)
+                # (a plug's name as rig reads it, `_name_of`; str() is marked)
                 _result(lambda: plug.get_full_name()),
                 _result(lambda: _base._name_of(plug)),
                 _result(lambda: plug.get_full_name()),
@@ -3201,8 +3188,8 @@ class TestFullNameReadsTheOwner(MayaTestCase):
             cmds.createNode("transform", name="refT")
             cmds.file(rename=path)
             cmds.file(save=True, type="mayaAscii", force=True)
-            # re-pinned (round 4a M4, C8): the forwarded variant is gone; the
-            # fn-set oracle names the plug without reading the name property
+            # there is no forwarded variant; the fn-set oracle names the plug
+            # without reading the name property
             for oracle in (False, True):
                 with self.subTest(oracle=oracle):
                     cmds.file(new=True, force=True)
@@ -3225,19 +3212,18 @@ class TestFullNameReadsTheOwner(MayaTestCase):
             shutil.rmtree(folder, ignore_errors=True)
 
     def test_plug_keeps_the_attribute_property(self):
-        # re-pinned (decision 2026-10-16, the property ban): the name is the
-        # method get_full_name. `_names_own_plug` and the tests that wrap
-        # `Attribute.get_full_name` still see the one function on Plug;
-        # ComponentPlug names itself
+        # the property ban: the name is the method get_full_name.
+        # `_names_own_plug` and the tests that wrap `Attribute.get_full_name`
+        # still see the one function on Plug; ComponentPlug names itself
         self.assertIs(Plug.get_full_name, _base.Attribute.get_full_name)
         self.assertIsNot(ComponentPlug.get_full_name, _base.Attribute.get_full_name)
 
 class TestAnimCurveCost(MayaTestCase):
-    """Features step 5: keys (``AnimCurve([...])``) cost the plain ``<<`` nothing measurable,
-    and a big keying statement stays fast. ``Plug.__lshift__`` reaches the keys code through
-    one identity test (``type(other) is _Keys``, after the spec branch): a value, a plug or a
-    list runs no code of `rig._internal.anim_keys`. 100 transforms keyed on ``t`` (300 curves
-    of 240 keys) in one statement took about 290 ms in the prototype and about 140 ms here."""
+    """Keys (``AnimCurve([...])``) cost the plain ``<<`` nothing measurable, and a big keying
+    statement stays fast. ``Plug.__lshift__`` reaches the keys code through one identity test
+    (``type(other) is _Keys``, after the spec branch): a value, a plug or a list runs no code
+    of `rig._internal.anim_keys`. 100 transforms keyed on ``t`` (300 curves of 240 keys) in
+    one statement take about 140 ms."""
 
     TEST_START_NEW_SCENE = True
 

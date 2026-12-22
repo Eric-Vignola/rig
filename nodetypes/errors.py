@@ -52,11 +52,11 @@ from maya import cmds
 from rig._internal.declared import Declared as _Declared
 
 
-# ``rig._internal.container`` sets it when it loads (the D31 pattern keeps
-# nodetypes free of ``rig._internal`` imports): ``name -> str | None``, the name
-# a create inside the active flattened ``with container()`` scope gives
-# ``name`` (the scope prefix on its leaf), None outside one. Read when a
-# NodeNotFoundError is raised, since the scope may be gone when it is printed.
+# ``rig._internal.container`` sets it when it loads (this keeps nodetypes free
+# of ``rig._internal`` imports): ``name -> str | None``, the name a create
+# inside the active flattened ``with container()`` scope gives ``name`` (the
+# scope prefix on its leaf), None outside one. Read when a NodeNotFoundError is
+# raised, since the scope may be gone when it is printed.
 _SCOPE_HINT_HOOK = None
 
 # the "did you mean" hint compares the missing leaf with the first names
@@ -155,15 +155,14 @@ class NodeNotFoundError(NodeLookupError):
     so ``door`` always agrees with ``str(error)``."""
 
     # the node class whose reference raised the error (``Joint``), set by the
-    # reference; None for ``Node(x)`` and an error made directly (private:
-    # decision 2026-10-17)
+    # reference; None for ``Node(x)`` and an error made directly (private)
     _node_class = None
 
     _FIELDS = ("by_uuid", "scope_name")
 
     def __init__(self, name: str = "", label: str = "node", by_uuid: bool = False) -> None:
         super().__init__(name, label)
-        # True: ``name`` is a uuid (was ``uuid`` before 2.0.0a6, decision 2026-10-17)
+        # True: ``name`` is a uuid (was ``uuid`` before 2.0.0a6)
         self.by_uuid = by_uuid
         # the flattened scope's spelling of the name, read now (see _SCOPE_HINT_HOOK)
         self.scope_name = None

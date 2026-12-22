@@ -1,7 +1,8 @@
 """Tests for ``rig._internal.members`` -- Components, the Node fallbacks and
 the left-hand-side normaliser."""
 
-# re-pinned throughout (decision 2026-10-16, a Components is a scene handle: get_kind() / get_count() / get_names() / get_indices() / get_shape() replace its properties; geometry is get_shape().get_node_type())
+# a Components is a scene handle: get_kind() / get_count() / get_names() / get_indices() / get_shape() are methods,
+# not properties; geometry is get_shape().get_node_type()
 
 import time
 from unittest import mock
@@ -57,7 +58,7 @@ def _lattice(target):
 class _Spec(_MemberSpec):
     """A kind that accepts every selection and implements no verb."""
 
-    # re-pinned (decision 2026-10-16, the protocol constants are private)
+    # the protocol constants are private
     _KIND    = "test"
     _ACCEPTS = frozenset({"whole", "vtx", "e", "f", "cv", "pt", "uv"})
 
@@ -65,7 +66,7 @@ class _Spec(_MemberSpec):
 class _Strict(_MemberSpec):
     """A kind that accepts nothing: the _ACCEPTS gate fires before any hook."""
 
-    # re-pinned (decision 2026-10-16, the protocol constants are private)
+    # the protocol constants are private
     _KIND = "strict"
 
 
@@ -81,7 +82,7 @@ class TestComponentsConstruction(MayaTestCase):
         _, shape = _cube()
         faces = Node(shape).f
         self.assertIsInstance(faces, Components)
-        # re-pinned (decision 2026-10-16, the predicate guard): a method
+        # the predicate guard: a method
         self.assertTrue(faces.is_all())
         self.assertEqual(faces.get_kind(),     "f")
         self.assertEqual(faces.get_shape().get_node_type(), "mesh")
@@ -131,7 +132,7 @@ class TestComponentsConstruction(MayaTestCase):
         xform, shape = _cube()
         verts = Components(Node(xform), "vtx", [4, 0, 2, 2])
         self.assertEqual(verts.get_kind(), "vtx")
-        # re-pinned (decision 2026-10-16, the predicate guard): a method
+        # the predicate guard: a method
         self.assertFalse(verts.is_all())
         self.assertEqual(verts.get_count(), 3)
         np.testing.assert_array_equal(verts.get_indices(), [0, 2, 4])
@@ -148,7 +149,7 @@ class TestComponentsConstruction(MayaTestCase):
     def test_explicit_carrier_whole_kind(self):
         _, shape = _cube()
         uvs = Components(shape, "uv")
-        # re-pinned (decision 2026-10-16, the predicate guard): a method
+        # the predicate guard: a method
         self.assertTrue(uvs.is_all())
         self.assertEqual(uvs.get_count(), 14)
         self.assertEqual(uvs.get_names(), [f"{shape}.map[*]"])
@@ -188,7 +189,7 @@ class TestComponentsConstruction(MayaTestCase):
         self.assertEqual(faces.get_kind(), "f")
         self.assertEqual(str(faces.get_shape()), "pCube1Shape")
         np.testing.assert_array_equal(faces.get_indices(), [0, 1, 2, 3])
-        # re-pinned (decision 2026-10-16, the predicate guard): a method
+        # the predicate guard: a method
         self.assertTrue(Components("pCube1.f[*]").is_all())
         self.assertEqual(Components(f"{shape}.vtx[2]").get_names(), [f"{shape}.vtx[2]"])
         self.assertEqual(Components("pCube1.map[1]").get_kind(),    "uv")
@@ -226,7 +227,7 @@ class TestComponentsConstruction(MayaTestCase):
         # A default sphere is periodic in V: 77 controlPoints, 56 real CVs.
         xform, shape = _sphere_surface()
         cvs = Components(xform, "cv")
-        # re-pinned (decision 2026-10-16, the predicate guard): a method
+        # the predicate guard: a method
         self.assertTrue(cvs.is_all())
         self.assertEqual(cvs.get_count(),         56)
         self.assertEqual(cvs.get_indices().shape, (56, 2))
@@ -236,7 +237,7 @@ class TestComponentsConstruction(MayaTestCase):
         xform, _ = _cube()
         lattice, shape = _lattice(xform)
         points = Components(lattice, "pt")
-        # re-pinned (decision 2026-10-16, the predicate guard): a method
+        # the predicate guard: a method
         self.assertTrue(points.is_all())
         self.assertEqual(points.get_count(), 24)
         self.assertEqual(points.get_indices().shape, (24, 3))
@@ -276,7 +277,7 @@ class TestComponentsIndexing(MayaTestCase):
         self.assertEqual(
             faces[::2].get_names(), [f"{shape}.f[0]", f"{shape}.f[2]", f"{shape}.f[4]"]
         )
-        # re-pinned (decision 2026-10-16, the predicate guard): a method
+        # the predicate guard: a method
         self.assertTrue(faces[:].is_all())
         self.assertTrue(faces[0:6:1].is_all())
         self.assertFalse(faces[0:6:2].is_all())
@@ -336,7 +337,7 @@ class TestComponentsIndexing(MayaTestCase):
         np.testing.assert_array_equal(cvs[9].get_indices(), [[1, 1]])
         self.assertEqual(cvs[:2].get_names(), [f"{shape}.cv[0][0:1]"])
         self.assertEqual(cvs[[7, 8]].get_names(), [f"{shape}.cv[0][7]", f"{shape}.cv[1][0]"])
-        # re-pinned (decision 2026-10-16, the predicate guard): a method
+        # the predicate guard: a method
         self.assertTrue(cvs[:].is_all())
 
 
@@ -471,8 +472,8 @@ class TestComponentsOperators(MayaTestCase):
         self.assertTrue(_is_components(faces))
         self.assertFalse(_is_components(Node(shape)))
         self.assertFalse(_is_components("pCube1.f[0]"))
-        # re-pinned (round 4b NC6): _is_member_spec is _is_membership, which
-        # also takes the membership node classes (a display layer)
+        # _is_membership also takes the membership node classes (a display
+        # layer)
         self.assertTrue(_is_membership(_Spec("x")))
         self.assertFalse(_is_membership(faces))
         self.assertFalse(_is_membership(None))
@@ -857,7 +858,7 @@ class TestNormalisePerformance(MayaTestCase):
         faces   = node.f
         sel     = normalise(faces, want_shapes=True)[0]
         elapsed = time.perf_counter() - started
-        # re-pinned (decision 2026-10-16, the predicate guard): a method
+        # the predicate guard: a method
         self.assertTrue(faces.is_all())
         self.assertEqual(sel.tokens, ("f[*]",))
         self.assertLess(elapsed, 0.05, f"face handle took {elapsed:.3f} s")
@@ -944,7 +945,7 @@ class TestMemberSpecContract(MayaTestCase):
         with self.assertRaises(TypeError):
             _Spec(5)
         spec = _Spec("cap", at="pCube1")
-        # re-pinned (decision 2026-10-16): a spec's name is str(spec) (Tag keeps .name); removes / purges are private
+        # a spec's name is str(spec) (Tag keeps .name); removes / purges are private
         self.assertEqual(spec._name, "cap")
         self.assertFalse(hasattr(spec, "name"))
         self.assertEqual(str(spec),  "cap")
@@ -963,7 +964,7 @@ class TestMemberSpecContract(MayaTestCase):
         removal = -spec
         self.assertIsNot(removal, spec)
         self.assertIsInstance(removal, _Spec)
-        # re-pinned (decision 2026-10-16): a spec's name is str(spec) (Tag keeps .name); removes / purges are private
+        # a spec's name is str(spec) (Tag keeps .name); removes / purges are private
         self.assertTrue(removal._remove)
         self.assertFalse(spec._remove)
         self.assertEqual(str(removal), "cap")
@@ -982,9 +983,8 @@ class TestMemberSpecContract(MayaTestCase):
     def test_verbs_reach_the_kind_hooks(self):
         # The base normalises and checks the LHS, then hands over to the
         # per-kind hooks; a kind that implements none of them says so.
-        # Re-pinned twice: private in the fix round 2026-10-16, public again by
-        # decision 6B (2026-10-17): inject / query / contains are the
-        # tokens' protocol, the operators call them
+        # inject / query / contains are the tokens' protocol, the operators
+        # call them
         xform, _ = _cube()
         node = Node(xform)
         with self.assertRaises(NotImplementedError):
@@ -1005,6 +1005,6 @@ class TestMemberSpecContract(MayaTestCase):
             _Strict("cap").inject(node.f)
         with self.assertRaisesRegex(TypeError, "does not take 'whole' components"):
             _Strict("cap").query(node)
-        # an enumeration answers by contents (round 4b FIX): a left-hand side
-        # the kind never holds is in none
+        # an enumeration answers by contents: a left-hand side the kind never
+        # holds is in none
         self.assertEqual(_Strict().query(node), [])

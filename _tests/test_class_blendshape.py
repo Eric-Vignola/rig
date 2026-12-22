@@ -11,7 +11,7 @@ from rig.nodetypes import BlendShape, Node
 from rig._tests._base import MayaTestCase
 from rig._tests._undo import UndoWalk
 
-# the spelling the names review retired, read by name
+# the retired spelling, read by name
 _OLD_METHODS = ("set_targets_data",)
 
 
@@ -110,8 +110,7 @@ class TestBlendShape(MayaTestCase):
 
 class TestBlendShapeMovedBase(MayaTestCase):
     """``serialize`` reads the Orig mesh in its object space, as ``get_target_data`` reads a
-    live target (round features s7, F2): on v2.0.0a5 a base moved to x=5 offset every target
-    by -5 (runs\\features\\saveload\\probes\\p4_deformers.py)."""
+    live target: on v2.0.0a5 a base moved to x=5 offset every target by -5."""
 
     TEST_START_NEW_SCENE = True
 
@@ -144,11 +143,10 @@ class TestBlendShapeMovedBase(MayaTestCase):
 
 
 class TestSetTargetDataTakesWhatSerializeReturns(UndoWalk, MayaTestCase):
-    """``set_target_data`` is the inverse of ``get_target_data`` and ``serialize``
-    (decision 2026-10-30): it takes a MorphData, a MorphList or a list of MorphData, each onto
-    the target of its name, beside the name or index and its data. Every refusal comes before
-    any edit, the caller's data is copied, and each call is one undo step. A test named
-    ``guard`` holds on the tree before it too: what stays."""
+    """``set_target_data`` is the inverse of ``get_target_data`` and ``serialize``: it takes a
+    MorphData, a MorphList or a list of MorphData, each onto the target of its name, beside the
+    name or index and its data. Every refusal comes before any edit, the caller's data is
+    copied, and each call is one undo step. A test named ``guard`` holds what stays."""
 
     TEST_START_NEW_SCENE = True
 

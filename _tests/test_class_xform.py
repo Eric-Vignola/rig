@@ -38,8 +38,7 @@ class TestXformNodes(MayaTestCase):
             self.assertFalse(attr.is_locked())
 
     def test_matrix(self):
-        # re-pinned (decision 2026-10-29: local by default, world by keyword): the
-        # world reads ask for it
+        # local by default, world by keyword: the world reads ask for it
         t = OpenMaya.MVector(1, 1, 1)
         self.joint2.t.set(*t)
         mat = self.joint2.get_matrix(world_space=True)
@@ -305,7 +304,7 @@ class TestXformNodes(MayaTestCase):
     def test_hierarchy_under_a_parent_outside_the_data(self):
         # the data's roots go under a node the data does not hold and keep their world
         # matrices (on cgmath 2.0.0 it raised: rig wrote that node's name into the data,
-        # where a parent is a uuid now; runs\r5\CG2)
+        # where a parent is a uuid)
         self.root.t.set(1, 2, 3)
         self.root.r.set(10, 20, 30)
         self.joint2.t.set(0, 2, 0)
@@ -317,7 +316,7 @@ class TestXformNodes(MayaTestCase):
         self.new_scene()
         outside = cmds.createNode("transform", name="outside")
         cmds.xform(outside, translation=(-4, 0, 2), rotation=(0, 45, 0))
-        # re-pinned (decision 2026-10-29): the world matrices are kept by keyword
+        # the world matrices are kept by keyword
         created = Transform.create_hierarchy(hierarchy, parent="outside", world_space=True)
         self.assertEqual(cmds.listRelatives(created[0], parent=True), ["outside"])
         self.assertEqual(len(hierarchy), 3)  # the caller's data is left as it was
@@ -329,7 +328,7 @@ class TestXformNodes(MayaTestCase):
     def test_hierarchy_under_a_parent_outside_the_data_below_a_moved_group(self):
         # the outside node sits under a moved and rotated group: the roots are solved
         # against its world matrix (they were solved against its local one, and landed
-        # off by the group's move: runs\r5\CG2\verify)
+        # off by the group's move)
         self.root.t.set(1, 2, 3)
         self.root.r.set(10, 20, 30)
         self.joint2.t.set(0, 2, 0)
@@ -535,11 +534,8 @@ class TestXformNodes(MayaTestCase):
         self.assertEqual(xform.get_shapes(), [shape])
 
 
-# --- the space convention (decision 2026-10-29): local / object space by default, as
-# Maya's API; world space with the keyword-only world_space=True. The setups and numbers are
-# the probes' (tspace/probe: P1 matrices, P2 / P3.3 pivots, P3.1 / P3.2 matches, P4
-# hierarchies, P6 bounding boxes). Each test failed against 65eb6f4's sources (negative
-# control), except the guards.
+# --- the space convention: local / object space by default, as Maya's API; world space
+# with the keyword-only world_space=True.
 
 
 def _make(node_type, name, parent=None, **values):
@@ -641,7 +637,7 @@ class TestTheSpaceKeyword(MayaTestCase):
 
 class TestMatrixSpaces(UndoWalk, MayaTestCase):
     """get_matrix / set_matrix: the local matrix (``.matrix``, the offset parent matrix left
-    out) by default, the world matrix with world_space=True (probes P1.1-P1.4)."""
+    out) by default, the world matrix with world_space=True."""
 
     TEST_START_NEW_SCENE = True
 
@@ -697,8 +693,8 @@ class TestMatrixSpaces(UndoWalk, MayaTestCase):
                 np.testing.assert_allclose(_matrix("xf", "worldMatrix[0]"), world, atol=1e-9)
 
     def test_a_world_set_redoes_where_it_was_set(self):
-        # (Maya's redo of xform -ws -m takes the parent's matrix out twice: 5.6 to 12.4 off in the
-        # review's probes; the world matrix is set as the local one that puts the node there)
+        # (Maya's redo of xform -ws -m takes the parent's matrix out twice: 5.6 to 12.4 off; the
+        # world matrix is set as the local one that puts the node there)
         offset = _trs(t=(0, 0, 3), r=(0, 90, 0))
         cmds.setAttr("xf.offsetParentMatrix", offset.ravel().tolist(), type="matrix")
         target = _trs(t=(-1, 4, 2), r=(15, -30, 45), s=(1, 2, 0.5))
@@ -714,9 +710,8 @@ class TestSetMatrixOnACompensatedJoint(UndoWalk, MayaTestCase):
     """set_matrix on a joint whose segment scale compensate is on, its inverse scale wired to a
     non-uniformly scaled parent joint (as cmds.parent and the joint tools leave it): exact in both
     spaces (``xform -m`` alone moved it 2.24 world units for its own matrix, 3.43 / 2.38 off for a
-    new one; probes P1.2, P1.7, P1.11, P1.12), one undo step, the compensation back on even when
-    the set fails; under a negatively scaled one its channels kept; every other node keeps the
-    plain ``xform -m``."""
+    new one), one undo step, the compensation back on even when the set fails; under a negatively
+    scaled one its channels kept; every other node keeps the plain ``xform -m``."""
 
     TEST_START_NEW_SCENE = True
 
@@ -789,8 +784,7 @@ class TestSetMatrixOnACompensatedJoint(UndoWalk, MayaTestCase):
 
     def test_a_negative_inverse_scale_keeps_the_channels(self):
         # under a parent joint scaled (-1, -1, -1), xform -m alone placed the joint but flipped
-        # its scale and rotate, which moved the joint its scale compensates (1.61, the review's
-        # probe p4b)
+        # its scale and rotate, which moved the joint its scale compensates (1.61)
         _make("joint", "nj", "grp", t=(1, 0, 0), r=(0, 30, 0), s=(-1, -1, -1))
         _make("joint", "jn", "nj", t=(0, 2, 0), r=(15, -30, 45), s=(1.5, 0.7, 1.2), jo=(30, 20, -10))
         cmds.connectAttr("nj.scale", "jn.inverseScale")
@@ -846,8 +840,8 @@ class TestSetMatrixOnACompensatedJoint(UndoWalk, MayaTestCase):
 class TestPivotSpaces(MayaTestCase):
     """The pivots: in the node's object space by default (``xform -os``), in world space with
     world_space=True; set_pivots sets in the space the getters read and takes their MPoint, so a
-    pivot read and set back stays where it is (probes P2.1-P2.7, P3.3: the local pair was
-    asymmetric, 0.078 / 0.134 off, and an MPoint a TypeError)."""
+    pivot read and set back stays where it is (the local pair was asymmetric, 0.078 / 0.134 off,
+    and an MPoint a TypeError)."""
 
     TEST_START_NEW_SCENE = True
 
@@ -894,7 +888,7 @@ class TestPivotSpaces(MayaTestCase):
                 np.testing.assert_allclose(_point(self.xf.get_scale_pivot()), _point(local), atol=1e-9)
 
     def test_duplicate_geometry_puts_the_pivots_at_its_own_origin(self):
-        # (its set_pivots((0, 0, 0)) is the object origin now; it was the world one)
+        # (its set_pivots((0, 0, 0)) is the object origin; it was the world one)
         moved = Transform.create(name="moved")
         moved.t.set(1, 2, 3)
         moved.r.set(0, 45, 0)
@@ -911,8 +905,8 @@ class TestPivotSpaces(MayaTestCase):
 
 class TestMatchMatrix(MayaTestCase):
     """match_matrix: the local matrix by default, a pose copy (the target's place only when both
-    share a parent space); the world matrix with world_space=True (probe P3.1: 16.0 off under
-    another parent in local)."""
+    share a parent space); the world matrix with world_space=True (16.0 off under another parent
+    in local)."""
 
     TEST_START_NEW_SCENE = True
 
@@ -958,9 +952,9 @@ def _chain(prefix, parent, posed):
 
 class TestMatchHierarchy(UndoWalk, MayaTestCase):
     """Joint.match_hierarchy from any joint of either chain, a root included; the roots are
-    matched too, parents before children (probe P3.2: an AttributeError on a root, the root never
-    matched, 1.91 / 1.87 off in world space: listRelatives -ad lists the deepest first); redone
-    where it matched."""
+    matched too, parents before children (an AttributeError on a root, the root never matched,
+    1.91 / 1.87 off in world space: listRelatives -ad lists the deepest first); redone where it
+    matched."""
 
     TEST_START_NEW_SCENE = True
 
@@ -1001,7 +995,7 @@ class TestMatchHierarchy(UndoWalk, MayaTestCase):
     def test_a_world_match_redoes_where_it_matched(self):
         # one step per joint, the scene evaluated after each as the viewport does (the redo of
         # xform -ws -m took each parent's matrix out twice; one step around the joints redoes them
-        # with their inverse scales from before the redo: 0.94 / 1.44 off in the fix's probe q4)
+        # with their inverse scales from before the redo: 0.94 / 1.44 off)
         Joint("B1").match_hierarchy("A2", world_space=True)
         matched = [_matrix(name, "worldMatrix[0]") for name in self.rest]
         for step in (self.undo_steps, self.redo_steps):
@@ -1016,8 +1010,8 @@ class TestMatchHierarchy(UndoWalk, MayaTestCase):
 class TestBoundingBoxSpaces(MayaTestCase):
     """DAGNode.get_bounding_box: Maya's box in the parent's space by default (``xform -q -bb
     -os``); with world_space=True the world box of the geometry, every offset parent matrix
-    counted (probe P6: it was (0.5, 99.5, -0.5) for (9.5, 101, -0.5), the parent's box carried by
-    the grandparent's world matrix)."""
+    counted (it was (0.5, 99.5, -0.5) for (9.5, 101, -0.5), the parent's box carried by the
+    grandparent's world matrix)."""
 
     TEST_START_NEW_SCENE = True
 
@@ -1077,8 +1071,8 @@ class TestBoundingBoxSpaces(MayaTestCase):
 
 class TestSerializeAnOffset(MayaTestCase):
     """A node moved by its offsetParentMatrix serializes with the offset in its scale, rotate and
-    translate: the data holds no offset and places the node where it is under its parent (the
-    decision of 2026-12-12). Maya's local with the offset in is ``dagLocalMatrix``."""
+    translate: the data holds no offset and places the node where it is under its parent.
+    Maya's local with the offset in is ``dagLocalMatrix``."""
 
     TEST_START_NEW_SCENE = True
     LOG                  = "rig.nodetypes"
@@ -1203,7 +1197,7 @@ class TestHierarchySpaces(MayaTestCase):
     """create_hierarchy / load_hierarchy under a parent: by default the data's values as local
     values (the data is local: made again under the node it was serialized under, it lands where
     it was); with world_space=True each root keeps its world matrix in the data, its values read
-    as world values (probes P4.2-P4.6)."""
+    as world values."""
 
     TEST_START_NEW_SCENE = True
 

@@ -1,6 +1,5 @@
-"""``rig.shade`` is retired (decision 2026-10-22, "Retire rig.shade"), and a
-positional name given to ``create`` names both forms (decision 2026-10-22,
-"create() call shape").
+"""``rig.shade`` is retired, and a positional name given to ``create`` names
+both forms.
 
 * The shader classes live in ``rig.nodetypes`` (with ``Conversion``, the report
   ``mat.astype(..., dry_run=True)`` returns); ``Default()`` is in
@@ -155,7 +154,7 @@ class TestShadeRetired(MayaTestCase):
 
 class TestCreatePositionalName(MayaTestCase):
     """create's positional is the input a class is built from; a name given
-    there names the keyword form and define (decision 2026-10-22)."""
+    there names the keyword form and define."""
 
     TEST_START_NEW_SCENE = True
 
@@ -256,9 +255,9 @@ class TestCreatePositionalName(MayaTestCase):
 
 
 class TestRetireShadeReview(MayaTestCase):
-    """The review of the shade retirement (2026-10-22): ShadingEngine.create
-    refuses a positional name, a file path is told to load, Material names the
-    caller's type=, and repair / tidy say they are scene-level."""
+    """The edges of the shade retirement: ShadingEngine.create refuses a
+    positional name, a file path is told to load, Material names the caller's
+    type=, and repair / tidy say they are scene-level."""
 
     TEST_START_NEW_SCENE = True
 

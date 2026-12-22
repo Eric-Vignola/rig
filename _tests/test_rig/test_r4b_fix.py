@@ -1,4 +1,4 @@
-"""Round 4b, the FIX step: regression tests for the review findings.
+"""Regression tests of creates, defines, re-declarations, memberships and conversions.
 
 * ``TestFailedValueLeavesNothing``: a create or define whose attribute value the
   new node refuses (``t=(1, 2)``) deletes every node the call made before its
@@ -44,7 +44,7 @@ class _Case(MayaTestCase):
 
 
 class TestFailedValueLeavesNothing(_Case):
-    """Review blockers (safety D1, attrs_undo AC/Y): no half-built node."""
+    """No half-built node."""
 
     CALLS = {
         "Transform.define":    lambda: Transform.define("y", t=(1, 2)),
@@ -117,7 +117,7 @@ class TestFailedValueLeavesNothing(_Case):
 
 
 class TestDefineGuards(_Case):
-    """Review minors (safety D7, D8, R4, R10)."""
+    """The define refusals, the elsewhere hint and a re-run of a renamed scope."""
 
     def test_the_name_checks_come_before_a_plugin_load(self):
         if cmds.pluginInfo("matrixNodes", query=True, loaded=True):
@@ -177,8 +177,8 @@ class TestDefineGuards(_Case):
 
 
 class TestOneLookupRule(_Case):
-    """Review majors (safety): a name reads one way whatever the verb, the
-    current namespace and ``namespace -relativeNames``."""
+    """A name reads one way whatever the verb, the current namespace and
+    ``namespace -relativeNames``."""
 
     def _char(self):
         cmds.namespace(add="char")
@@ -285,8 +285,8 @@ class TestOneLookupRule(_Case):
 
 
 class TestRerunInANamespace(_Case):
-    """FIX probe (a build with a namespace current): the re-run of a scope
-    made in the current namespace ('char:arm') gets the re-run text."""
+    """A build with a namespace current: the re-run of a scope made in the
+    current namespace ('char:arm') gets the re-run text."""
 
     def test_the_rerun_text(self):
         cmds.namespace(add="char")
@@ -315,9 +315,8 @@ def _inputs(plug):
 
 
 class TestRedeclareFixes(_Case):
-    """Review blockers and majors (attrs_undo, completeness): re-declaring an
-    attribute checks everything before any edit and is one undo step that
-    restores everything."""
+    """Re-declaring an attribute checks everything before any edit and is one
+    undo step that restores everything."""
 
     def setUp(self):
         super().setUp()
@@ -618,9 +617,9 @@ def _sets(member):
 
 
 class TestMaterialEngines(_Case):
-    """Review majors (membership M1, M2) and a minor (M9): every Material.of
-    answer goes back through ``in`` and ``<<``; a read never raises where a
-    shader feeds several engines; an engine node is exactly that engine."""
+    """Every Material.of answer goes back through ``in`` and ``<<``; a read
+    never raises where a shader feeds several engines; an engine node is
+    exactly that engine."""
 
     def setUp(self):
         super().setUp()
@@ -709,8 +708,8 @@ class TestMaterialEngines(_Case):
 
 
 class TestQueriesAnswerByContents(_Case):
-    """Review major (membership M3): a yes/no query never raises for what a
-    kind can never hold; ``<<`` still refuses it before any write."""
+    """A yes/no query never raises for what a kind can never hold; ``<<``
+    still refuses it before any write."""
 
     def test_every_kind(self):
         from rig import List, Tag
@@ -756,8 +755,7 @@ class TestQueriesAnswerByContents(_Case):
 
 
 class TestLayerCreate(_Case):
-    """Review major (membership M5): Layer.create(grp) holds grp, not its
-    subtree, as grp << layer does."""
+    """Layer.create(grp) holds grp, not its subtree, as grp << layer does."""
 
     def test_the_objects_given_join_themselves(self):
         grp = cmds.group(empty=True, name="grp")
@@ -771,8 +769,8 @@ class TestLayerCreate(_Case):
 
 
 class TestPairBroadcast(_Case):
-    """Review major (membership M6): a pair broadcast with memberships checks
-    every pair before its first write, and is one undo step."""
+    """A pair broadcast with memberships checks every pair before its first
+    write, and is one undo step."""
 
     def test_a_refused_pair_writes_nothing(self):
         from rig import List
@@ -796,8 +794,8 @@ class TestPairBroadcast(_Case):
 
 
 class TestConvertInANamespace(_Case):
-    """Review major (membership M4, safety C1): a conversion with another
-    namespace current keeps the material's own name."""
+    """A conversion with another namespace current keeps the material's own
+    name."""
 
     def test_root_and_namespaced_materials(self):
         from rig.nodetypes import Lambert, Phong
@@ -821,8 +819,7 @@ class TestConvertInANamespace(_Case):
 
 
 class TestConvertedRecord(_Case):
-    """Review minor (membership M7), re-pinned (astype in place, decision
-    2026-10-22, option A): a chain of conversions converts the one object; an
+    """Astype in place: a chain of conversions converts the one object; an
     object of the node held from before raises the plain "already deleted!"."""
 
     def test_a_chain_and_a_namespace(self):
@@ -849,8 +846,8 @@ class TestConvertedRecord(_Case):
 
 
 class TestReferencedShaderEngine(_Case):
-    """Review minor (membership M8): the engine of a referenced shader is
-    built at the root, not in the reference's namespace."""
+    """The engine of a referenced shader is built at the root, not in the
+    reference's namespace."""
 
     def test_the_engine_is_built_at_the_root(self):
         import os
@@ -877,7 +874,7 @@ class TestReferencedShaderEngine(_Case):
 
 
 class TestMembershipMessages(_Case):
-    """Review minors (membership M10, M11, M12, M16)."""
+    """Membership messages: a class without parentheses, the clone spelling, hints, tags."""
 
     def test_a_class_without_parentheses(self):
         from rig import Tag
@@ -928,9 +925,8 @@ class TestMembershipMessages(_Case):
 
 
 class TestDefaultRefusals(_Case):
-    """Review minors (completeness C7, C8): one exception type for a Maya
-    default's delete / rename; an ambiguous influence name is the lookup
-    rule's error."""
+    """One exception type for a Maya default's delete / rename; an ambiguous
+    influence name is the lookup rule's error."""
 
     def test_a_maya_default_refuses_with_a_type_error(self):
         from rig.nodetypes import Lambert, StandardSurface

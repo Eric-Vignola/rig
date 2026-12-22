@@ -354,7 +354,7 @@ class TestAtan2Value(MayaTestCase):
 
 
 # --------------------------------------------------------------------- #
-#  v4.N -- container + published-attribute wrap (third_party.rig style)
+#  container + published-attribute wrap
 # --------------------------------------------------------------------- #
 
 

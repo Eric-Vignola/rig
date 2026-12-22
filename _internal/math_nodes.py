@@ -400,10 +400,10 @@ _decompose_matrix_op = NodeOp("decomposeMatrix", requires_plugin="matrixNodes")
 def _decompose_matrix_impl(token: Any, rotate_order: Optional[Any] = None) -> Any:
     """Returns the decomposed Plug for a matrix.
 
-    The original returns ``outputTranslate``, which is the conventional
-    "default decomposition output" -- callers can also reach
-    ``.outputRotate``, ``.outputScale``, ``.outputShear``, ``.outputQuat``
-    on the node directly via the returned plug's ``.get_node()``.
+    Returns ``outputTranslate``, which is the conventional "default
+    decomposition output" -- callers can also reach ``.outputRotate``,
+    ``.outputScale``, ``.outputShear``, ``.outputQuat`` on the node
+    directly via the returned plug's ``.get_node()``.
     """
 
     node = container.createNode("decomposeMatrix")
@@ -627,9 +627,8 @@ def _matrix_add_impl(*tokens: Any, weights: Optional[Any] = None) -> Any:
 
 def _check_add_weights(count: int, weights: Any) -> None:
     """``matrix.add``'s weights: one for all the matrices, or one each, as rig's
-    broadcasts pair (decision 3A); any other count is a ValueError raised
-    before a node is built (a shorter list held its last weight, and a longer one
-    added the last matrix again with each weight left over)"""
+    broadcasts pair; any other count is a ValueError raised before a node is
+    built"""
     if isinstance(weights, numbers.Real) or _is_node(weights) or _is_plug(weights):
         return
     if not (isinstance(weights, (set, tuple, list, dict)) or _is_sequence(weights)):
@@ -740,9 +739,9 @@ _CONDITION_NAMES = {
 
 # --------------------------------------------------------------------- #
 #  Conditions  (==, !=, >, >=, <, <=) -- NodeOp framework dispatch.
-#  v3.Q: converted from plain @memoize'd functions to NodeOps so the
-#  framework handles compound fan-out, version dispatch, and channel-
-#  count mismatch enforcement uniformly with arithmetic ops.
+#  NodeOps, so the framework handles compound fan-out, version
+#  dispatch, and channel-count mismatch enforcement uniformly with
+#  arithmetic ops.
 # --------------------------------------------------------------------- #
 
 _condition_op = NodeOp("condition")
@@ -920,9 +919,9 @@ def condition(condition_op: Any, if_true: Any, if_false: Any) -> Any:
 
 # --------------------------------------------------------------------- #
 #  Logical helpers used by Plug.__floordiv__ / __mod__ / __and__ / etc.
-#  v3.Q: _logical_*, _modulo converted to NodeOps. _floor_div left as
-#  a plain function (its body delegates to arithmetic operators which
-#  already fan out via their own NodeOps).
+#  _logical_*, _modulo are NodeOps. _floor_div is a plain function
+#  (its body delegates to arithmetic operators which already fan out
+#  via their own NodeOps).
 # --------------------------------------------------------------------- #
 
 
@@ -943,7 +942,7 @@ def _floor_div(input1: Any, input2: Any) -> Any:
         if is_at_least(2024):
             # the floor of the division, on native floor nodes (one per channel on a
             # vector): exact at the integers. The offset below runs in a float
-            # plusMinusAverage on vectors, where -4 - 0.4999999 is -4.5: -4 // 1 was -5
+            # plusMinusAverage on vectors, where -4 - 0.4999999 is -4.5: -4 // 1 would be -5
             from rig.functions import floor
 
             return container.publish_output(floor(input1 / input2), "output")
@@ -1094,10 +1093,10 @@ def _logical_not_legacy(input1: Any) -> Any:
     Returns 1 for falsy input (0), 0 for any truthy input. This is the
     proper logical-NOT semantic -- matches the native ``not`` node.
 
-    Pre-v3.T the ``Plug.__invert__`` path used ``1 - x`` (subtract node)
-    which gave correct results for boolean inputs (0/1) but wrong values
-    for non-boolean inputs (``~3.5 = -2.5``). v3.T switched to true
-    logical NOT for consistency with v3.P's ``&``/``|``/``^`` operators.
+    The ``Plug.__invert__`` path is a true logical NOT, for consistency
+    with the ``&``/``|``/``^`` operators: ``1 - x`` (subtract node) gives
+    correct results for boolean inputs (0/1) but wrong values for
+    non-boolean inputs (``~3.5 = -2.5``).
 
     Wrapped in a published container so the 2-node legacy expression
     (``!=`` then ``condition`` picker) is a clean black-box.

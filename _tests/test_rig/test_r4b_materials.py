@@ -1,20 +1,19 @@
-"""Round 4b, step NC7: membership on nodes II -- materials are the membership
-nodes, and a conversion returns the new node.
+"""Materials are the membership nodes, and a conversion returns the new node.
 
-* ``TestMaterialNodes``: the recommendation's W3 / W4 / W6 rows (define once
-  and assign many; queries and removals before a material exists never create
-  it; the type mismatches); the tokens and their reprs (``Blinn()``,
+* ``TestMaterialNodes``: define once and assign many; queries and removals
+  before a material exists never create it; the type mismatches; the tokens
+  and their reprs (``Blinn()``,
   ``-red``, ``-ShadingEngine("redSG")``; ``Blinn(None)`` and
   ``ShadingEngine()`` refused, naming ``Material()``); ``Material.of`` /
   ``Blinn.of`` answer live nodes (flat classes; ``Default()`` for the default
   engine); ``rig.nodetypes`` exports the node classes.
-* ``TestNodeRhs``: a shader or engine node on the right of ``<<`` / ``>>``
-  (the addendum's MN3b list): assign, remove, query, purge; one undo chunk
+* ``TestNodeRhs``: a shader or engine node on the right of ``<<`` / ``>>``:
+  assign, remove, query, purge; one undo chunk
   per ``<<``; a dead, renamed or namespaced node; ``initialParticleSE`` and
   an engine fed by no shader refused; a shader over two engines (``<shader>SG``
-  and the exact ``ShadingEngine('altSG')``); ``List([]) << red`` (ADD C14); a
-  member node on the left (ADD C15); ``lambert1`` builds ``lambert1SG`` (ADD
-  C12); other nodes keep today's message; a container scope.
+  and the exact ``ShadingEngine('altSG')``); ``List([]) << red``; a member node
+  on the left; ``lambert1`` builds ``lambert1SG``; other nodes keep the bare-Node
+  refusal; a container scope.
 * ``TestMaterialIn``: ``x in red`` / ``x in ShadingEngine('altSG')``: every
   face (or the whole object) of every shape, all members of a list, a plug
   standing for its node; the tokens and wrong kinds refused.
@@ -22,11 +21,11 @@ nodes, and a conversion returns the new node.
   node (a class or a type name; a name converts too); ``dry_run`` returns the
   report; ``strict``; the generic ``Material`` and non-shader targets refused;
   a reference never converts; a shader already of the type comes back as is.
-* ``TestConvertedHandle`` (re-pinned: astype converts in place, decision
-  2026-10-22, option A): the object converted is the new node; another object
-  of the old node, and the plugs taken before, raise the plain "already
-  deleted!"; an undo brings the old node and class back on the object; a new
-  scene frees it; a chain of conversions; a namespaced node.
+* ``TestConvertedHandle`` (astype converts in place): the object converted is
+  the new node; another object of the old node, and the plugs taken before,
+  raise the plain "already deleted!"; an undo brings the old node and class
+  back on the object; a new scene frees it; a chain of conversions; a
+  namespaced node.
 
 Every refusal asserts a zero ``cmds.ls()`` delta.
 """
@@ -108,7 +107,7 @@ class _Case(MayaTestCase):
 
 
 # --------------------------------------------------------------------- #
-#  Materials are node classes (REC W3 / W4 / W6)
+#  Materials are node classes
 # --------------------------------------------------------------------- #
 
 
@@ -156,7 +155,7 @@ class TestMaterialNodes(_Case):
             lambda: self.cube.f[:2] << -Material("red"),
         ):
             self.assertRefused(NodeNotFoundError, "no (blinn|surface shader) named 'red'", call)
-        # still a ValueError, so old handlers catch it
+        # still a ValueError, so a ValueError handler catches it
         self.assertRefused(ValueError, "no blinn named 'red'", lambda: self.cube >> Blinn("red"))
         before = _scene()
         self.assertFalse(Blinn.exists("red"))
@@ -201,7 +200,7 @@ class TestMaterialNodes(_Case):
         self.assertEqual(repr(-sg),        '-ShadingEngine("redSG")')
         self.assertEqual(repr(-Default()), f"-{DEFAULT}")
         self.assertEqual(str(-red),        "red")
-        # re-pinned (decision 2026-10-16): removes / purges are private; a token's name is str(token), it has no .name
+        # removes / purges are private; a token's name is str(token), it has no .name
         self.assertTrue((-red)._remove and Material()._purges)
         for call, pattern in (
             (lambda: Blinn(None), r"^None is not a material name; Material\(\) removes all$"),
@@ -259,8 +258,8 @@ class TestMaterialNodes(_Case):
         self.assertEqual(sorted(_members("redSG")), ["cube.f[0:1]", "otherShape"])
 
     def test_the_shade_exports_are_the_node_classes(self):
-        # re-pinned (decision 2026-10-22, the shade module retired): the
-        # node classes and Conversion are rig.nodetypes' own, Default rig.membership's
+        # the node classes and Conversion are rig.nodetypes' own, Default
+        # rig.membership's (the shade module retired)
         import rig.membership
 
         for name in ("Material", "Lambert", "Blinn", "Phong", "PhongE", "SurfaceShader",
@@ -276,7 +275,7 @@ class TestMaterialNodes(_Case):
 
 
 # --------------------------------------------------------------------- #
-#  A node on the right of << / >> (ADD MN3b)
+#  A node on the right of << / >>
 # --------------------------------------------------------------------- #
 
 
@@ -393,8 +392,8 @@ class TestNodeRhs(_Case):
         self.assertEqual(_members("redSG"), ["cubeShape"])
 
     def test_the_particle_engine_and_a_shaderless_engine_are_refused(self):
-        """Pins (round 4b FIX): the particle engine is refused; an engine node
-        fed by no surface shader is exactly that engine (it was refused)."""
+        """Pins: the particle engine is refused; an engine node fed by no
+        surface shader is exactly that engine."""
         particle = ShadingEngine("initialParticleSE")
         empty    = ShadingEngine(_engine("emptySG"))
         for call in (
@@ -425,7 +424,7 @@ class TestNodeRhs(_Case):
         self.cube.f[2:4] << alt
         self.assertEqual(_members("altSG"), ["cube.f[2:3]"])
         np.testing.assert_array_equal(self.cube >> alt, [2, 3])
-        # a read looks at every engine the shader feeds (round 4b FIX)
+        # a read looks at every engine the shader feeds
         np.testing.assert_array_equal(self.cube >> red, [0, 1, 2, 3])
         self.assertIn(self.cube.f[2:4], alt)
         self.assertIn(self.cube.f[2:4], red)
@@ -552,7 +551,7 @@ class TestMaterialIn(_Case):
         cmds.connectAttr("red.outColor", "altSG.surfaceShader")
         self.cube << ShadingEngine("altSG")
         self.assertIn(self.cube, ShadingEngine("altSG"))
-        # a read looks at every engine red feeds (round 4b FIX); '<<' at redSG
+        # a read looks at every engine red feeds; '<<' at redSG
         self.assertIn(self.cube, self.red)
         self.assertEqual(Material.of(self.cube), [ShadingEngine("altSG")])
         self.cube << self.red
@@ -575,7 +574,7 @@ class TestMaterialIn(_Case):
         ):
             with self.subTest(pattern):
                 self.assertRefused(error, pattern, call)
-        # a query answers by contents (round 4b FIX): what a material never
+        # a query answers by contents: what a material never
         # holds (vertices, a curve, a DG node) is not in it
         before = _scene()
         for lhs in (self.cube.vtx[:2], crv, Node("lambert1"), List([self.cube, crv])):
@@ -667,8 +666,7 @@ class TestConversionReturnsNode(_Case):
         ):
             with self.subTest(target=target):
                 self.assertRefused(error, pattern, lambda target=target: self.red.astype(target))
-        # re-pinned (decision 2026-10-22, the shade module retired): a token
-        # has no astype (a token is no material)
+        # a token has no astype (a token is no material)
         self.assertRefused(AttributeError, "is a removal token, not a material", lambda: (-self.red).astype(Phong))
         self.assertRefused(AttributeError, r"is the kind token \(every material\), not a material",
                            lambda: (Blinn()).astype(Phong))
@@ -702,7 +700,6 @@ class TestConversionReturnsNode(_Case):
 
 # --------------------------------------------------------------------- #
 #  astype converts in place; another object of the old node dies
-#  (re-pinned: decision 2026-10-22, option A)
 # --------------------------------------------------------------------- #
 
 

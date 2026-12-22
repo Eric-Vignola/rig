@@ -158,7 +158,7 @@ _COMPONENT_PLUG = None  # rig._internal.plug._maybe_component_plug
 # rig._internal.node, the DSL's node verbs (``node << x``), bound on the first
 # `DGNode.__lshift__` (`_dsl_node`; it imports this module): the module, read at
 # each call, without the per-call ``from ... import`` (1.2 us under Maya's import
-# hook). The D31 pattern: nodetypes imports no rig._internal module at load.
+# hook). nodetypes imports no rig._internal module at load.
 _DSL_NODE = None
 
 
@@ -171,11 +171,11 @@ def _dsl_node():
     return node
 
 
-# The container scope's typed-create hook (D13; the D31 pattern keeps nodetypes
-# free of ``rig._internal`` imports). ``rig._internal.container`` sets it when it
-# loads, to ``_typed_create(cls, run, args, kwargs, name_index=None)``, which
-# calls ``run(cls, args, kwargs)``. Until then (mid-import only) a typed create
-# runs plain.
+# The container scope's typed-create hook (the hook keeps nodetypes free of
+# ``rig._internal`` imports). ``rig._internal.container`` sets it when it loads,
+# to ``_typed_create(cls, run, args, kwargs, name_index=None)``, which calls
+# ``run(cls, args, kwargs)``. Until then (mid-import only) a typed create runs
+# plain.
 _TYPED_CREATE_HOOK = None
 
 # The key of a typed create's kwargs dict under which `DGNode.create` hands its
@@ -195,13 +195,13 @@ _PLAIN_CREATES = set()
 
 # The other ``_create``s whose class's create takes no positional argument
 # (ShadingEngine's ``cmds.sets``): refused as for a plain create, never
-# dropped (review of the shade retirement, 2026-10-22).
+# dropped.
 _NO_INPUT_CREATES = set()
 
-# The container scope's define hook (the D31 pattern): ``rig._internal.container``
-# sets it when it loads, to the object `_define` reads the scope through (its
-# ``_DefineScope``: the flatten prefix, the stack's frames, the node-added
-# tracking, the container owner of a node, the undo chunk, ``createNode``).
+# The container scope's define hook: ``rig._internal.container`` sets it when it
+# loads, to the object `_define` reads the scope through (its ``_DefineScope``:
+# the flatten prefix, the stack's frames, the node-added tracking, the container
+# owner of a node, the undo chunk, ``createNode``).
 _DEFINE_HOOK = None
 
 # ``define``'s name: ':'-separated parts Maya keeps as written (a letter or
@@ -287,13 +287,13 @@ def _positional_name(
 ) -> TypeError | None:
     """The refusal of a name given to ``create`` as its one positional
     argument (``Transform.create("ctl")``), naming what to write: the keyword
-    form, and ``define`` when the class has one (decision 2026-10-22).
-    ``needs`` is what the keyword form writes before ``name=`` (``mesh_data,
-    ``), ``extra`` after it (``, type='blinn'``); ``built_from`` the input
-    ``create``'s positionals are (``TransformData``), of a ``noun``. None
-    when ``inputs`` is not one plain str (a ``Plug``, a str too, is an input
-    the class's own checks refuse). ``loads``: the class has a ``load``, and
-    a str that looks like a file (``"body.obj"``) is told to use it instead."""
+    form, and ``define`` when the class has one. ``needs`` is what the keyword
+    form writes before ``name=`` (``mesh_data, ``), ``extra`` after it
+    (``, type='blinn'``); ``built_from`` the input ``create``'s positionals are
+    (``TransformData``), of a ``noun``. None when ``inputs`` is not one plain
+    str (a ``Plug``, a str too, is an input the class's own checks refuse).
+    ``loads``: the class has a ``load``, and a str that looks like a file
+    (``"body.obj"``) is told to use it instead."""
     if len(inputs) != 1 or type(inputs[0]) is not str:
         return None
     name = inputs[0]
@@ -768,14 +768,14 @@ def _file_method_hint(node, name: str) -> str | None:
     return f"{short!r} is a {kind}: {own}{branch}"
 
 
-# The node properties rig had before the property ban (decision 2026-10-16)
-# and the node methods the names review retired (decision 2026-10-30), and
-# their spelling now: the miss path of ``DGNode.__getattr__`` names it
-# (``node.uuid`` is a Maya attr lookup, which misses unless the node has an attr
-# ``uuid``); the hot path never reads it. The miss path is an instance's: a call
-# through the class (``Mesh.old(mesh)``) is the plain AttributeError of a name the
-# class does not have. The predicates (``is_locked``, ``is_valid``, ``is_shape``,
-# ``is_default``) kept their names: a bare one is guarded (``_BarePredicate``).
+# The node properties rig had before the property ban and the retired node
+# methods, and their spelling now: the miss path of ``DGNode.__getattr__`` names
+# it (``node.uuid`` is a Maya attr lookup, which misses unless the node has an
+# attr ``uuid``); the hot path never reads it. The miss path is an instance's: a
+# call through the class (``Mesh.old(mesh)``) is the plain AttributeError of a
+# name the class does not have. The predicates (``is_locked``, ``is_valid``,
+# ``is_shape``, ``is_default``) kept their names: a bare one is guarded
+# (``_BarePredicate``).
 _OLD_NODE_NAMES = {
     "name":                       "node.get_name() or str(node)",
     "long_name":                  "node.get_long_name()",
@@ -803,7 +803,7 @@ _OLD_NODE_NAMES = {
     "num_keys":                   "node.get_key_count()",
     "file_path":                  "node.get_file_path()",
     "file_path_with_copy_number": "node.get_file_path(copy_number=True)",
-    # the methods the names review retired
+    # the retired methods
     "ensure_valid":   "node.is_valid(failfast=True)",
     "get_clean_name": "node.get_short_name(namespace=False)",
     "for_node":       "DisplayLayer.of(node), a list: [layer] or [], never None; a node, not a name",
@@ -882,8 +882,8 @@ def _old_node_hint(name: str) -> str:
 def _refuse_undeclared(node: Any, name: str) -> None:
     """Raise for ``node.<name> = value`` of a ``_`` name that is no node state,
     no member of the node's class and no Maya attr of the live node (the '_'
-    rule, decision 2026-10-16): ``already deleted!`` for a deleted or freed
-    node, else AttributeError naming the declaration that keeps Python state."""
+    rule): ``already deleted!`` for a deleted or freed node, else AttributeError
+    naming the declaration that keeps Python state."""
     d = node.__dict__
     if d.get("_attr_dict") is not None and not _handle_valid(d):  # a built node
         _ensure_valid(node)
@@ -905,8 +905,7 @@ _COMPONENT_TOKENS = frozenset({"f", "e"}) | _COMPONENT_ALIASES
 
 # The instance state the node constructors, caches and the plug hash store,
 # which the ``=`` sugar stores directly (never a Maya attr of that name): rig's
-# own node state under the '_' rule (decision 2026-10-16), with the ``_``
-# names a node class declares
+# own node state under the '_' rule, with the ``_`` names a node class declares
 _NODE_STATE = frozenset(
     {
         "_mobject",
@@ -916,11 +915,11 @@ _NODE_STATE = frozenset(
         "_attr_dict",
         "_Geometry__local_output_attr",
         "_Geometry__world_output_attr",
-        # round 3: the node's plug hash serial and a DAG node's taken path
+        # the node's plug hash serial and a DAG node's taken path
         "_node_serial",
         "_taken_mdagpath",
         # the name the node was last read by (`_name`): a deleted or freed
-        # node's marked str (`_deleted_name`, decision 2026-10-16)
+        # node's marked str (`_deleted_name`)
         "_last_name",
     }
 )
@@ -1007,7 +1006,7 @@ class DGNode(Node):
     # the OpenMaya function set for this type
     FN_SET = OpenMaya.MFnDependencyNode
 
-    # a typed create inside `with container()` joins the scope (D13); a scene
+    # a typed create inside `with container()` joins the scope; a scene
     # registry, found again by name, sets False and stays out unless
     # ``create(container=True)``
     _CONTAINER_AWARE = True
@@ -1086,8 +1085,8 @@ class DGNode(Node):
         d["_attr_dict"] = {}  # cache queried attributes
 
     # --- dunders: they read the private naming (`_name`, `_long_name`), never a
-    # public method (the property ban, decision 2026-10-16), so ``str(node)``
-    # is the check-free way to read a node's name
+    # public method (the property ban), so ``str(node)`` is the check-free way
+    # to read a node's name
 
     def __repr__(self) -> str:
         # a deleted or freed node: its class and last known name, marked
@@ -1105,10 +1104,10 @@ class DGNode(Node):
         # "obj1 (deleted)" names no Maya node, so maya.cmds given it (a List of
         # nodes too, which Maya's argument readers read through len(), indexing
         # and str()) raises its own clean error, where a str() that raised
-        # would crash Maya (decision 6C, 2026-10-17). rig's own code reads
-        # a name through `_base._name_of` (`_rig_name`), which raises "...
-        # already deleted!". A live node pays nothing: its name raises only for
-        # such a node (`_name`)
+        # would crash Maya. rig's own code reads a name through
+        # `_base._name_of` (`_rig_name`), which raises "... already deleted!".
+        # A live node pays nothing: its name raises only for such a node
+        # (`_name`)
         try:
             return self._name()
         except RuntimeError:
@@ -1268,23 +1267,23 @@ class DGNode(Node):
 
         The node's own state (``_mobject``, ``_attr_dict`` ...) and a Python
         attribute already stored on this instance (``vars(node)["tag"] = 1``)
-        are stored. A node has no settable public member (the property ban,
-        decision 2026-10-16: ``node.set_namespace(ns)``, ``node.rename(x)``), and
-        no public Python state: a node class keeps its state under the ``_``
-        names its body declares (``_side = None``, then ``self._side = "L"``; a
-        private class member's setter runs). Class data (an UPPER_CASE
-        declaration, ``DEFAULT``) is the class's, never an instance's:
-        ``node.DEFAULT = x`` is the Maya attr's sugar. A public method's name
-        follows the plug-method rule: with a Maya attr of that name (or an
-        alias), ``node.lock = 1`` is ``node.lock << 1``; without one it raises,
-        as assignment is strict: a method is never replaced on one node (patch
-        the class, or write ``vars(node)``). A ``_`` name follows the '_' rule
-        (decision 2026-10-16): it is Python state only if it is rig's node
-        state or the class body (its MRO) declares it; otherwise it is the live
-        node's Maya attr of that name (``node.__parked__ = 4.0``), else it raises
-        (``node._tga = 5`` on a node with no ``_tga`` attr). Any other name must
-        be a Maya attr: a typo raises "Attribute not found" instead of adding a
-        Python attribute, and a deleted node raises ``already deleted!``.
+        are stored. A node has no settable public member (the property ban:
+        ``node.set_namespace(ns)``, ``node.rename(x)``), and no public Python
+        state: a node class keeps its state under the ``_`` names its body
+        declares (``_side = None``, then ``self._side = "L"``; a private class
+        member's setter runs). Class data (an UPPER_CASE declaration,
+        ``DEFAULT``) is the class's, never an instance's: ``node.DEFAULT = x`` is
+        the Maya attr's sugar. A public method's name follows the plug-method
+        rule: with a Maya attr of that name (or an alias), ``node.lock = 1`` is
+        ``node.lock << 1``; without one it raises, as assignment is strict: a
+        method is never replaced on one node (patch the class, or write
+        ``vars(node)``). A ``_`` name follows the '_' rule: it is Python state
+        only if it is rig's node state or the class body (its MRO) declares it;
+        otherwise it is the live node's Maya attr of that name
+        (``node.__parked__ = 4.0``), else it raises (``node._tga = 5`` on a node
+        with no ``_tga`` attr). Any other name must be a Maya attr: a typo raises
+        "Attribute not found" instead of adding a Python attribute, and a deleted
+        node raises ``already deleted!``.
         """
         d = self.__dict__
         # the node state, and a Python attribute already stored on this instance
@@ -1294,10 +1293,10 @@ class DGNode(Node):
             return
         found = _class_attr(type(self), name)
         if isinstance(found, _PLUG_DESCRIPTORS):
-            # a plug method (decision 2026-10-16, strict): ``node.x = v`` is
-            # ``node.x << v`` when the node has the Maya attr ``x`` (``node.x``
-            # is then its plug); else it raises: a method is never replaced on
-            # one node (patch the class, or write vars(node))
+            # a plug method (strict): ``node.x = v`` is ``node.x << v`` when
+            # the node has the Maya attr ``x`` (``node.x`` is then its plug);
+            # else it raises: a method is never replaced on one node (patch the
+            # class, or write vars(node))
             if _node_has_attr(d, name):
                 type(self).__getattr__(self, name) << value
                 return
@@ -1328,9 +1327,9 @@ class DGNode(Node):
                 f"Plug(node.find_attr({name!r})) << value for a Maya attr of that name"
             )
         if name[:1] == "_":
-            # the '_' rule (decision 2026-10-16): a '_' name that is no node
-            # state and no class member is the live node's Maya attr of that
-            # name (``node.__parked__ = 4.0``), else it raises
+            # the '_' rule: a '_' name that is no node state and no class
+            # member is the live node's Maya attr of that name
+            # (``node.__parked__ = 4.0``), else it raises
             fn = d.get("_fn_set")
             if fn is None or not _handle_valid(d) or not fn.hasAttribute(name):
                 _refuse_undeclared(self, name)
@@ -1398,11 +1397,11 @@ class DGNode(Node):
     # a DG node's long name is its name
     _long_name = _name
 
-    # --- queries: every public member is a method (the property ban,
-    # decision 2026-10-16). Bare, a name is the node's Maya attr of that name
-    # when it has one, else the method; with brackets it is the method. rig's
-    # own code reads them through the class (``type(node)._raw_get_uuid(node)``,
-    # the mirror `rig.nodetypes._base._MIRRORED` keeps, or ``type(node).m(node)``),
+    # --- queries: every public member is a method (the property ban). Bare, a name
+    # is the node's Maya attr of that name when it has one, else the method; with
+    # brackets it is the method. rig's own code reads them through the class
+    # (``type(node)._raw_get_uuid(node)``, the mirror
+    # `rig.nodetypes._base._MIRRORED` keeps, or ``type(node).m(node)``),
     # ``str(node)`` for the name, or private state.
 
     def get_mobject(self) -> OpenMaya.MObject:
@@ -1711,10 +1710,9 @@ class DGNode(Node):
           is made, and a name given there is told what to write
           (``Transform.create("ctl")``: "Transform.create('ctl'): the name is
           a keyword: Transform.create(name='ctl') makes one,
-          Transform.define('ctl') finds or makes it; ...", TypeError;
-          decision 2026-10-22). A DG class refuses
-          ``parent=``; a class whose command takes no name refuses ``name=``.
-          A shape class built from data (``Mesh``, ``NurbsCurve``,
+          Transform.define('ctl') finds or makes it; ...", TypeError). A DG class
+          refuses ``parent=``; a class whose command takes no name refuses
+          ``name=``. A shape class built from data (``Mesh``, ``NurbsCurve``,
           ``NurbsSurface``) refuses ``parent=`` too, naming its
           ``transform=``: the new shape under an existing transform.
         * Every other keyword is a flag of the class's command when it is in
@@ -1767,8 +1765,8 @@ class DGNode(Node):
         flags = cls._CREATE_FLAGS
         make  = getattr(cls._create, "__func__", None)
         if inputs and (make in _PLAIN_CREATES or make in _NO_INPUT_CREATES):
-            # a class built from data as well (``Transform.create(transform_data)``,
-            # decision 2026-10-16) takes its data there, with its own checks
+            # a class built from data as well (``Transform.create(transform_data)``)
+            # takes its data there, with its own checks
             from_data = getattr(cls, "_create_from_data", None)
             if from_data is not None:
                 return from_data(inputs, name=name, parent=parent, container=container, **kwargs)
@@ -2460,7 +2458,7 @@ def _method_plug(node: Any, name: str, bound: Any) -> Any:
 _base_module._METHOD_PLUG_HOOK = _method_plug
 
 
-# the public names (decision 2026-10-17: import leaks hidden)
+# the public names (import leaks hidden)
 __all__ = [
     "DGNode",
     "get_short_name",

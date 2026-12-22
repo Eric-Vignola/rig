@@ -100,9 +100,9 @@ def _is_attribute_spec(obj: Any) -> bool:
 # (:class:`rig._internal.members._MemberSpec`: ``Tag``, the kind and removal
 # tokens) and the membership node classes (``DisplayLayer``, the shader classes
 # under ``Material``, ``ShadingEngine``).
-# ``rig.membership`` binds it when it loads (the D31 pattern: members.py
-# imports Node / Plug / List at module top, so this module cannot import it);
-# until then, mid-import only, nothing is membership.
+# ``rig.membership`` binds it when it loads (members.py imports Node / Plug /
+# List at module top, so this module cannot import it); until then, mid-import
+# only, nothing is membership.
 _MEMBERSHIP: tuple = ()
 
 
@@ -175,11 +175,11 @@ def _is_compound(obj: Any) -> bool:
     used by ``choice`` / ``unitConversion`` etc.) report 0 structural
     children even after being typed by their first connection. They
     carry compound DATA at runtime (``data_type == "double3"`` etc.).
-    Mirror Eric Vignola's third_party.rig handling -- check the runtime
-    ``data_type`` so that downstream operators (``_multiply_divide``,
-    ``_inject_value``, etc.) route compound->compound directly instead
-    of falling into the per-channel fan-out path which would truncate
-    the source compound to its first child (bug surfaced by
+    Check the runtime ``data_type`` so that downstream operators
+    (``_multiply_divide``, ``_inject_value``, etc.) route
+    compound->compound directly instead of falling into the per-channel
+    fan-out path which would truncate the source compound to its first
+    child (e.g.
     ``functions.choice([compound_a, compound_b], ...)`` losing Y/Z
     channels through ``interpolate.elerp`` in rail_spine).
     """

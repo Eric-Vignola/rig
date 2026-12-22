@@ -1,5 +1,5 @@
-"""The items decided before the push (2026-10-17), each class failing on
-a350721 (the negative control):
+"""Typo refusal, a private assign, error fields, typed data names and import
+leaks:
 
 * `TestTypoRefusal`: rig's value objects refuse an undeclared public assignment, as
   cgmath does ("'Tag' has no attribute 'nmae'; public attributes must be declared"):
@@ -169,7 +169,7 @@ class TestTypedDataNames(MayaTestCase):
 
 _PUBLIC = (
     "rig.euler", "rig.functions", "rig.interpolate", "rig.matrix", "rig.membership",
-    # re-pinned (decision 2026-10-22, the shade module retired)
+    # the shade module is retired
     "rig.quaternion", "rig.random", "rig.trigonometry", "rig.tween", "rig.utils",
     "rig.vector", "rig.nodetypes", "rig.nodetypes.anim_curve", "rig.nodetypes.blendshape",
     "rig.nodetypes.choice", "rig.nodetypes.dag_node", "rig.nodetypes.deformer",
@@ -190,8 +190,7 @@ class TestImportLeaks(MayaTestCase):
         import rig.matrix
         import rig.nodetypes.material_node
 
-        # re-pinned (decision 2026-10-22, the shade module retired): the
-        # converter stays private to astype's module
+        # the converter stays private to astype's module
         self.assertFalse(hasattr(rig.nodetypes.material_node, "shade_convert"))
         for name in ("X", "Y"):
             self.assertNotIn(name, vars(rig.matrix))

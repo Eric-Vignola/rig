@@ -1,13 +1,13 @@
-"""A literal operand survives a save and a reopen on Maya 2024+ (2026-11-05).
+"""A literal operand survives a save and a reopen on Maya 2024+.
 
 Maya does not save an element of a numeric array that holds its default, 0.
 The 2024+ ``multiply`` / ``average`` / ``max`` / ``min`` nodes hold their
-operands in ``input[]``, so ``x * 0`` read ``x`` once the scene was saved and
-opened again, and so did ``avg([x, 0])``, ``max([x, 0])`` and ``min([x, 0])``.
-A literal operand now goes to a node with plain attributes: ``x * lit`` is a
-``lerp`` (input1 = 0, input2 = x, weight = lit: exactly ``x * lit``),
-``avg`` a ``lerp`` and ``max`` / ``min`` a ``clampRange``. ``x + 0`` keeps its
-``sum``: a lost 0 adds nothing.
+operands in ``input[]``, so ``x * 0`` on one would read ``x`` once the scene
+was saved and opened again, and so would ``avg([x, 0])``, ``max([x, 0])``
+and ``min([x, 0])``. A literal operand goes to a node with plain attributes:
+``x * lit`` is a ``lerp`` (input1 = 0, input2 = x, weight = lit: exactly
+``x * lit``), ``avg`` a ``lerp`` and ``max`` / ``min`` a ``clampRange``.
+``x + 0`` keeps its ``sum``: a lost 0 adds nothing.
 """
 
 import math

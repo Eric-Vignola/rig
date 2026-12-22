@@ -1,4 +1,4 @@
-"""The property ban, node side (decision 2026-10-16).
+"""The property ban, node side.
 
 Every public member of a node class is a method, under the rule: a bare name is
 the node's Maya attribute if one exists, otherwise the method; with brackets it
@@ -10,7 +10,7 @@ is the method. The 30 node properties became methods (``node.get_name()`` /
 * `TestRenamedReads`: each method answers what its property did.
 * `TestNoPublicProperty`: no public property is left on rig's node classes, and
   a node class body declares none (refused when the class is made).
-* `TestTheClashesTheBanFixes`: names a property hid are Maya attrs now
+* `TestTheClashesTheBanFixes`: names a property hid are Maya attrs
   (``aiAOV.name``, a ``namespace`` attr and its ``=``, user attrs named
   ``uuid`` / ``engine`` / ``node_type``).
 * `TestTheDunders`: ``str`` / ``repr`` / ``hash`` / ``==`` / ``os.fspath`` read
@@ -18,10 +18,9 @@ is the method. The 30 node properties became methods (``node.get_name()`` /
 * `TestIntrospection`: ``inspect.getmembers`` on an unassigned Lambert and on a
   deleted node.
 * `TestOldNames`: an old spelling raises naming the new one, on the miss path: a
-  property before the ban, or a method the names review retired (decision
-  2026-10-30), which also leaves its class.
+  property before the ban, or a retired method, which also leaves its class.
 * `TestBarePredicates`: a node predicate named without brackets has no truth
-  value (decision: the guard), a classmethod's too, and over a List.
+  value (the guard), a classmethod's too, and over a List.
 * `TestSetNamespace`: one undo step; a locked node is refused before anything
   is made.
 * `TestRigSourceLint`: rig's own code reads no node-only old name and names no
@@ -46,8 +45,8 @@ from rig.nodetypes.dg_node import _OLD_NODE_NAMES, DGNode
 from rig.nodetypes.transform import Transform
 from rig._tests._base import MayaTestCase, own_interpreter
 
-# read by name, so that on a tree without the ban each test fails on its own
-# (the negative control) instead of the module failing to import
+# read by name, so that each test fails on its own instead of the module failing
+# to import
 _ABSENT        = type("_Absent", (), {})
 _BarePredicate = getattr(_base, "_BarePredicate", _ABSENT)
 
@@ -69,9 +68,9 @@ _RENAMED = {
 _PREDICATES = ("is_locked", "is_valid", "is_shape", "is_default")
 _RIG_DIR    = os.path.dirname(rig.__file__)
 
-# the node methods the names review retired (decision 2026-10-30): the classes
-# that had one (keys of `_SAMPLES`, which builds a node of each) and the new spelling
-# (None: a stub that went, with no new spelling)
+# the retired node methods: the classes that had one (keys of `_SAMPLES`, which
+# builds a node of each) and the new spelling (None: a stub that went, with no new
+# spelling)
 _OLD_METHODS = {
     "ensure_valid":   ("DGNode", "is_valid"),
     "get_clean_name": ("DGNode", "get_short_name"),
@@ -145,7 +144,7 @@ _SAMPLES = {
     "BlendShape":   lambda: _blendshape(),
     "SkinCluster":  lambda: _skincluster(),
 }
-# a handle's method the names review retired: its table is the handle's, not the nodes'
+# a handle's retired method: its table is the handle's, not the nodes'
 _OLD_NAMES = {"as_current_color_set": "as_current"}
 # the hints that need their keyword to reach the same member: `_OLD_METHODS` reads a
 # hint up to its bracket
@@ -159,9 +158,8 @@ _OLD_KEYWORDS = {
 
 
 def _is_plug_method(cls, name):
-    """True if ``name`` on node class or plug class `cls` is a plug method. Re-pinned
-    (decision 2026-10-16, class data: ``rig.nodetypes._base.is_plug_method`` was
-    deleted with ``spec._warn_shadowed``, its one user): read off the class dicts."""
+    """True if ``name`` on node class or plug class `cls` is a plug method: read off
+    the class dicts."""
     return isinstance(
         _base._class_attr(cls, name), _base._PLUG_DESCRIPTORS + (_base._ChildOrMethod,)
     )
@@ -232,9 +230,9 @@ finally:
 
 
 def _in_own_mayapy(code):
-    """What `code` prints after ``RESULT `` (json), which ran in a new mayapy on this rig (its
-    file checked; "file" dropped) until 2026-11-10: the suite runs in this session only now, so
-    the test is skipped (`own_interpreter`); the cases stay as they ran."""
+    """What `code` would print after ``RESULT `` (json), run in a new mayapy on this rig (its
+    file checked; "file" dropped): the suite runs in this session only, so the test is skipped
+    (`own_interpreter`); the cases are kept."""
     own_interpreter("a case in a fresh mayapy (mtoa loaded here would stay loaded)")
 
 
@@ -418,9 +416,9 @@ class TestNoPublicProperty(MayaTestCase):
 
     def test_methods_data_and_private_members_pass(self):
         """guard: the refusal leaves methods, class data and private members.
-        Re-pinned (decision 2026-10-16, class data): lowercase public data is
-        refused now (`TestClassData`), so the class keeps Python state under
-        ``_side``; ``SIZE`` is class data, read through the class."""
+        Class data: lowercase public data is refused (`TestClassData`), so the
+        class keeps Python state under ``_side``; ``SIZE`` is class data, read
+        through the class."""
         class _Fine(Transform):
             _side = None
             SIZE  = 2.0
@@ -452,7 +450,7 @@ class TestTheClashesTheBanFixes(MayaTestCase):
     def test_an_ai_aov_name(self):
         """In a mayapy of its own: mtoa loaded here would stay loaded for the rest
         of the suite (test_shade pins aiStandardSurface as unregistered). Skipped
-        without mtoa, and since 2026-11-10 skipped as a whole (`_in_own_mayapy`)."""
+        without mtoa, and skipped as a whole (`_in_own_mayapy`)."""
         result = _in_own_mayapy(_AOV_CODE)
         if result == "SKIP":
             self.skipTest("mtoa is not available")
@@ -507,7 +505,7 @@ class TestTheDunders(MayaTestCase):
                     self.assertEqual(str(node.tx if node is t else node.input1X).split(".")[0], name)
 
     def test_a_maya_attr_named_name_does_not_reach_them(self):
-        """guard: with the property gone, a Maya attr 'name' still names nothing."""
+        """guard: a Maya attr 'name' names nothing."""
         t = Transform.create(name="t")
         cmds.addAttr("t", ln="name", dt="string")
         cmds.addAttr("t", ln="long_name", dt="string")
@@ -527,7 +525,7 @@ class TestIntrospection(MayaTestCase):
     TEST_START_NEW_SCENE = True
 
     def test_getmembers_of_an_unassigned_lambert(self):
-        # its engine property raised ValueError (it feeds no engine)
+        # its engine read raises ValueError (it feeds no engine)
         red     = Node(cmds.createNode("lambert", name="red"))
         members = dict(inspect.getmembers(red))
         self.assertTrue(inspect.ismethod(members["get_engine"]))
@@ -535,7 +533,7 @@ class TestIntrospection(MayaTestCase):
             red.get_engine()
 
     def test_getmembers_of_a_deleted_node(self):
-        # its name / uuid / fn_set properties raised "already deleted!"
+        # its name / uuid / fn_set reads raise "already deleted!"
         cmds.undoInfo(state=True, infinity=True)
         t = Transform.create(name="t")
         cmds.delete("t")
@@ -646,7 +644,7 @@ class TestBarePredicates(MayaTestCase):
         self.assertIs(bare.__self__, t)
         self.assertIs(bare.__func__, DGNode.is_valid)
         self.assertEqual(bare.__doc__, DGNode.is_valid.__doc__)
-        # re-pinned (decision 2026-10-30): `is_valid(*, failfast=False)`
+        # `is_valid(*, failfast=False)`
         self.assertEqual(list(inspect.signature(bare).parameters), ["failfast"])
         self.assertIs(t.is_type("t"), True)  # a classmethod's call
 
@@ -695,8 +693,8 @@ _NODE_ONLY = {
     "num_weight_points", "num_cvs", "uv_sets", "current_uv_set", "paintable_maps", "num_targets",
     "file_path", "file_path_with_copy_number",
 }
-# re-pinned (decision 2026-10-16, the predicate guard): ColorSet's is_valid
-# is a guarded method too, so nothing is allowed bare
+# the predicate guard: ColorSet's is_valid is a guarded method too, so nothing is
+# allowed bare
 _ALLOWED_BARE = set()
 
 

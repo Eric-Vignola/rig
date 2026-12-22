@@ -1,9 +1,8 @@
 """The call-site check of rig (rig/nodetypes/_base.py), extracted with no Maya and no rig
-import and run over the call forms on this interpreter: the 18 forms of the decision
-(2026-10-16) plus super(), comprehensions, generators, settrace / sys.monitoring and
-EXTENDED_ARG. ``test_call_site_forms`` runs it on this mayapy and, when it is installed, on
-Maya 2027's (Python 3.13), which cannot import rig yet. Not a test module itself (no
-``test_`` prefix): a script.
+import and run over the call forms on this interpreter: the 18 call forms plus super(),
+comprehensions, generators, settrace / sys.monitoring and EXTENDED_ARG.
+``test_call_site_forms`` runs it on this mayapy and, when it is installed, on Maya 2027's
+(Python 3.13). Not a test module itself (no ``test_`` prefix): a script.
 
     mayapy -I call_site_forms.py <path to rig/nodetypes/_base.py>
 

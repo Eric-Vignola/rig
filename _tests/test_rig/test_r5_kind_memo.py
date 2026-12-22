@@ -1,4 +1,4 @@
-"""Round 5, step A3: the kind memo (H1) and the own-plug test it answers (H9).
+"""The kind memo and the own-plug test it answers.
 
 ``_fixed_attr_kind`` keeps the kind it computes for a normal attribute with no
 array element on the plug's path on the plug, as ``_kind`` (the epoch token of
@@ -6,7 +6,7 @@ array element on the plug's path on the plug, as ``_kind`` (the epoch token of
 valid: such an attribute is never deleted, renamed or retyped while its node
 type is registered, and a plug's MPlug never changes, so the computation would
 give the kind again. A deleted or freed node computes again (a deleted one
-gives the kind, a freed one None, as before), and so does a memo of an older
+gives the kind, a freed one None), and so does a memo of an older
 epoch: every plug-in load and unload starts a new one. ``_names_own_plug``
 answers a plug of a valid DG node that keeps a memo of this epoch from its
 parents alone (an array root parent fails it), which is what its loop finds for
@@ -18,16 +18,16 @@ such a plug.
   slots; DG and DAG nodes, a shape; owned plugs and plugs with no owner) and
   ten states (live, a delete with undo on, its undo, its redo, a rename, a
   flushed delete, a new scene, a file open, a reference unload, a same-name
-  re-create after a flush), the first call and the repeat give what bb1fb69's
-  computation gives (``_old_fixed_attr_kind``, a copy of it); which plugs keep
+  re-create after a flush), the first call and the repeat give what the
+  computation with no memo gives (``_old_fixed_attr_kind``); which plugs keep
   a memo; a kept kind is answered without a computation; an instanced shape's
   paths.
 * ``TestWhatIsNeverKept``: elements (existing, missing, generic), a child of
   an element, an unindexed child of a multi, dynamic attributes (a double, a
   compound and its child; also deleted, undone and re-added under the name)
   and an extension attribute keep no memo.
-* ``TestDeletedAndFreedNodes``: a deleted node's plug computes the kind (as
-  before) and its undo answers from the memo; a freed one (new scene) answers
+* ``TestDeletedAndFreedNodes``: a deleted node's plug computes the kind and
+  its undo answers from the memo; a freed one (new scene) answers
   None, its memo unread.
 * ``TestTheEpoch``: ``_clear_static_data_type`` (the plug-in load and unload
   callback) starts a new epoch, after which a kept kind is computed again; a
@@ -36,11 +36,11 @@ such a plug.
 * ``TestTheMemoWaitsForThePluginCallbacks``: no memo is kept before the
   plug-in callbacks are registered (rig imported before Maya was initialised).
 * ``TestNamesOwnPlug``: over the plug matrix in every state a named plug can
-  be in, ``_names_own_plug`` answers as bb1fb69's loop (``_old_names_own_plug``);
+  be in, ``_names_own_plug`` answers as the loop (``_old_names_own_plug``);
   the memo answers DG plugs only (no fn set is made for them; a DAG plug, a
   deleted node, an older epoch or no memo take the loop).
 * ``TestTheKindIsComputedOnce``: ``md.input1X << 1.0`` computes the kind of
-  ``input1X`` once (bb1fb69: twice), a connect once per plug, a plug set twice
+  ``input1X`` once, a connect once per plug, a plug set twice
   once; each Plug object keeps its own memo (plugs are never cached).
 """
 
@@ -64,12 +64,12 @@ BASE = _base.__name__
 
 
 # --------------------------------------------------------------------------- #
-#  bb1fb69's computations, the oracles
+#  The computations with no memo, the oracles
 # --------------------------------------------------------------------------- #
 
 
 def _old_fixed_attr_kind(attr):
-    """``_fixed_attr_kind`` as bb1fb69 computed it, on every call."""
+    """``_fixed_attr_kind`` with no memo: the computation, on every call."""
     try:
         mplug = attr._mplug
         fn    = _base._plug_node_fn_set(attr, mplug)
@@ -100,7 +100,7 @@ def _old_fixed_attr_kind(attr):
 
 
 def _old_names_own_plug(attr):
-    """``_names_own_plug`` as bb1fb69 answered it: the loop, for every plug."""
+    """``_names_own_plug`` with no memo: the loop, for every plug."""
     cls = type(attr)
     if (
         not isinstance(attr, Attribute)
@@ -452,7 +452,7 @@ class TestDeletedAndFreedNodes(UndoWalk, MayaTestCase):
             with self.subTest(plug=str.__str__(plug)):
                 self.assertEqual(_base._fixed_attr_kind(plug), kind)
                 cmds.delete(node)
-                # computed on the deleted node, as before: the kind
+                # computed on the deleted node: the kind
                 with _computations() as computed:
                     self.assertEqual(_base._fixed_attr_kind(plug), kind)
                 self.assertEqual(computed.call_count, 1)
@@ -677,7 +677,7 @@ class TestTheKindIsComputedOnce(MayaTestCase):
         md       = Node(cmds.createNode("multiplyDivide", name="md"))
         plug     = md.input1X
         computed = self._computed(lambda: plug << 1.0)
-        self.assertEqual(len(computed), 1)  # bb1fb69: 2
+        self.assertEqual(len(computed), 1)
         self.assertIs(computed[0], plug)
         self.assertEqual(cmds.getAttr("md.input1X"), 1.0)
         # the plug set again computes nothing
@@ -689,7 +689,7 @@ class TestTheKindIsComputedOnce(MayaTestCase):
         b = Node(cmds.createNode("multiplyDivide", name="b"))
         dst, src = a.input1X, b.outputX
         computed = self._computed(lambda: dst << src)
-        # once per plug (bb1fb69: twice per plug)
+        # once per plug
         self.assertEqual(len(computed), 2)
         self.assertEqual({id(x) for x in computed}, {id(dst), id(src)})
         self.assertEqual(cmds.listConnections("a.input1X", plugs=True, source=True),

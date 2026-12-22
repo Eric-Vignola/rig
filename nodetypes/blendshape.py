@@ -32,9 +32,8 @@ _NOT_AN_ALIAS = re.compile(r"^[-0-9]|.<|[ !-,./:;=-@\[-^`{-~]")
 # a target's shapes are the items of its inputTargetItem, each at index 5000 + 1000 x the weight
 # it is reached at: 6000 its full target (at 1), an in-between below (5500 at 0.5) or above
 # (7000 at 2). Maya holds a weight to three decimal places ("Blend shape weights can have only
-# three decimal places") and evaluates an item written there as its own -inBetween (measured,
-# eval/probe_inbetween.py); an item at or below 5000 is reached at 0 or less, which a MorphData
-# is not.
+# three decimal places") and evaluates an item written there as its own -inBetween (measured);
+# an item at or below 5000 is reached at 0 or less, which a MorphData is not.
 _FULL_ITEM = 6000
 
 
@@ -104,11 +103,10 @@ class BlendShape(Deformer):
     _CREATE_TAKES_INPUTS = "*targets, base"
 
     # ``cmds.blendShape``'s create-mode flags (Maya 2025 docs, each accepted in
-    # a create by runs/r4b/NC3/probe_flags_bs.py; the symmetry flags work only
-    # in edit mode); ``create``'s other keywords are the blendShape's
-    # attributes. ``envelope``, ``origin`` and ``topologyCheck`` are attributes
-    # too: the flag. ``deformer`` is rig's: which deformer's targets a create
-    # takes, of morphs naming two or more.
+    # a create; the symmetry flags work only in edit mode); ``create``'s other
+    # keywords are the blendShape's attributes. ``envelope``, ``origin`` and
+    # ``topologyCheck`` are attributes too: the flag. ``deformer`` is rig's:
+    # which deformer's targets a create takes, of morphs naming two or more.
     _CREATE_FLAGS = frozenset(
         {
             "after", "af", "afterReference", "ar", "automatic", "at", "before", "bf", "deformer",
@@ -890,7 +888,7 @@ def _target_morphs(target, data) -> list[tuple[str | int, MorphData]]:
     return [(target, MorphData(name="name", indices=np.array(data[0]), offsets=np.array(data[1])))]
 
 
-# the public names (decision 2026-10-17: import leaks hidden)
+# the public names (import leaks hidden)
 __all__ = [
     "BlendShape",
 ]

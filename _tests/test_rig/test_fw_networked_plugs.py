@@ -1,17 +1,15 @@
-"""A plug a connection query gave, read after its connection is gone (2026-11-12).
+"""A plug a connection query gave, read after its connection is gone.
 
 Maya keeps a *networked* MPlug inside the node for a connected plug, and its connection
 queries hand that one out: ``connectedTo``, ``source``, ``destinations``, and
-``elementByLogicalIndex`` of a connected element. rig kept it. Maya frees it when the
-connection goes (a disconnect, a delete of the attribute, an undo), and the next read of the
-held plug was an access violation in ``MPlug::node``, which no ``except`` sees: 40 of 56
-cases at 2149ac8, one mayapy each, through ``get_inputs`` / ``get_outputs``,
-``get_connected_attrs``, ``iter_connected_attrs`` and ``node.attr[i]`` (the other 16, an
-element across an undo, were saved by the Undo callback of ``test_fs_fix_held_elements``).
-Inside ``maya.exe`` it took the whole suite down, in
-``test_r3b_review_fixes.TestAPlugOfAFreedDynamicAttrRaises``.
+``elementByLogicalIndex`` of a connected element. Maya frees it when the connection goes (a
+disconnect, a delete of the attribute, an undo), and a read of a held one would be an access
+violation in ``MPlug::node``, which no ``except`` sees, through ``get_inputs`` /
+``get_outputs``, ``get_connected_attrs``, ``iter_connected_attrs`` and ``node.attr[i]`` (an
+element across an undo is also found again by the Undo callback of
+``test_fs_fix_held_elements``). Inside ``maya.exe`` it would take the whole suite down.
 
-rig now keeps the non-networked twin of such an MPlug (``rig.nodetypes._base._unnetworked``):
+rig keeps the non-networked twin of such an MPlug (``rig.nodetypes._base._unnetworked``):
 it names the same plug and is not Maya's to free.
 
 * `TestUnnetworked`: the Maya fact, and the twin.
@@ -21,8 +19,8 @@ it names the same plug and is not Maya's to free.
 * `TestTheOtherStores`: the other places an MPlug is kept (``_plug_at``, the element rebinds
   after a disconnect and after an undo, a mesh's set links).
 
-Every test asserts that the MPlug it holds is not networked BEFORE the connection goes: on
-the old tree that assert fails, and the read that would take Maya down is never made.
+Every test asserts that the MPlug it holds is not networked BEFORE the connection goes:
+should that assert fail, the read that would take Maya down is never made.
 """
 
 from maya import cmds
@@ -194,7 +192,7 @@ class TestHeldAcrossTheEndOfItsConnection(UndoWalk, MayaTestCase):
                     if plug is None:
                         continue
                     by_name = Plug(name)
-                    # first: on the old tree this fails, and no freed MPlug is read below
+                    # first: should this fail, no freed MPlug is read below
                     self.assertFalse(vars(plug)["_mplug"].isNetworked)
                     self.assertFalse(vars(by_name)["_mplug"].isNetworked)
                     self.assertEqual(_base._name_of(plug), name)
@@ -217,8 +215,8 @@ class TestHeldAcrossTheEndOfItsConnection(UndoWalk, MayaTestCase):
         self._held_across("disconnect", undo=False)
 
     def test_across_a_delete_of_its_attribute(self):
-        # the delete stays in the undo queue, so the attribute lives on: what the suite's run
-        # in maya.exe left of test_r3b_review_fixes' "full undo queue" case
+        # the delete stays in the undo queue, so the attribute lives on, as in
+        # test_r3b_review_fixes' "full undo queue" case
         self._held_across("delete", undo=False)
 
     def test_across_a_disconnect_and_its_undo(self):

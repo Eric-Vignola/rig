@@ -1,14 +1,14 @@
-"""Two additions to ``.set`` (decision 2026-12-17).
+"""Two additions to ``.set``.
 
 ``node.t.set(5)`` raised Maya's "Error reading data element number 2": setAttr reads one
 number per child of a compound. One number (an int, a float, a bool or a numpy number, with
-no ``type`` flag) given to a compound whose every child is a plain number now sets every
+no ``type`` flag) given to a compound whose every child is a plain number sets every
 child, in one setAttr (`rig.nodetypes._base._flat_numeric_children`). It stays Maya's
 setAttr: keys and a constraint are kept and give their value back at the next evaluation, and
 a wired or locked child raises what ``node.t.set(5, 5, 5)`` raises, with nothing changed.
 
 ``List(...).tx.set(5)`` raised TypeError ("a method does not broadcast over a List"). A List
-of plugs now has ``set`` (`rig._internal.list.List.set`): one value pairs with the elements as
+of plugs has ``set`` (`rig._internal.list.List.set`): one value pairs with the elements as
 ``<<`` pairs it, several values or keywords go to each element as they are, an element Maya's
 setAttr would refuse (locked or connected) raises before the first write, and the whole call
 is one undo step. Any other List reads ``set`` as before.

@@ -71,7 +71,7 @@ class ObjectSet(DGNode):
         _cmds_edit.sets(clear=_name_of(self))
 
 
-# the public names (decision 2026-10-17: import leaks hidden)
+# the public names (import leaks hidden)
 __all__ = [
     "ObjectSet",
 ]

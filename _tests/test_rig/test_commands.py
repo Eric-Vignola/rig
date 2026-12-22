@@ -8,7 +8,7 @@ from rig._tests._base import MayaTestCase
 
 
 class TestCommandsWrappers(MayaTestCase):
-    """v4.C: PEP 562 lazy command wrappers around ``maya.cmds``."""
+    """PEP 562 lazy command wrappers around ``maya.cmds``."""
 
     TEST_START_NEW_SCENE = True
 
@@ -93,8 +93,8 @@ class TestCommandsWrappers(MayaTestCase):
         self.assertTrue(result)
 
     def test_a_plugin_command_across_a_reload_of_its_plugin(self):
-        # the cached wrapper called the maya.cmds function of the first load, and Maya
-        # crashed (runs\rU2\review_crash_reload\p6_rc.py): each call takes today's
+        # a cached wrapper would call the maya.cmds function of the first load, and Maya
+        # would crash: each call takes the current one
         import os
         import shutil
         import tempfile
@@ -106,9 +106,8 @@ class TestCommandsWrappers(MayaTestCase):
         try:
             cmds.loadPlugin(path, quiet=True)
             held = rc.rigTestRcReload
-            # (re-pinned, decision 9A, 2026-10-17: List([1]) == 1 is a List of
-            # comparisons with no truth value, and was always true: the command
-            # gives [1], as cmds does)
+            # (List([1]) == 1 is a List of comparisons with no truth value: the
+            # command gives [1], as cmds does)
             self.assertEqual(list(held()), [1])
             cmds.unloadPlugin("rig_test_rc_reload")
             with self.assertRaises(RuntimeError):
@@ -147,8 +146,8 @@ def uninitializePlugin(obj):
 class TestListRelativesSharedNames(MayaTestCase):
     """``rc.listRelatives`` asks Maya for full paths. Maya's own answer is each
     node's name, which nodes under different parents share, and no node is cast
-    from a shared name: a second ``perspective_image_planes`` build got a str for
-    its shape, and its ``<<`` raised ``TypeError``."""
+    from a shared name: a second ``perspective_image_planes`` build would get a
+    str for its shape, and its ``<<`` would raise ``TypeError``."""
 
     TEST_START_NEW_SCENE = True
 
@@ -185,7 +184,7 @@ class TestListRelativesSharedNames(MayaTestCase):
 
     def test_a_string_value_that_names_two_nodes_comes_back_unchanged(self):
         # a shared name raises nowhere: a getAttr string is a value, not a name, and
-        # every other command answers unique names (listRelatives was the one)
+        # every other command answers unique names
         cmds.addAttr("left", longName="label", dataType="string")
         cmds.setAttr("left.label", "part", type="string")
         self.assertEqual(rc.getAttr("left.label"), "part")
@@ -242,7 +241,7 @@ class TestCommandsContainerScope(MayaTestCase):
 
 
 class TestNodeWrap(MayaTestCase):
-    """v4.C: explicit ``Node.wrap()`` for direct ``maya.cmds`` results."""
+    """Explicit ``Node.wrap()`` for direct ``maya.cmds`` results."""
 
     TEST_START_NEW_SCENE = True
 

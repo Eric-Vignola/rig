@@ -182,7 +182,7 @@ def _run_undoable(obj):
     """[Internal] Puts the edit of ``obj`` (an object with ``doIt`` / ``undoIt`` /
     ``redoIt``) on the undo queue through ``rigUndoableAPICommand``, without the
     wrapper's undo chunk: one unnamed undo step. The command alone costs about
-    4.5 us in a wired scene (round U measured 3.3 us, against about 20 us for the
+    4.5 us in a wired scene (measured 3.3 us, against about 20 us for the
     chunked ``with load_plugin(...): cmds.rigUndoableAPICommand(obj)`` and about
     38 us for the call sites' former route). Undoing or redoing the step costs
     about 37 us, where a ``cmds`` entry costs about 18 us: the command's

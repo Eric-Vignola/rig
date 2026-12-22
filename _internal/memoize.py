@@ -14,8 +14,7 @@ of this module).
 ``@vectorize`` broadcasts a function call over rows of its arguments using
 **NumPy-style strict broadcasting**: rows must be the same length, OR be
 length 1, OR be a single value. Mismatched lengths raise :class:`ValueError`
-rather than silently capping (which is the behaviour of the original Eric
-Vignola ``rig`` library).
+rather than silently capping.
 
 With a layout (``@vectorize("(3),(3),()->(3)")``, `rig._internal.layout`)
 each parameter's core says what one value is, so a plain list is one value
@@ -497,7 +496,7 @@ def memoize(
 
 
 # --------------------------------------------------------------------- #
-#  Cache registries (used by garbage collection, v2.E)
+#  Cache registries (used by garbage collection)
 # --------------------------------------------------------------------- #
 #
 # Two parallel registries:
@@ -707,10 +706,9 @@ def vectorize(
     connects as the value it holds; a call with none returns its one value.
     Without a layout, one row returns its single value, more a :class:`List`.
 
-    This differs from the original Eric Vignola ``rig`` library (which
-    silently capped each shorter argument to its last element). The
-    permissive behaviour was a frequent source of subtle bugs from typos --
-    we trade it for explicit error messages on a clean-slate rebuild.
+    A shorter argument is never silently capped to its last element: that
+    permissive behaviour is a frequent source of subtle bugs from typos, so a
+    mismatch gets an explicit error message.
 
     Args:
         func: The function to wrap (``@vectorize``), or a layout string
@@ -757,7 +755,7 @@ def vectorize(
 
 def _rows_of(results: list) -> Any:
     """What a call with rows returns under a layout: a List of its results, even of one or
-    of none (decision 2A: a list in, a List out)"""
+    of none (a list in, a List out)"""
     try:
         return _values_list(results)
     except Exception:
@@ -868,7 +866,7 @@ def _vectorized(
 
 
 # --------------------------------------------------------------------- #
-#  Scene callbacks (round 3, decision D-A)
+#  Scene callbacks
 # --------------------------------------------------------------------- #
 #
 # A memo entry holds the Plugs its call returned -- and, under the owner
@@ -904,8 +902,8 @@ def _vectorized(
 
 def _clear_before_new_scene(*args: Any) -> None:
     """kBeforeNew / kBeforeOpen: clear every memo cache (see above). A callback
-    never raises into Maya. The cleanup registry (round 6) goes with them: its
-    nodes belong to the scene going away."""
+    never raises into Maya. The cleanup registry goes with them: its nodes
+    belong to the scene going away."""
     try:
         _clear_all_caches()
     except Exception:  # noqa: BLE001

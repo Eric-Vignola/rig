@@ -92,6 +92,5 @@ on numpy: `asin` / `acos` clamp their input, `normalize` of a zero vector is the
 no output is nan or inf; and the outputs' raw twins, `scalarRaw[]` ..., which fused nodes read
 each other through, so that the third guard alters nothing between them). The program format
 and every op are described at the top of
-`src/rig.cpp`. Each op is checked against the Maya node it stands for by
-`rig_sequence_prototype\check_math_nodes.py`, and the whole of fusing by
-`_tests/test_rig/test_fuse.py`.
+`src/rig.cpp`. Each op is checked against the Maya node it stands for, and the whole of fusing
+by `_tests/test_rig/test_fuse.py`.

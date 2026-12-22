@@ -1,7 +1,6 @@
 """
 Interpolation utilities for the rig DSL.
 
-Direct port of Eric Vignola's ``rig/interpolate/interpolate_functions.py``.
 Piecewise sampling (``sequence``, and ``interp``: ``numpy.interp``, also
 ``rig.interp``), the Perlin smoothstep / smootherstep curves, and
 ``inverse_lerp``.
@@ -291,7 +290,7 @@ def smootherstep(
 
 
 # --------------------------------------------------------------------- #
-#  v3.A -- inverse_lerp (Maya 2024+ native, with scalar + Plug fallback)
+#  inverse_lerp (Maya 2024+ native, with scalar + Plug fallback)
 # --------------------------------------------------------------------- #
 
 

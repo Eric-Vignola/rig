@@ -2,10 +2,8 @@
 Materials through the membership grammar (private): the membership a shader
 or ``ShadingEngine`` node runs on the right of ``<<`` / ``>>`` / ``in`` /
 ``of``, and the scene clean-ups ``ShadingEngine.repair()`` /
-``ShadingEngine.tidy()`` call. (It was the public shade module until the
-decision of 2026-10-22 retired that module: the shader classes and
-``Conversion`` are in ``rig.nodetypes``, ``Default()`` is in
-``rig.membership``.)
+``ShadingEngine.tidy()`` call. (The shader classes and ``Conversion`` are
+in ``rig.nodetypes``, ``Default()`` is in ``rig.membership``.)
 
 A surface shader is a node class like ``Transform`` (``rig.nodetypes``):
 ``Blinn("red")`` refers to a blinn that exists and never writes the scene,
@@ -913,8 +911,8 @@ class _MaterialMember(_MemberSpec):
             return []   # what a material never holds wears none
 
 
-# the membership a material node runs (D31: ``rig.nodetypes`` imports none of
-# the DSL modules; this module binds it when it loads)
+# the membership a material node runs (``rig.nodetypes`` imports none of the
+# DSL modules; this module binds it when it loads)
 _material_node._MATERIAL_MEMBER = _MaterialMember
 
 

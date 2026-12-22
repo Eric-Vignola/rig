@@ -169,11 +169,10 @@ def _ensure_plugin_for_node_type(node_type: str) -> None:
 
 class _ReadOnlyOptions(type):
     """The metaclass of :class:`ContainerOptions`: the flags are read-only to
-    the user (decision 2026-10-16). A write, on the class or on an
-    instance, raises AttributeError naming ``rig.set_options(...)``, which is
-    the one route that keeps rig consistent (``maya_version`` retargets the
-    dispatch and clears the caches there); rig's own writes go through
-    :func:`_write_option`."""
+    the user. A write, on the class or on an instance, raises AttributeError
+    naming ``rig.set_options(...)``, which is the one route that keeps rig
+    consistent (``maya_version`` retargets the dispatch and clears the caches
+    there); rig's own writes go through :func:`_write_option`."""
 
     def __setattr__(cls, name: str, value: Any) -> None:
         raise AttributeError(_read_only_text(name))
@@ -219,11 +218,11 @@ class ContainerOptions(metaclass=_ReadOnlyOptions):
     maya_version:            Optional[int] = None  # target Maya version; None = actual
     flatten_containers:      bool = True           # if False, nested `with container():` create real Maya sub-containers AND publish_input/publish_output activate
     publish_attributes:      bool = True           # if False, publish_input/publish_output passthrough -- return source unchanged (no addAttr / no wiring)
-    absorb_unit_conversions: bool = False          # if True, auto-inserted unitConversion nodes are pulled into the active container. Default is False because Maya's Node Editor "Hide Unit Conversion Nodes" view option (recently added) makes any container-member node that connects to a unitConversion render OUTSIDE its container -- so absorbing the conversion makes the rest of the container appear to leak. Set True if you want the conversions inside (closer to v3.A behavior) at the cost of the visual leak.
+    absorb_unit_conversions: bool = False          # if True, auto-inserted unitConversion nodes are pulled into the active container. Default is False because Maya's Node Editor "Hide Unit Conversion Nodes" view option makes any container-member node that connects to a unitConversion render OUTSIDE its container -- so absorbing the conversion makes the rest of the container appear to leak. Set True if you want the conversions inside at the cost of the visual leak.
     native_multi_publish:    bool = False          # if False (default), MULTI/array attrs are NOT natively published on the container -- they stay on the real functional / attributes node and ``ctn.<name>`` resolves via ``Container.__getattr__`` + the multi registry. Maya's Node Editor renders a published array alias WITHOUT indices and rejects interactive (bare-parent) fan-in connects, so publishing arrays degrades the surface. Set True once Autodesk fixes array publishing to flip multis to native publishName/bindAttr like single plugs.
     fuse:                    bool = False          # if True, everything fusable fuses, as inside ``with rig.fuse():`` (rig._internal.fuse): rig's scalar and vector math compiles into rigExpression nodes (rig's plug-in, rig.mll; without it, rig's nodes and one warning)
     constant_folding:        bool = True           # if True (default), math ops given only literal numbers return a Python value instead of building a Maya node (``abs(-5)`` -> ``5``). Set False (or use ``with force_nodes():``) so EVERY rig command materializes its node network even for all-literal inputs -- a debug/demo aid for inspecting the graph a literal call would build. Folds are never cached, so a node built under ``constant_folding=False`` and a folded scalar never collide, and dedupe of node-building calls is preserved in both modes.
-    uuids:                   bool = False          # if True, as inside ``with rig.uuids():`` (`uuids`), a create from cgmath data (``Transform.create_hierarchy``, ``Mesh.create`` ...) not given ``uuids=`` takes its data's uuids, and finds by uuid what it builds on when given no target. Off (default): Maya's own uuids, so one data builds any number of times (decision 2026-11-13).
+    uuids:                   bool = False          # if True, as inside ``with rig.uuids():`` (`uuids`), a create from cgmath data (``Transform.create_hierarchy``, ``Mesh.create`` ...) not given ``uuids=`` takes its data's uuids, and finds by uuid what it builds on when given no target. Off (default): Maya's own uuids, so one data builds any number of times.
 
 
 def set_options(
@@ -613,8 +612,8 @@ class _ContainerStack:
     nodes to the active scope.
     """
 
-    # the members before the per-object rule (decision 2026-10-16): a miss
-    # names the method now (`_old_handle_name`)
+    # the members before the per-object rule: a miss names the method now
+    # (`_old_handle_name`)
     _OLD_NAMES = {
         "stack":      "rig.container.stack is now rig.container.get_stack()",
         "containers": (
@@ -875,13 +874,13 @@ class _ContainerStack:
         ``made``: `createNode` made the node just now. Its member add then
         stays a raw ``cmds`` edit, not a journal barrier: no pending API edit
         can reference a node made after it, and membership is state no
-        journaled edit reads or writes. It is deferred (round 6 S2,
-        decision 1A: `journal.defer_member`) and sent with the other nodes the
-        statement made, at its end or at the next flush point
-        (`_flush_members`); the frame bookkeeping and the locked-leaf refusal
-        happen now. Every other add sends the deferred adds, then registers
-        the pending journal (a node the journal made, such as a
-        unitConversion, is added after it)."""
+        journaled edit reads or writes. It is deferred
+        (`journal.defer_member`) and sent with the other nodes the statement
+        made, at its end or at the next flush point (`_flush_members`); the
+        frame bookkeeping and the locked-leaf refusal happen now. Every other
+        add sends the deferred adds, then registers the pending journal (a
+        node the journal made, such as a unitConversion, is added after
+        it)."""
         if not self._stack:
             return
         if not made and _JS.members:
@@ -958,7 +957,6 @@ class _ContainerStack:
         Maya's Node Editor to render every internal node visibly --
         breaking container collapse.
 
-        Mirror of Eric Vignola's ``Container._cleanup_unit_conversion``.
         Implementation uses raw ``cmds.listConnections`` with a Maya-side
         ``type=`` filter for the per-connection hot path. (Going through
         :meth:`Attribute.find_connected_nodes` cost ~5x more per call due
@@ -1052,8 +1050,8 @@ class _ContainerStack:
     def _owns_attribute(self, attr):
         """Return True iff ``attr``'s owning node is a member of the leaf container.
 
-        Used by :meth:`publish_input` to dispatch between the v4.G
-        internal-plug form and the v4.G external-source extension.
+        Used by :meth:`publish_input` to dispatch between the internal-plug
+        form and the external-source form.
         """
         if not isinstance(attr, Attribute):
             return False
@@ -1069,7 +1067,7 @@ class _ContainerStack:
         except Exception:
             return False
 
-    # -- Publishing API (v4.G) -- #
+    # -- Publishing API -- #
 
     @statement
     def publish_input(
@@ -1083,15 +1081,15 @@ class _ContainerStack:
 
         Two forms, dispatched by ``source`` kind:
 
-        1. **Internal-plug form** (v4.G original) -- ``source`` is a
+        1. **Internal-plug form** -- ``source`` is a
            :class:`Plug` owned by a node already INSIDE the active
            container. The published ``container.<name>`` is created with
            the plug's spec (cloned), seeded with the plug's current value
            when ``value=True``, and wired to drive ``source``.
 
-        2. **External-source form** (v4.G extension) -- ``source`` is an
-           external :class:`Plug`, a numeric scalar, a sequence, or
-           ``None``. The published ``container.<name>`` is created via
+        2. **External-source form** -- ``source`` is an external
+           :class:`Plug`, a numeric scalar, a sequence, or ``None``. The
+           published ``container.<name>`` is created via
            ``cmds.addAttr`` using ``add_attr_kwargs`` (auto-typing if no
            ``at`` / ``dt`` is provided); the source is then wired IN
            (Plug -> ``connectAttr``) or set (scalar/sequence ->
@@ -1175,7 +1173,7 @@ class _ContainerStack:
         # ``multi=True``. See ``_resolve_multi_parent_source``.
         source = _resolve_multi_parent_source(source, add_attr_kwargs)
         # Internal-plug form: source is a Plug already owned by a node
-        # inside the active container -> v4.G original behavior.
+        # inside the active container.
         if (
             isinstance(source, Attribute)
             and not add_attr_kwargs
@@ -1206,7 +1204,7 @@ class _ContainerStack:
 
         Three forms (dispatched by ``source`` kind):
 
-        1. **Internal-plug form** (v4.G original) -- ``source`` is a
+        1. **Internal-plug form** -- ``source`` is a
            :class:`Plug` owned by a node already INSIDE the active
            container. Spec cloned, value snapshot copied (when
            ``value=True``), source drives ``container.<name>``.
@@ -1217,12 +1215,11 @@ class _ContainerStack:
            (auto-typed from source if no ``at``/``dt`` is given), then
            wires source -> container.<name>.
 
-        3. **Sequence / List form** (v4.G+ extension) -- ``source``
-           is a sequence of Plugs / values. Creates a multi attribute
-           on the container per ``add_attr_kwargs`` (auto-typed as
-           compound multi if elements are vec3, scalar multi if
-           elements are scalars), then wires each ``source[i]`` ->
-           ``container.<name>[i]``.
+        3. **Sequence / List form** -- ``source`` is a sequence of
+           Plugs / values. Creates a multi attribute on the container
+           per ``add_attr_kwargs`` (auto-typed as compound multi if
+           elements are vec3, scalar multi if elements are scalars),
+           then wires each ``source[i]`` -> ``container.<name>[i]``.
 
         ``add_attr_kwargs`` are forwarded directly to ``cmds.addAttr``
         in the external / sequence forms (e.g. ``min``, ``max``,
@@ -1273,7 +1270,7 @@ class _ContainerStack:
         # sequence-output form still creates real multis from list sources).
         source = _resolve_multi_parent_source(source, add_attr_kwargs)
         # Internal-plug form: source is a Plug already owned by a node
-        # inside the active container -> v4.G original behavior.
+        # inside the active container.
         if (
             isinstance(source, Attribute)
             and not add_attr_kwargs
@@ -1282,7 +1279,7 @@ class _ContainerStack:
             return _publish_to_container(
                 source, target, direction="output", name=name, value=value
             )
-        # External-source / sequence form -> new behavior.
+        # External-source / sequence form.
         return _create_external_output(
             source,
             target,
@@ -1322,7 +1319,7 @@ def _publish_tokens(tokens: Any, name: str) -> Any:
 
 
 # --------------------------------------------------------------------- #
-#  Typed creators (D13): ``Transform.create()`` & co. inside a scope
+#  Typed creators: ``Transform.create()`` & co. inside a scope
 # --------------------------------------------------------------------- #
 
 
@@ -1450,16 +1447,16 @@ def _returned(result: Any, long_name: str, short_name: str) -> bool:
     )
 
 
-# The cleanup registry (round 6, decision: it replaces the build-time
-# ``__rig__`` tag by default). The nodes rig made that :func:`cleanup` may
-# delete, as ``{MObjectHandle.hashCode(): [MObjectHandle, ...]}``: in memory
-# only, no node and no attribute written. It is kept on ``sys`` (as
-# `rig._internal.callbacks` keeps its ids), so a purge and re-import of rig
-# keeps it for the rest of the Maya session, and cleared on a new or opened
-# scene with the memo caches (`rig._internal.memoize`'s kBeforeNew /
-# kBeforeOpen callback, `_clear_gc_registry`). An entry counts while its handle
-# is valid: an undone create does not, the same node redone does again, a
-# deleted one does not; a freed one is dropped when met.
+# The cleanup registry (it replaces the build-time ``__rig__`` tag by default).
+# The nodes rig made that :func:`cleanup` may delete, as
+# ``{MObjectHandle.hashCode(): [MObjectHandle, ...]}``: in memory only, no node
+# and no attribute written. It is kept on ``sys`` (as `rig._internal.callbacks`
+# keeps its ids), so a purge and re-import of rig keeps it for the rest of the
+# Maya session, and cleared on a new or opened scene with the memo caches
+# (`rig._internal.memoize`'s kBeforeNew / kBeforeOpen callback,
+# `_clear_gc_registry`). An entry counts while its handle is valid: an undone
+# create does not, the same node redone does again, a deleted one does not; a
+# freed one is dropped when met.
 _GC_REGISTRY_ATTR = "_rig_gc_registry"
 
 
@@ -1951,7 +1948,7 @@ def _scope_name(name: str) -> Optional[str]:
 
 class _DefineScope:
     """What ``define`` reads from the container scope (``dg_node._DEFINE_HOOK``;
-    the D31 pattern keeps nodetypes free of ``rig._internal`` imports)."""
+    the hook keeps nodetypes free of ``rig._internal`` imports)."""
 
     @staticmethod
     def prefix(aware: bool, typed: bool) -> str:
@@ -2200,10 +2197,10 @@ def _send_members(leaf_name: str, names: List[str], made: bool) -> None:
 
 
 def _flush_members(pairs: List[Tuple[Any, Any]]) -> None:
-    """Sends the deferred member adds ``[(leaf, node), ...]`` (`journal.flush_members`,
-    round 6 S2): one `_add_members` call per run of consecutive pairs with the same leaf,
-    in their order, each node's name read now (a rename in the statement is seen). A node
-    no longer valid (deleted, freed) is dropped."""
+    """Sends the deferred member adds ``[(leaf, node), ...]`` (`journal.flush_members`):
+    one `_add_members` call per run of consecutive pairs with the same leaf, in their
+    order, each node's name read now (a rename in the statement is seen). A node no
+    longer valid (deleted, freed) is dropped."""
     leaf = None
     names: List[str] = []
     for owner, node in pairs:
@@ -2550,7 +2547,7 @@ def _destroy_published_name(container_node, name: str) -> bool:
 
 
 # --------------------------------------------------------------------- #
-#  Publishing helper (v4.G) -- used by ``container.publish_input``,
+#  Publishing helper -- used by ``container.publish_input``,
 #  ``container.publish_output``, and the ``Plug.__rshift__`` shortcut.
 # --------------------------------------------------------------------- #
 
@@ -2559,12 +2556,11 @@ def _refuse_container_member_name(name: str) -> None:
     """Raise ``ValueError`` if ``name`` is a Python member of :class:`Container`
     that ``ctn.<name>`` would give instead of an attribute published under that
     name: a private or dunder member. A public method is no such member (the
-    name rule with aliases, decisions 2026-10-16: a published name is an
-    attribute of the container, so bare ``ctn.rename`` is the published plug
-    and ``ctn.rename()`` the method; fix round 2026-10-16), nor is class data
-    (``NATIVE_NODE_TYPE``: the class's, never an instance's) or a member of the
-    metaclass (``wrap``). A node has no properties (the property ban), so
-    ``name`` and ``uuid`` publish too."""
+    name rule with aliases: a published name is an attribute of the container,
+    so bare ``ctn.rename`` is the published plug and ``ctn.rename()`` the
+    method), nor is class data (``NATIVE_NODE_TYPE``: the class's, never an
+    instance's) or a member of the metaclass (``wrap``). A node has no
+    properties (the property ban), so ``name`` and ``uuid`` publish too."""
     found = _class_attr(Container, name)
     if (
         found is not _MISSING
@@ -2853,9 +2849,9 @@ def _infer_attr_type(source: Any) -> Dict[str, Any]:
             dt = type(first_attr_elem)._raw_get_data_type(first_attr_elem)
         except Exception:
             dt = "double"
-        # v4.R: 3- or 4-element scalar List -> compound vec3/vec4
-        # (preserves the v4.Q-style compound publish shape for math-op
-        # outputs that previously went through a `_constant` aggregator).
+        # 3- or 4-element scalar List -> compound vec3/vec4
+        # (preserves the compound publish shape for math-op outputs
+        # that went through a `_constant` aggregator).
         # Falls through to multi-attr default for variable-length lists
         # or non-uniform element types.
         try:
@@ -2938,14 +2934,14 @@ def _create_external_input(
     """Create the input attr on the per-container ATTRIBUTES node, publish it,
     and wire/set ``source`` IN.
 
-    Used by :meth:`_ContainerStack.publish_input` for the v4.G
-    external-source form (source is external Plug / scalar / sequence /
-    ``None``). The created knob has no real inner home, so it lives on the
-    attributes ``network`` node; ``container.<name>`` is a native
-    publishName / bindAttr alias for ``<ctn>_attributes.<name>`` (or, for a
-    multi, the attributes-node attr resolved through the multi registry).
-    Returns the real ``<ctn>_attributes.<name>`` Plug so the DSL can read it
-    (the alias's ``findPlug`` would raise).
+    Used by :meth:`_ContainerStack.publish_input` for the external-source
+    form (source is external Plug / scalar / sequence / ``None``). The
+    created knob has no real inner home, so it lives on the attributes
+    ``network`` node; ``container.<name>`` is a native publishName /
+    bindAttr alias for ``<ctn>_attributes.<name>`` (or, for a multi, the
+    attributes-node attr resolved through the multi registry). Returns the
+    real ``<ctn>_attributes.<name>`` Plug so the DSL can read it (the
+    alias's ``findPlug`` would raise).
     """
     from rig._internal.plug import Plug
     from rig.spec._base import _clone_attribute
@@ -3049,13 +3045,13 @@ def _create_external_output(
         kwargs             = dict(add_attr_kwargs)
         kwargs["longName"] = name
         if "at" not in kwargs and "dt" not in kwargs:
-            # v4.R: inspect the WHOLE source (not just first element)
+            # inspect the WHOLE source (not just first element)
             # so the 3-/4-element-scalar -> compound double3/double4
-            # heuristic added in `_infer_attr_type` can fire. If the
+            # heuristic in `_infer_attr_type` can fire. If the
             # inferred shape is a real compound (no `multi`), publish
             # as compound instead of forcing multi-attribute. Falls
-            # back to the legacy behavior (force multi) for variable-
-            # length sequences and other non-compound cases.
+            # back to the force-multi behavior for variable-length
+            # sequences and other non-compound cases.
             inferred = _infer_attr_type(source)
             inferred_compound = "multi" not in inferred and inferred.get("at") in (
                 "double3",
@@ -3291,7 +3287,7 @@ def _name_from_uuid(uid: str) -> Optional[str]:
 
 
 # --------------------------------------------------------------------- #
-#  Garbage collection (v2.E)
+#  Garbage collection
 # --------------------------------------------------------------------- #
 #
 # Design overview

@@ -1,14 +1,14 @@
-"""A plain str is not a DSL operand (decision D-C).
+"""A plain str is not a DSL operand.
 
-``Plug`` subclasses ``str``, so ``t.tx == "cube.ty"`` used to reach the op:
-it built an ``equal`` node, failed to set the string on it and raised
-``InjectionError``, and the node stayed in the scene. Every Plug / List
-operator and every public math function now raises ``TypeError`` for a plain
+``Plug`` subclasses ``str``, so ``t.tx == "cube.ty"`` would otherwise reach
+the op: it would build an ``equal`` node, fail to set the string on it and
+raise ``InjectionError``, and the node would stay in the scene. Every Plug /
+List operator and every public math function raises ``TypeError`` for a plain
 str operand (a str that is not an Attribute, alone or inside a list, tuple or
 numpy array) before it creates any node or container. Config strings (the
 ``"<"`` of a condition op, ``side=``, ``name=``, ``dtype=``, ``axis=``,
 ``method=``) are not operands and are not checked; a ``rotate_order`` is
-config too, and takes one of the six rotate-order names (round 4a).
+config too, and takes one of the six rotate-order names.
 """
 
 import inspect
@@ -243,9 +243,8 @@ class TestListOperators(_OperandCase):
         self.assertRejects(lambda: self.u.tx + items)
 
     def test_a_freed_plug_still_reports_the_free(self):
-        # re-pinned (decisions 1A-4A and 6C 2026-10-17, the List rule): a
-        # List holding a freed element raises the List error before any row is
-        # checked or built, on either side of the operator (it skipped the row)
+        # the List rule: a List holding a freed element raises the List error
+        # before any row is checked or built, on either side of the operator
         items = List([self.t.tx, self.t.ty])
         cmds.file(new=True, force=True)
         cmds.createNode("transform", name="live")
@@ -433,7 +432,7 @@ class TestPublicFunctions(_OperandCase):
 
 
 class TestConfigStrings(_OperandCase):
-    """A str that is a choice, not an operand, is passed through as before."""
+    """A str that is a choice, not an operand, is passed through."""
 
     def test_config_parameters(self):
         t = self.t
@@ -467,11 +466,10 @@ class TestConfigStrings(_OperandCase):
         self.assertRejects(lambda: condition(List([1, test]), "yes", "no"))
 
     def test_rotate_order_is_not_checked_as_an_operand(self):
-        # Re-pinned in round 4a (decision S3 Q1): a rotate order is config, and
-        # a rotate-order name is mapped to its int before the function runs, so
-        # "xyz" and 0 are one memoized network, and any other str raises
-        # TypeError before anything is built. (It used to build the node, then
-        # fail to set the enum with an InjectionError.)
+        # A rotate order is config, and a rotate-order name is mapped to its
+        # int before the function runs, so "xyz" and 0 are one memoized
+        # network, and any other str raises TypeError before anything is
+        # built.
         wm      = self.t.worldMatrix[0]
         before  = _scene()
         by_name = M.decompose(wm, rotate_order="xyz")

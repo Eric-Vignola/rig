@@ -65,9 +65,9 @@ class _Chunk(_Declared):
         cmds_edit.undoInfo(openChunk=True, chunkName=self.name or DEFAULT_NAME)
 
     def __exit__(self, exc_type, exc, tb) -> bool:
-        # the deferred member adds (round 6 S2: inside the chunk's one step), the journal's
-        # barrier, then the close, which runs whatever they do (a failure raises, or is a
-        # note of the block's own exception)
+        # the deferred member adds (inside the chunk's one step), the journal's barrier,
+        # then the close, which runs whatever they do (a failure raises, or is a note of
+        # the block's own exception)
         try:
             try:
                 if _S.members:

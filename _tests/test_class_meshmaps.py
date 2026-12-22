@@ -145,8 +145,7 @@ class TestMeshMaps(MayaTestCase):
         self.assertTrue(test_mesh.has_attr(self._map_01_name))
 
         # rename map, check old name doesn't exist anymore by trying to rename it again, check new name exists
-        # (re-pinned, decision 8A, 2026-10-17: a plug has no truth value; the
-        # renamed attr is found)
+        # (a plug has no truth value; the renamed attr is found)
         self.assertIsNotNone(
             test_mesh.rename_attr(
                 self._map_01_name,
@@ -173,8 +172,7 @@ class TestMeshMaps(MayaTestCase):
         )
         self.assertTrue(new_map_plug is not None)
         self.assertTrue(test_mesh.has_attr(self._map_01_name))
-        # (re-pinned, decision 8A, 2026-10-17: a plug has no truth value; the
-        # renamed attr is found)
+        # (a plug has no truth value; the renamed attr is found)
         self.assertIsNotNone(
             test_mesh.rename_attr(
                 new_map_plug,
@@ -411,7 +409,7 @@ class TestMeshMaps(MayaTestCase):
         )
 
     def test_add_map_leaves_the_callers_category_list_alone(self):
-        """add_map used to append PaintableMap to the list it was given."""
+        """add_map appended PaintableMap to the list it was given."""
         test_mesh  = self.open_scene_and_get_test_mesh(self._scene_test_object_name)
         categories = [self._map_test_category]
         test_mesh.add_map(self._map_01_name, category=categories)
@@ -562,9 +560,8 @@ class TestMeshMapTransfer(MayaTestCase):
 
 
 class TestMeshTransferUndo(UndoWalk, MayaTestCase):
-    """transfer_maps and transfer_tags are ONE undo step each
-    (runs/r5/XFER/review/probe_undo.py: onto an existing map, transfer_maps was four
-    unnamed steps and one undo left the map recreated at 0.0)."""
+    """transfer_maps and transfer_tags are ONE undo step each (onto an existing map,
+    transfer_maps was four unnamed steps and one undo left the map recreated at 0.0)."""
 
     TEST_START_NEW_SCENE = True
 
@@ -626,9 +623,9 @@ class TestMeshTransferUndo(UndoWalk, MayaTestCase):
 
 class TestMapReadsFitTheVertexCount(MayaTestCase):
     """Maya never resizes a stored map when the topology changes, so every read fits it to
-    the vertex count, in one place (decision 2026-10-30): ``get_map_values`` through
-    ``_fit_map_values``, which ``get_map_data(sparse=False)``, ``serialize_maps`` and
-    ``mirror_map`` read. A test named ``guard`` holds on the tree before it too: what stays."""
+    the vertex count, in one place: ``get_map_values`` through ``_fit_map_values``, which
+    ``get_map_data(sparse=False)``, ``serialize_maps`` and ``mirror_map`` read. A test named
+    ``guard`` holds what stays."""
 
     TEST_START_NEW_SCENE = True
 

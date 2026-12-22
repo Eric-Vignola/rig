@@ -212,7 +212,7 @@ class TestClassify(_Poles):
             self.rows(self.vector, [[a.t, b.t], [a.t, b.t]], b.t, 0.5)  # one level only
 
     def test_every_call_is_checked(self):
-        # decision 1A: a wrong shape raises with no rows too (it used to be spread over channels)
+        # a wrong shape raises with no rows too (it was spread over channels)
         a, b = self.a, self.b
         with self.assertRaisesRegex(TypeError, r"input1 takes a 3-channel vector \(3\).*got a scalar plug"):
             self.rows(self.vector, a.tx, b.t, 0.5)
@@ -313,7 +313,7 @@ class TestTheTable(_Poles):
 
     def test_one_row(self):
         # one slerp each; a call with rows (a list of vectors or of weights, of one) returns a List of
-        # one (decision 2A), one with none its Plug: the channels [px, py, pz] are one vector
+        # one, one with none its Plug: the channels [px, py, pz] are one vector
         for code in self.ONE_ROW:
             with self.subTest(code=code):
                 out, made = self.count(code)
@@ -357,8 +357,8 @@ class TestTheTable(_Poles):
 
 
 class TestTypedModules(_Poles):
-    """Step 2: every vectorized function of vector, matrix, quaternion and euler has a layout; channel
-    lists reach them as one vector; the dispatch verbs read rows as the functions do"""
+    """Every vectorized function of vector, matrix, quaternion and euler has a layout; channel lists
+    reach them as one vector; the dispatch verbs read rows as the functions do"""
 
     def test_every_function_has_a_layout(self):
         missing = []
@@ -394,7 +394,7 @@ class TestTypedModules(_Poles):
             rig.vector.cross([p.t, q.t, a.t], [p.t, q.t])
 
     def test_a_wrong_shape_builds_nothing(self):
-        # decision 1A: each of these gave a value without a word (scalar spread over three channels,
+        # each of these gave a value without a word (scalar spread over three channels,
         # a double2 cut to [5, 0, 0], a vector read as a quaternion)
         a, b, p = self.a, self.b, self.p
         cmds.addAttr("p", ln="uv", at="double2")
@@ -443,9 +443,9 @@ class TestTypedModules(_Poles):
 
 
 class TestPerChannel(_Poles):
-    """Step 3: functions, trigonometry, tween, interpolate and random. A () takes one value (a vector plug
-    passes whole); a plain list of scalars is rows unless it lines up with a vector's channels in another
-    () (decision 4); a List is rows"""
+    """Functions, trigonometry, tween, interpolate and random. A () takes one value (a vector plug passes
+    whole); a plain list of scalars is rows unless it lines up with a vector's channels in another ();
+    a List is rows"""
 
     def scalars(self, values=(-1, 0.25, 0.5, 2, 3)):
         nodes = [Node.create("transform", name=f"s{k}") for k in range(len(values))]
@@ -560,8 +560,8 @@ class TestPerChannel(_Poles):
 
 
 class TestAListInAListOut(_Poles):
-    """Step 4 (decision 2A): a call with rows returns a List, even of one or of none; << takes a List of
-    one into a plug as the value it holds"""
+    """A call with rows returns a List, even of one or of none; << takes a List of one into a plug as
+    the value it holds"""
 
     def test_a_list_of_one_gives_a_list_of_one(self):
         p, q, n = self.p, self.q, self.a
@@ -593,9 +593,9 @@ class TestAListInAListOut(_Poles):
 
 
 class TestOneRuleForLists(_Poles):
-    """Step 5 (decision 3A): a List's ``<<``, ``>>`` and operators pair as rig's functions do, one value for
-    all or one each, any other length raising before anything is written or built; a plain list that is one
-    value of the elements' shape goes to each of them (decision 4: the channels win)"""
+    """A List's ``<<``, ``>>`` and operators pair as rig's functions do, one value for all or one each,
+    any other length raising before anything is written or built; a plain list that is one value of the
+    elements' shape goes to each of them (the channels win)"""
 
     def _nodes(self, count, prefix="n"):
         return List([Node.create("transform", name=f"{prefix}{i}") for i in range(count)])
@@ -814,7 +814,7 @@ class TestWeights(_Poles):
         self.assertRows(rig.matrix.pow(b.wm, W), lambda w: rig.matrix.pow(b.wm, w))
 
     def test_blend_lands_three_transforms_between_the_poles(self):
-        # the reported example: before, every row was the first weight's in-between
+        # before, every row was the first weight's in-between
         mids = List([Node.create("transform", name=f"mid{i}") for i in (1, 2, 3)])
         mids << rig.blend(self.a.wm, self.b.wm, W)
         got = [(round(cmds.xform(f"mid{i}", q=True, ws=True, t=True)[0], 3), round(cmds.getAttr(f"mid{i}.ry"), 3),
@@ -823,7 +823,7 @@ class TestWeights(_Poles):
         self.assertEqual(len(cmds.ls(type="blendMatrix")), 3)
 
     def test_vector_slerp_turns_by_each_weight(self):
-        # the user's expression: before, one vector slerped with a weight per channel
+        # before, one vector slerped with a weight per channel
         out = rig.vector.slerp(self.p.t, self.q.t, W)
         self.assertIsInstance(out, List)
         expected = [[10 * math.cos(math.radians(90 * w)), 10 * math.sin(math.radians(90 * w)), 0.0] for w in W]
@@ -849,7 +849,7 @@ class TestWeights(_Poles):
                                    [[7.5, 2.5, 0.0], [5.0, 5.0, 0.0], [2.5, 7.5, 0.0]], atol=1e-4)
 
     def test_a_vector_literal_is_one_value_for_every_row(self):
-        out = rig.vector.lerp(List([self.p.t, self.q.t]), [0, 0, 10], 0.5)      # before d21d79c: lengths {2, 3}
+        out = rig.vector.lerp(List([self.p.t, self.q.t]), [0, 0, 10], 0.5)      # before: lengths {2, 3}
         np.testing.assert_allclose(_value(out), [[5.0, 0.0, 5.0], [0.0, 5.0, 5.0]], atol=1e-4)
         out = rig.vector.lerp(List([self.p.t, self.q.t, self.a.t]), [0, 0, 10], 0.5)   # before: rows 0, 0, 10
         np.testing.assert_allclose(_value(out), [[5.0, 0.0, 5.0], [0.0, 5.0, 5.0], [1.0, 0.0, 5.0]], atol=1e-4)

@@ -1,27 +1,23 @@
-"""Review fix (features run): save / load, and the grammar around the new methods.
+"""Save / load, and the grammar around the methods.
 
-* ``BlendShape('bs').load(path)`` left a live target mesh connected: its offsets replaced
-  the file's at the next evaluation. A target the file replaces now gives up its live mesh.
-* ``Mesh('body').load(path)`` on a skinned mesh said "delete the history", which deletes the
-  skin. A deformed mesh's refusal now names the shape under its deformers
-  (``Mesh('bodyShapeOrig').load(path)``), whose load the deformed shape follows; a
-  deformed curve the same; construction history still names the delete.
-* ``SkinCluster.load('body', skin_data)`` (the data in the geometry's place) was a
-  FileNotFoundError for 'body'; it is the order TypeError, as with a node first.
-* ``Mesh.load(md, world_space=False)`` named ``Mesh.create()`` and its flags; the class form
-  now names the instance form for ``world_space=`` (Mesh, NurbsCurve, NurbsSurface).
-* ``Joint.load_hierarchy.__qualname__`` read ``Transform.load_hierarchy``.
-* ``SkinCluster('x').load(path)`` of the weights it holds made an undo step that did nothing.
+* ``BlendShape('bs').load(path)``: a target the file replaces gives up its live mesh, whose
+  offsets would replace the file's at the next evaluation.
+* ``Mesh('body').load(path)`` on a skinned mesh: a deformed mesh's refusal names the shape
+  under its deformers (``Mesh('bodyShapeOrig').load(path)``), whose load the deformed shape
+  follows, not "delete the history", which deletes the skin; a deformed curve the same;
+  construction history still names the delete.
+* ``SkinCluster.load('body', skin_data)`` (the data in the geometry's place) is the order
+  TypeError, as with a node first, not a FileNotFoundError for 'body'.
+* ``Mesh.load(md, world_space=False)``: the class form takes ``world_space=`` itself (True
+  freezes a new shape at its world positions), so it names no other form (Mesh, NurbsCurve,
+  NurbsSurface).
+* ``Joint.load_hierarchy.__qualname__`` names the class called, not ``Transform.load_hierarchy``.
+* ``SkinCluster('x').load(path)`` of the weights it holds makes no undo step that does nothing.
 * A new attribute named like a Python member of the node's class (``lock``, ``save``,
   ``parent`` ...) is made with a warning naming ``Plug(node.find_attr(name))``: the member
   hides it (``ctl.lock`` is the method).
-* ``List(shapes).save(path)`` said "'List' object is not callable"; a method of each element
-  now refuses with the loop to write.
-
-Each test failed at 8286cb8 (negative control), except the guards.
-
-Re-pinned for the decision of 2026-10-30: the class form takes ``world_space=`` itself (True
-freezes a new shape at its world positions), so it names no other form.
+* ``List(shapes).save(path)``: a method of each element refuses with the loop to write, not
+  "'List' object is not callable".
 """
 
 import contextlib
@@ -112,8 +108,8 @@ class TestADeformedShape(_Case):
         NurbsCurve("crvShape").save(self.path("crv.npz"))
         cmds.cluster("crv.cv[0]", name="clu")
         self.ready()
-        # re-pinned (decision 2026-10-29): the curve's update takes no required space, so
-        # the hint names load(path), as the mesh's does
+        # the curve's update takes no required space, so the hint names load(path), as
+        # the mesh's does
         self.assert_refused(
             ValueError, r"^NurbsCurve\('crvShape'\).load: 'crvShape' is deformed \(cluHandleCluster\).*"
             r"NurbsCurve\('crvShapeOrig'\).load\(path\) updates the shape under them",
@@ -143,8 +139,8 @@ class TestTheArguments(_Case):
         self.assert_refused(FileNotFoundError, "no file", lambda: SkinCluster.load(self.path("none.npz"), geo))
 
     def test_the_class_form_takes_a_space_of_its_own(self):
-        """Re-pinned (decision 2026-10-30): world_space= of the class form says where a new
-        shape's points land, so it names no other form: only what it holds is refused."""
+        """world_space= of the class form says where a new shape's points land, so it names
+        no other form: only what it holds is refused."""
         t   = cmds.polyCube(name="body", ch=False)[0]
         md  = Mesh("bodyShape").serialize(uvs=False)
         crv = cmds.curve(name="crv", degree=1, point=[(0, 0, 0), (1, 0, 0)])
@@ -187,20 +183,19 @@ class TestASkinLoadOfWhatItHolds(_Case):
 
 
 class _Sided(Transform):
-    """A node class with Python state. Re-pinned (decision 2026-10-16, class
-    data): a node class keeps it under a '_' name (``side = None`` is refused when
-    the class is made), so no Python member hides a Maya attr any more."""
+    """A node class with Python state. Class data: a node class keeps it under a
+    '_' name (``side = None`` is refused when the class is made), so no Python
+    member hides a Maya attr."""
 
     _side = None
 
 
 class TestAShadowedAttribute(_Case):
     def test_a_warning_names_find_attr(self):
-        # re-pinned three times (decisions 2026-10-16): a method name no
-        # longer shadows (name clashes, see test_a_method_name_is_no_shadow), nor
-        # does is_locked, a method since the property ban, nor class data (an
-        # instance never reads it; lowercase data is refused): nothing hides a
-        # new attribute, so no warning is left (spec._warn_shadowed is gone)
+        # a method name does not shadow (name clashes, see
+        # test_a_method_name_is_no_shadow), nor does is_locked, a method under the
+        # property ban, nor class data (an instance never reads it; lowercase data
+        # is refused): nothing hides a new attribute, so no warning
         plain  = Node.create("transform", name="plain")
         logger = logging.getLogger("rig.spec._base")
         with self.assertRaises(AssertionError):
@@ -218,8 +213,8 @@ class TestAShadowedAttribute(_Case):
         self.assertIsNone(ctl._side)  # the Python state the class declares
 
     def test_the_short_name_too(self):
-        # re-pinned twice (decisions 2026-10-16, the property ban and class
-        # data): no member hides the short name, so no warning
+        # the property ban and class data: no member hides the short name, so no
+        # warning
         ctl    = _Sided._wrap(Node.create("transform", name="ctl"))
         logger = logging.getLogger("rig.spec._base")
         with self.assertRaises(AssertionError):
@@ -228,8 +223,8 @@ class TestAShadowedAttribute(_Case):
         self.assertEqual(str(ctl.side), "ctl.sideWeight")
 
     def test_no_warning_for_a_free_name_or_a_redeclaration(self):
-        """guard. Re-pinned twice (decisions 2026-10-16, the property ban and
-        class data): no member shadows any more, so no declaration warns."""
+        """guard. The property ban and class data: no member shadows, so no
+        declaration warns."""
         ctl    = _Sided._wrap(Node.create("transform", name="ctl"))
         logger = logging.getLogger("rig.spec._base")
         for spec in (Float("weight"), Bool("side"), Bool("side")):  # the last re-declared
@@ -238,8 +233,8 @@ class TestAShadowedAttribute(_Case):
                     ctl << spec
 
     def test_a_method_name_is_no_shadow(self):
-        """decision 2026-10-16, name clashes: node.lock is the plug once the node
-        has the attr, node.lock() the method."""
+        """Name clashes: node.lock is the plug once the node has the attr,
+        node.lock() the method."""
         ctl    = Node.create("transform", name="ctl")
         logger = logging.getLogger("rig.spec._base")
         with self.assertRaises(AssertionError):
@@ -276,16 +271,15 @@ class TestAListOfMethods(_Case):
 
 
 class TestTheShadingCost(_Case):
-    """Mesh.create's shading restore on hard-edged and locked-normal meshes (the review's
-    create_ab: at 8286cb8 every edge hard cost 4.2x the create without normals, 30% hard
-    2.1x, 2000 vertices of locked normals 2.3x). The edge ids now come from the face lists
-    in numpy, each checked by its vertices, and the smoothing is set in one call: about
-    2.6x, 1.75x and 2.1x. The guards leave room for a busy machine; the 1.5x budget of a
-    mostly smooth mesh is test_class_mesh_create's.
+    """Mesh.create's shading restore on hard-edged and locked-normal meshes. The edge ids
+    come from the face lists in numpy, each checked by its vertices, and the smoothing is
+    set in one call: every edge hard costs about 2.6x the create without normals, 30% hard
+    1.75x, 2000 vertices of locked normals 2.1x. The guards leave room for a busy machine;
+    the 1.5x budget of a mostly smooth mesh is test_class_mesh_create's.
 
-    Since the decisions of 2026-11-11 such a sphere serializes with its hard edges named
-    and no normals (``hard_edges``): each budget holds for that data, and for the stored normals
-    a mesh with a locked normal or an older file holds (`_stored`)."""
+    Such a sphere serializes with its hard edges named and no normals (``hard_edges``):
+    each budget holds for that data, and for the stored normals a mesh with a locked normal
+    or an older file holds (`_stored`)."""
 
     def best(self, source, uvs, runs=7):
         import time

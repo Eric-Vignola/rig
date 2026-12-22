@@ -1,20 +1,19 @@
-"""Round 4b, step B1: the forms ``Enum(..., en=...)`` takes (decision).
+"""The forms ``Enum(..., en=...)`` takes.
 
-Pinned (they worked before this round, untested): a colon string
-(``'red:green:blue'``, ``'red=1:green=5'``, used as written), a list and a
-tuple of names (joined with a trailing ``:``, byte for byte as before; the
+Pinned: a colon string (``'red:green:blue'``, ``'red=1:green=5'``, used as
+written), a list and a tuple of names (joined with a trailing ``:``; the
 attribute clone passes such a list, sparse ``'b=10'`` pieces included).
 
-Added: a dict of name -> value (``{'red': 1, 'green': 5}``) and a list of
+Also taken: a dict of name -> value (``{'red': 1, 'green': 5}``) and a list of
 ``(name, value)`` pairs (``[('red', 1), ('green', 5)]``), both
 ``'red=1:green=5'``; names and pairs mix (``['red', ('green', 5)]`` is
 ``'red:green=5'``). ``dv=`` by field name works with every form.
 
 Refused with a TypeError when the spec is made, so before any write: a set or
-a frozenset (no order, so the field values would be arbitrary; it was joined in
-hash order before), an empty list or dict, any other type, and an element that
-is neither a name nor a ``(name, value)`` pair (a name is a non-empty str
-without ``:`` or ``=``, a value an int that is not a bool).
+a frozenset (no order, so the field values would be arbitrary), an empty list
+or dict, any other type, and an element that is neither a name nor a ``(name,
+value)`` pair (a name is a non-empty str without ``:`` or ``=``, a value an int
+that is not a bool).
 """
 
 from maya import cmds
@@ -37,7 +36,7 @@ class TestEnumNameForms(MayaTestCase):
         plug = getattr(self.node, attr)
         return plug.get_enums(), cmds.attributeQuery(attr, node="en_t", listEnum=True)
 
-    # -- the four forms that worked before this round (pins) -- #
+    # -- the colon strings, the list and the tuple of names (pins) -- #
 
     def test_existing_forms_are_unchanged(self):
         cases = (
@@ -66,7 +65,7 @@ class TestEnumNameForms(MayaTestCase):
         self.assertEqual(Enum("e", en=["a", "b=10", "c"]).kargs["en"], "a:b=10:c:")
         self.assertEqual(Enum("e", en=["X", "-X"]).kargs["en"], "X:-X:")
 
-    # -- the dict and the (name, value) pairs (added) -- #
+    # -- the dict and the (name, value) pairs -- #
 
     def test_dict_and_pairs_declare_valued_fields(self):
         cases = (

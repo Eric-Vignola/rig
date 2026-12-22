@@ -1,39 +1,36 @@
-"""Round 4a, step SF: small fixes independent of the node merge.
+"""Rotate orders by name, operand shapes, same-plug ``==``, ``List`` and ``Node``.
 
-* A rotate order takes one of the six rotate-order names (decision S3 Q1):
+* A rotate order takes one of the six rotate-order names:
   ``"xyz"`` .. ``"zyx"`` map to 0-5 before the function runs, and any other
   str raises TypeError before any node or container is created.
-* ``functions.searchsorted`` checks ``side=`` before it creates its container
-  (decision S3 Q5).
-* Operand shapes (F14): a set, frozenset or dict operand raises TypeError before
+* ``functions.searchsorted`` checks ``side=`` before it creates its container.
+* Operand shapes: a set, frozenset or dict operand raises TypeError before
   anything is built, and an iterator operand (generator, map, zip, iter, an
   itertools object) is read into a list first, so it memoizes like the list.
 * A memo entry that returned a typed attribute (``Node("a").find_attr("tx")``)
   keeps its node's handle, like a Plug's, so a delete, a new scene or a
-  reference unload drops it (decision S4 Q5).
+  reference unload drops it.
 * Every Plug operator is checked by one frame (``_checking_operands``).
 
-Round 4a, step X1 (decision X1): ``p == q`` / ``p != q`` of two objects of one
-Maya plug fold to ``True`` / ``False`` and build no node, unless constant
-folding is off (``force_nodes()``); different plugs build the condition node.
-A dict / set lookup through a second object of a plug builds nothing (round-3
-F10), and a plain list scan still compares every different plug it passes.
+``p == q`` / ``p != q`` of two objects of one Maya plug fold to ``True`` /
+``False`` and build no node, unless constant folding is off
+(``force_nodes()``); different plugs build the condition node. A dict / set
+lookup through a second object of a plug builds nothing, and a plain list scan
+still compares every different plug it passes.
 
-Round 4a, step M6: the list class is ``List`` (repr ``List([...])``), and
-``in`` / ``index`` / ``count`` / ``remove`` read a plain str probe as the Maya
-plug it names (decision S3 Q4). Step R1 removed its former name ``PlugList``:
-``from rig import PlugList`` is an ImportError, and no package module,
-export or message names it.
+The list class is ``List`` (repr ``List([...])``), and ``in`` / ``index`` /
+``count`` / ``remove`` read a plain str probe as the Maya plug it names. Its
+former name ``PlugList`` is removed: ``from rig import PlugList`` is an
+ImportError, and no package module, export or message names it.
 
-Round 4a, step M10 (spec S5): a named spec's plug is owned by the node object
-it was applied to, ``(node << Float("x")).node is node``, and by the node object
-a Plug target holds (``plug << Float("x")``), named for cmds through the path
-that node holds.
+A named spec's plug is owned by the node object it was applied to,
+``(node << Float("x")).node is node``, and by the node object a Plug target
+holds (``plug << Float("x")``), named for cmds through the path that node holds.
 
-Round 4a, step R2: ``Node`` is the only node factory; ``PyNode`` was removed
+``Node`` is the only node factory; ``PyNode`` is removed
 (``from rig.nodetypes import PyNode`` is an ImportError and no package module
 names it). ``Node(x)``'s full input table, the private cast core, and
-``Node.create`` (a registered type's typed create, with D13's opt-outs; any
+``Node.create`` (a registered type's typed create, with its scope opt-outs; any
 other type ``container.createNode``) and ``Node.find_all`` are pinned in
 ``TestNodeOnly``.
 """
@@ -177,7 +174,7 @@ class TestRotateOrderNames(_SceneCase):
         self.assertEqual(operands_module._ROTATE_ORDERS, dict(zip(_NAMES, range(6))))
 
     def test_names_match_like_an_enum_plug(self):
-        # one loose rule (2026-09-28): a function takes every spelling an
+        # one loose rule: a function takes every spelling an
         # enum plug takes, and both give the same rotate order
         wm = self.t.worldMatrix[0]
         for spelling, order in (("XYZ", 0), (" xyz", 0), ("Zyx", 5), ("ZXY ", 2), ("x_z_y", 3), ("Y-X-Z", 4)):
@@ -255,7 +252,7 @@ class TestSearchsortedSide(_SceneCase):
     """``side=`` is checked before the searchsorted container is created."""
 
     def test_both_sides_and_both_return_kinds(self):
-        # the values v2.0.0a2 and round 3 give (tokens 0, 1, 2)
+        # the values v2.0.0a2 gives (tokens 0, 1, 2)
         expected = {
             -1:  (0, 0, 0, 0),
             0.5: (0, 0, 1, 1),
@@ -579,7 +576,7 @@ class TestMemoHandleOfTypedAttr(MayaTestCase):
         self.assertIs(memo(), first)
         self.assertEqual(memo.calls, 1)
         cmds.delete("a")  # freed
-        # re-pinned (round 4b NC1): Node()'s miss is NodeNotFoundError, a TypeError
+        # Node()'s miss is NodeNotFoundError, a TypeError
         with self.assertRaisesRegex(TypeError, "^no node named 'a'$"):
             memo()
         self.assertEqual(memo.calls, 2)
@@ -617,7 +614,7 @@ class TestMemoHandleOfTypedAttr(MayaTestCase):
             self.assertEqual(first.get(), 2.0)
             # deleted to the undo queue: the entry is stale, recomputed
             cmds.delete("a")
-            # re-pinned (round 4b NC1): NodeNotFoundError, a TypeError
+            # NodeNotFoundError, a TypeError
             with self.assertRaisesRegex(TypeError, "^no node named 'a'$"):
                 memo()
             self.assertEqual(memo.calls, 2)
@@ -639,7 +636,7 @@ class TestMemoHandleOfTypedAttr(MayaTestCase):
             first = memo()
             cmds.file(new=True, force=True)
             self.assertFalse(memo.holds(first))
-            # re-pinned (round 4b NC1): NodeNotFoundError, a TypeError
+            # NodeNotFoundError, a TypeError
             with self.assertRaisesRegex(TypeError, "^no node named 'a'$"):
                 memo()
             cmds.file(path, open=True, force=True)
@@ -666,7 +663,7 @@ class TestMemoHandleOfTypedAttr(MayaTestCase):
             cmds.file(unloadReference="refRN")
             # pruned by the unload callback: the stale typed attr is never returned
             self.assertFalse(memo.holds(first))
-            # re-pinned (round 4b NC1): NodeNotFoundError, a TypeError
+            # NodeNotFoundError, a TypeError
             with self.assertRaisesRegex(TypeError, "^no node named 'ref:refT'$"):
                 memo()
             self.assertEqual(memo.calls, 2)
@@ -716,7 +713,7 @@ class _Nothing:
 
 
 # --------------------------------------------------------------------- #
-#  Step X1: same-plug == / != fold (decision X1; resolves round-3 F10)
+#  same-plug == / != fold
 # --------------------------------------------------------------------- #
 
 
@@ -749,7 +746,7 @@ class _FoldingOff:
 class TestSamePlugFold(_SceneCase):
     """``p == q`` / ``p != q`` of two objects of one Maya plug are ``True`` /
     ``False`` and build nothing (unless constant folding is off); different
-    plugs build the condition node as before."""
+    plugs build the condition node."""
 
     def _assert_folds(self, p, q):
         self.assertIsNot(p, q)
@@ -895,7 +892,7 @@ class TestSamePlugFold(_SceneCase):
                 self.assertEqual(_new(before), [])
 
     def test_dict_set_and_list_lookups_build_nothing(self):
-        # round-3 F10: a lookup through a second Plug object of one plug
+        # a lookup through a second Plug object of one plug
         t      = self.t
         before = _scene()
         self.assertEqual({t.tx: 1}[t.tx], 1)
@@ -937,7 +934,7 @@ class TestSamePlugFold(_SceneCase):
         self.assertEqual(cmds.nodeType(condition(t.tx == u.tx, a, b).get_node()), "condition")
 
     def test_the_result_type_depends_on_the_data(self):
-        # CR-17, written into decision X1: one plug gives a bool, two a Plug
+        # one plug gives a bool, two a Plug
         t, u = self.t, self.u
         same, other = t.tx == t.tx, t.tx == u.tx
         self.assertIs(same, True)
@@ -1004,7 +1001,7 @@ class TestSamePlugFold(_SceneCase):
 
 
 # --------------------------------------------------------------------- #
-#  Step M6: List (step R1: its former name PlugList is gone)
+#  List (its former name PlugList is gone)
 # --------------------------------------------------------------------- #
 
 
@@ -1023,7 +1020,7 @@ def _names_pluglist(path):
 
 
 class TestListName(_SceneCase):
-    """``List`` is the class's only name: ``PlugList`` was removed (step R1)."""
+    """``List`` is the class's only name: ``PlugList`` is removed."""
 
     def test_pluglist_is_gone(self):
         import importlib
@@ -1070,7 +1067,7 @@ class TestListName(_SceneCase):
 
     def test_no_package_module_names_pluglist(self):
         """No .py file of the package outside the tests mentions PlugList: no
-        name, string, docstring or comment (the .md docs are the docs step's)."""
+        name, string, docstring or comment."""
         import rig
 
         root  = os.path.dirname(os.path.abspath(rig.__file__))
@@ -1153,7 +1150,7 @@ class TestListName(_SceneCase):
 
 class TestListStrProbe(_SceneCase):
     """``"a.tx" in List([...])`` reads the str as the Maya plug it names and
-    compares identity (decision S3 Q4); ``index`` / ``count`` / ``remove``
+    compares identity; ``index`` / ``count`` / ``remove``
     agree; nothing is built."""
 
     def _assert_finds(self, probe, element, others=()):
@@ -1217,7 +1214,7 @@ class TestListStrProbe(_SceneCase):
         self.assertEqual(_new(before), [])
 
     def test_through_another_instance_path(self):
-        # E3: one Maya plug, whatever path names it
+        # one Maya plug, whatever path names it
         n1, n2 = _instanced()
         for label, probe, element in (
             ("|T1|S.v for |T2|S", "|T1|S.v", n2.v),
@@ -1233,7 +1230,7 @@ class TestListStrProbe(_SceneCase):
         self._assert_misses("S.worldMatrix[0]", List([n1.worldMatrix[1]]))
 
     def test_components(self):
-        # E6: a component name is the plug of its storage
+        # a component name is the plug of its storage
         plane = cmds.nurbsPlane(name="np", degree=3, patchesU=1, patchesV=1, ch=False)[0]
         shape = cmds.listRelatives(plane, shapes=True)[0]
         cmds.polyCube(name="box", ch=False)
@@ -1258,7 +1255,7 @@ class TestListStrProbe(_SceneCase):
                 self._assert_misses(probe, List([element]))
 
     def test_a_container_published_plug(self):
-        # E5: the published name on the container is the plug it publishes
+        # the published name on the container is the plug it publishes
         set_options(flatten_containers=False)
         with container("outer"):
             n = Node.create("transform", name="holder")
@@ -1350,11 +1347,10 @@ class TestListStrProbe(_SceneCase):
         self._assert_misses("a.tx", items)
 
     def test_a_deleted_element(self):
-        # E1: a plug of a node deleted to the undo queue is read nowhere; the
+        # a plug of a node deleted to the undo queue is read nowhere; the
         # undo brings it back; a new node of its name is another plug.
-        # Re-pinned (decisions 1A-4A and 6C 2026-10-17, the List rule): a
-        # List holding the deleted element raises the List error at every probe
-        # (it skipped the element with a warning)
+        # A List holding the deleted element raises the List error at every
+        # probe (the List rule)
         cmds.undoInfo(state=True, infinity=True)
         try:
             cmds.createNode("transform", name="gone")
@@ -1387,7 +1383,7 @@ class TestListStrProbe(_SceneCase):
             cmds.undoInfo(state=False)
 
     def test_a_deleted_dynamic_attr(self):
-        # E7: the attribute of the held element is freed
+        # the attribute of the held element is freed
         cmds.addAttr("t", ln="knob", at="double")
         items = List([self.t.knob])
         cmds.deleteAttr("t.knob")
@@ -1398,7 +1394,7 @@ class TestListStrProbe(_SceneCase):
         self._assert_finds("t.knob", self.t.knob)
 
     def test_a_freed_element(self):
-        # E2: a new scene or a file open frees the node of the held element
+        # a new scene or a file open frees the node of the held element
         folder = tempfile.mkdtemp(prefix="rig_r4a_list_")
         path   = os.path.join(folder, "held.ma").replace("\\", "/")
         try:
@@ -1413,9 +1409,8 @@ class TestListStrProbe(_SceneCase):
                     items = List([Node("t").tx, Node("u").tx])
                     free()
                     before = _scene()
-                    # re-pinned (decisions 1A-4A and 6C 2026-10-17, the
-                    # List rule): a List holding a freed element raises the List
-                    # error at every probe, reading nothing (it skipped it)
+                    # a List holding a freed element raises the List error at
+                    # every probe, reading nothing (the List rule)
                     freed = r"^List element \[0\] Plug\(\"t.translateX\", deleted\) belongs to a node that was deleted and freed: this List can no longer be used"
                     for probe in ("t.tx", "nope.tx", "u.translateX"):
                         with self.assertRaisesRegex(RuntimeError, freed):
@@ -1445,7 +1440,7 @@ def _same_plug(a, b):
 
 
 class TestOwnerBoundSpecApply(MayaTestCase):
-    """M10 (spec S5): a named spec's plug is owned by the node object it was
+    """A named spec's plug is owned by the node object it was
     applied to (``(node << Float("x")).node is node``, as ``node.x.node`` is),
     and, for a Plug target, by the node object the plug holds. Its str buffer
     names the node as ``str(node)`` does (through the path it holds)."""
@@ -1458,7 +1453,7 @@ class TestOwnerBoundSpecApply(MayaTestCase):
         self.assertIs(type(plug),          Plug)
         self.assertIs(plug.get_node(),     node)
         self.assertIs(vars(plug)["_node"], node)
-        # re-pinned (round 5 NW6, F17): an owned plug holds its owner's handle
+        # an owned plug holds its owner's handle
         # (it took none of its own)
         self.assertIs(vars(plug)["_handle"], vars(node)["_objhandle"])
         self.assertEqual(str.__str__(plug), f"{node}.{name}")
@@ -1467,8 +1462,8 @@ class TestOwnerBoundSpecApply(MayaTestCase):
         self.assertTrue(_same_plug(plug, same))
         self.assertEqual(hash(plug), hash(same))
         self.assertEqual(tuple(vars(plug)), tuple(vars(same)))
-        # re-pinned (round 5 AF, lead decision 2026-10-02, option c): each plug
-        # holds its own handle of the attribute (no table, so not one object)
+        # each plug holds its own handle of the attribute (no table, so not one
+        # object)
         handles = (vars(plug)["_attrh"], vars(same)["_attrh"])
         self.assertEqual([h is None for h in handles], [handles[0] is None] * 2)
         if handles[0] is not None:
@@ -1498,7 +1493,7 @@ class TestOwnerBoundSpecApply(MayaTestCase):
                     self.assertEqual(plug, node.find_attr("rename"))
                 else:
                     self._assert_owned(plug, node, name)
-                # a dynamic attr: the handle of its attribute (re-pinned, NW6)
+                # a dynamic attr: the handle of its attribute
                 self.assertTrue(vars(plug)["_attrh"].isAlive())
         self.assertEqual(node.kd.get(), 2.5)
         # a compound spec gives its parent plug, whose children are owned too
@@ -1525,13 +1520,12 @@ class TestOwnerBoundSpecApply(MayaTestCase):
         self._assert_owned(kept, node, "k")
         self.assertEqual(kept.get(), 7.0)
         # a static attr: a declaration adds a dynamic attribute, so it is
-        # refused before any edit (round 4b FIX; it returned the static plug)
+        # refused before any edit
         before = set(cmds.ls())
         with self.assertRaisesRegex(TypeError, r"'held\.tx' is a static attribute of the transform"):
             node << Float("tx", overwrite=False)
         self.assertEqual(set(cmds.ls()), before)
         # a real (static) attr named like a component alias: refused as well
-        # (round 4b FIX; it returned the plug the name names)
         cmds.polyCube(name="box", constructionHistory=False)
         shape  = Node("boxShape")
         before = set(cmds.ls())
@@ -1614,7 +1608,7 @@ class TestOwnerBoundSpecApply(MayaTestCase):
                 found = spec_base._plug_of(str(node), name, node)
                 self.assertIs(type(found), Plug)
                 self.assertIsNone(vars(found)["_node"])
-                # re-pinned (round 5 NW6): it holds the node's own handle
+                # it holds the node's own handle
                 self.assertIs(vars(found)["_handle"], vars(node)["_objhandle"])
                 self.assertTrue(_same_plug(found, same()))
         cmds.createNode("transform", name="held")
@@ -1654,7 +1648,7 @@ class TestOwnerBoundSpecApply(MayaTestCase):
         self.assertEqual(str(box.bk), "box.bk")
 
     def test_an_instanced_target(self):
-        # E3: named through the path the node object holds
+        # named through the path the node object holds
         from rig.spec import Vector
 
         s1, s2 = _instanced()
@@ -1682,7 +1676,7 @@ class TestOwnerBoundSpecApply(MayaTestCase):
             cmds.undoInfo(state=False)
 
     def test_a_deleted_dynamic_attr(self):
-        # E7: the held spec plug raises once the delete leaves the undo queue
+        # the held spec plug raises once the delete leaves the undo queue
         node, _ = _owned_spec_scene()
         cmds.undoInfo(state=True, infinity=True)
         try:
@@ -1690,7 +1684,7 @@ class TestOwnerBoundSpecApply(MayaTestCase):
             cmds.deleteAttr("held.gone")
             cmds.flushUndo()
             for label, op in (
-                # (re-pinned, decision 6C 2026-10-17: a plug's name as rig reads it, `_name_of`; str() is marked)
+                # (a plug's name as rig reads it, `_name_of`; str() is marked)
                 ("str", _name_of),
                 ("get", lambda p: p.get()),
                 ("<<", lambda p: p << 1.0),
@@ -1708,7 +1702,6 @@ class TestOwnerBoundSpecApply(MayaTestCase):
             cmds.undoInfo(state=False)
 
     def test_an_undone_add_and_a_deleted_node(self):
-        # E1
         node, _ = _owned_spec_scene()
         cmds.undoInfo(state=True, infinity=True)
         try:
@@ -1732,7 +1725,7 @@ class TestOwnerBoundSpecApply(MayaTestCase):
             # a node that took the name is never reached
             cmds.createNode("transform", name="held")
             with self.assertRaisesRegex(RuntimeError, r"^held already deleted!$"):
-                _name_of(kept)  # (re-pinned, decision 6C 2026-10-17: a plug's name as rig reads it, `_name_of`; str() is marked)
+                _name_of(kept)  # (a plug's name as rig reads it, `_name_of`; str() is marked)
             cmds.undo()
             cmds.undo()
             self.assertEqual(kept.get(), 0.0)
@@ -1746,7 +1739,7 @@ class TestOwnerBoundSpecApply(MayaTestCase):
             cmds.undoInfo(state=False)
 
     def test_a_freed_node(self):
-        # E2: a new scene, a file open that reuses the names, a reference unload
+        # a new scene, a file open that reuses the names, a reference unload
         folder = tempfile.mkdtemp(prefix="rig_r4a_spec_")
         path   = os.path.join(folder, "held.ma").replace("\\", "/")
         try:
@@ -1767,7 +1760,7 @@ class TestOwnerBoundSpecApply(MayaTestCase):
                     before = _scene()
                     with self.assertRaisesRegex(RuntimeError, _FREED):
                         node << Float("k2")
-                    # (re-pinned, decision 6C 2026-10-17: a plug's name as rig reads it, `_name_of`; str() is marked)
+                    # (a plug's name as rig reads it, `_name_of`; str() is marked)
                     for op in (_name_of, lambda p: p.get(), lambda p: p << 1.0):
                         with self.assertRaisesRegex(RuntimeError, _FREED):
                             op(plug)
@@ -1790,7 +1783,7 @@ class TestOwnerBoundSpecApply(MayaTestCase):
             shutil.rmtree(folder, ignore_errors=True)
 
     def test_a_memoized_spec_plug(self):
-        # E9: a memo entry that returned a spec's plug keeps its node's handle
+        # a memo entry that returned a spec's plug keeps its node's handle
         _owned_spec_scene()
         calls = []
         count = len(memoize_module._ALL_MEMOIZED)
@@ -1809,7 +1802,7 @@ class TestOwnerBoundSpecApply(MayaTestCase):
         handles = []
         memoize_module._collect_handles(first, handles)
         self.assertEqual(len(handles), 1)
-        # re-pinned (round 5 NW6): the node handle is `_objhandle`
+        # the node handle is `_objhandle`
         self.assertEqual(handles[0].hashCode(), vars(first.get_node())["_objhandle"].hashCode())
         self.assertIs(spec_plug(0), first)
         self.assertEqual(len(calls), 1)
@@ -1845,9 +1838,9 @@ def _mplug(name):
 
 
 class TestNodeOnly(_SceneCase):
-    """``Node`` is the only node factory: ``PyNode`` was removed (step R2). The
+    """``Node`` is the only node factory: ``PyNode`` is removed. The
     typed cast is the private ``nodetypes._base._cast``; ``Node.create`` runs a
-    registered type's typed create (D13 opt-outs kept) and ``container.createNode``
+    registered type's typed create (scope opt-outs kept) and ``container.createNode``
     for any other type; ``Node.find_all`` is the former ``PyNode.find_all``."""
 
     def setUp(self):
@@ -1924,7 +1917,7 @@ class TestNodeOnly(_SceneCase):
 
     def test_no_package_module_names_pynode(self):
         """No .py file of the package outside the tests mentions PyNode: no
-        name, string, docstring or comment (the .md docs are the docs step's)."""
+        name, string, docstring or comment."""
         import rig
 
         root  = os.path.dirname(os.path.abspath(rig.__file__))
@@ -2008,8 +2001,7 @@ class TestNodeOnly(_SceneCase):
                 self.assertIs(type(result), cls)
                 self.assertEqual(str(result), name)
                 self.assertIsInstance(result, Node)
-        # what names no node raises NodeNotFoundError, a TypeError (re-pinned,
-        # round 4b NC1: it was the cast's "No object matches name"); a non-name
+        # what names no node raises NodeNotFoundError, a TypeError; a non-name
         # the cast's ValueError
         for label, value in (("missing", "nope"), ("missing, dotted", "nope.tx"),
                              ("empty", ""), ("no node before the dot", ".tx")):
@@ -2094,8 +2086,7 @@ class TestNodeOnly(_SceneCase):
         self.assertIs(type(md), DGNode)
         self.assertEqual(str(md), "md")
         # the GC ownership of a utility type, as container.createNode gives it
-        # (re-pinned, round 6 decision: the in-session cleanup registry,
-        # no __rig__ tag by default)
+        # (the in-session cleanup registry, no __rig__ tag by default)
         from rig._internal.container import _is_rig_owned
 
         self.assertTrue(_is_rig_owned("md"))
@@ -2137,7 +2128,7 @@ class TestNodeOnly(_SceneCase):
         Node.create("transform", name="selected")
         self.assertEqual(cmds.ls(selection=True), ["selected"])
         set_options(skip_selection=True)
-        # a typed create outside a scope still selects, as before (D13)
+        # a typed create outside a scope still selects
         Transform.create(name="typed")
         self.assertEqual(cmds.ls(selection=True), ["typed"])
 

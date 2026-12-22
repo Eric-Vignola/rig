@@ -1,9 +1,8 @@
 """Tests for materials through the membership grammar (the shader node classes
-of ``rig.nodetypes``; the module these tests were named for, retired by the
-decision of 2026-10-22, held them until then).
+of ``rig.nodetypes``; the retired module these tests were named for held them).
 
-Round 4b (NC7): a material is a node. ``Blinn("red")`` refers to a blinn
-that exists (NodeNotFoundError before any write when it does not),
+A material is a node. ``Blinn("red")`` refers to a blinn that exists
+(NodeNotFoundError before any write when it does not),
 ``Blinn.define("red", ...)`` finds it or makes its network and
 ``Blinn.create(name=...)`` always makes a new one; the shader node on the
 right of ``<<`` assigns, ``-node`` removes, ``Material()`` / ``Blinn()`` is
@@ -64,7 +63,7 @@ def _names(nodes):
 def _check_transparency_remap(test, shape, material):
     """Feed a driver double3 wherever the texture's outTransparency (or a child) feeds the
     image examples' remap, then check material.transparency = tex * gain + bias per channel,
-    gain = 1 - (1 - alpha) * opacity, bias = 1 - opacity (decision 3A)."""
+    gain = 1 - (1 - alpha) * opacity, bias = 1 - opacity."""
     texture = cmds.listConnections(f"{material}.color", source=True, destination=False)[0]
     driver  = cmds.createNode("transform", name="transparency_driver")
     cmds.addAttr(driver, longName="tr", attributeType="double3")
@@ -112,8 +111,8 @@ class TestMaterialConstruction(MayaTestCase):
 
     def test_construction_makes_no_maya_calls(self):
         """Historical id (v2.0.0a2): pinned that a lazy material spec made zero
-        Maya calls; it now pins that a reference and the tokens write nothing
-        (round 4b NC7: a material is a node; Blinn("x") refers, never creates)."""
+        Maya calls; it pins that a reference and the tokens write nothing (a
+        material is a node; Blinn("x") refers, never creates)."""
         red    = Blinn.define("red", color=(1, 0, 0), diffuse=0.5)
         before = set(cmds.ls())
         values = [Blinn("red"), Material("red"), Material(), Lambert(), Default(), -red, -Default()]
@@ -126,7 +125,7 @@ class TestMaterialConstruction(MayaTestCase):
         self.assertEqual(repr(values[0]), 'Blinn("red")')
         self.assertEqual(cmds.getAttr("red.color")[0], (1.0, 0.0, 0.0))
         self.assertAlmostEqual(cmds.getAttr("red.diffuse"), 0.5)
-        # re-pinned (decision 2026-10-16): removes / purges are private; a token's name is str(token), it has no .name
+        # removes / purges are private; a token's name is str(token), it has no .name
         self.assertTrue(values[2]._purges)
         self.assertEqual(repr(values[2]), "Material()")
         self.assertEqual(repr(values[3]), "Lambert()")
@@ -150,7 +149,7 @@ class TestMaterialConstruction(MayaTestCase):
         # Material() / Blinn() are the kind token (Material(None) is refused);
         # Default() is initialShadingGroup's node
         for purge in (Material(), Blinn(), Lambert()):
-            # re-pinned (decision 2026-10-16): removes / purges are private; a token's name is str(token), it has no .name
+            # removes / purges are private; a token's name is str(token), it has no .name
             self.assertTrue(purge._purges)
             self.assertFalse(hasattr(purge, "name"))
         self.assertEqual(repr(Blinn()), "Blinn()")
@@ -194,12 +193,12 @@ class TestMaterialConstruction(MayaTestCase):
 
     def test_negation_keeps_the_options(self):
         """Historical id (v2.0.0a2): pinned -spec keeping the spec's options
-        (attrs, unique, update, container); it now pins that -node is the
-        removal token of that node, which it reads at each use (round 4b NC7:
-        the node is the whole state)."""
+        (attrs, unique, update, container); it pins that -node is the removal
+        token of that node, which it reads at each use (the node is the whole
+        state)."""
         red     = Blinn.define("red")
         removal = -red
-        # re-pinned (decision 2026-10-16): removes / purges are private; a token's name is str(token), it has no .name
+        # removes / purges are private; a token's name is str(token), it has no .name
         self.assertTrue(removal._remove)
         self.assertEqual(str(removal), "red")
         self.assertEqual(repr(removal), '-Blinn("red")')
@@ -211,7 +210,7 @@ class TestMaterialConstruction(MayaTestCase):
 
     def test_methods_refuse_removal_and_purge_copies(self):
         """Historical id (v2.0.0a2): pinned the spec methods refusing a removal
-        or purge copy; it now pins that a token is no material: its methods and
+        or purge copy; it pins that a token is no material: its methods and
         plugs are the node's (AttributeError naming it), nothing written."""
         red    = Blinn.define("x")
         before = set(cmds.ls())
@@ -263,8 +262,8 @@ class TestMaterialCreate(MayaTestCase):
 
     def test_spec_state_is_unchanged_by_use(self):
         """Historical id (v2.0.0a2): pinned a spec's state unchanged by its use;
-        it now pins the node's (round 4b NC7): the same name, class, uuid and
-        network after three assignments."""
+        it pins the node's: the same name, class, uuid and network after three
+        assignments."""
         red   = Blinn.define("red", color=(1, 0, 0))
         state = (red.get_name(), type(red), repr(red), red.get_uuid(), str(red.get_engine()))
         self.cube       << red
@@ -318,8 +317,8 @@ class TestMaterialCreate(MayaTestCase):
 
     def test_unique_builds_a_fresh_network_per_lshift(self):
         """Historical id (v2.0.0a2): pinned unique=True building a fresh network
-        per '<<'; it now pins Lambert.create, which always makes a new network
-        (round 4b NC7: the unique=True job is a verb)."""
+        per '<<'; it pins Lambert.create, which always makes a new network (the
+        unique=True job is a verb)."""
         other = _cube("other")
         first = Lambert.create(name="plane", diffuse=0)
         self.cube << first
@@ -359,9 +358,9 @@ class TestMaterialCreate(MayaTestCase):
 
     def test_wrap_an_existing_shader_a_bare_one_and_an_engine(self):
         """Historical id (v2.0.0a2): pinned the spec wrapping an existing shader,
-        a bare one and an engine; it now pins the shader and engine nodes
-        (round 4b NC7): lambert1 builds lambert1SG (ADD C12), a bare shader gets
-        <shader>SG, an engine node is exactly that engine."""
+        a bare one and an engine; it pins the shader and engine nodes: lambert1
+        builds lambert1SG, a bare shader gets <shader>SG, an engine node is
+        exactly that engine."""
         # any existing surface shader; a class asserts its exact type
         result = self.cube << Material("lambert1")
         self.assertIs(result, self.cube)
@@ -388,8 +387,8 @@ class TestMaterialCreate(MayaTestCase):
         self.assertEqual(_members("bareSG"), ["cubeShape"])
         self.assertEqual(Default().get_material(), Node(default_shader()))
         self.assertEqual(Default(), Material(default_shader()).get_engine())
-        # an engine node is exactly that engine, a shaderless one too (round 4b
-        # FIX); the particle engine is refused
+        # an engine node is exactly that engine, a shaderless one too; the
+        # particle engine is refused
         empty  = cmds.sets(renderable=True, noSurfaceShader=True, empty=True, name="emptySG")
         before = set(cmds.ls())
         with self.assertRaisesRegex(TypeError, "particle"):
@@ -403,10 +402,10 @@ class TestMaterialCreate(MayaTestCase):
 
     def test_warns_when_maya_keeps_another_name(self):
         """Historical id (v2.0.0a2): pinned the warning when Maya kept another
-        name than the spec's; it now pins that Blinn.define refuses it before
-        any write (round 4b CC-4, the rename predicted: 'shared' is a Maya
-        namespace), that Blinn.create takes Maya's name, and define's name
-        checks before any call."""
+        name than the spec's; it pins that Blinn.define refuses it before any
+        write (the rename predicted: 'shared' is a Maya namespace), that
+        Blinn.create takes Maya's name, and define's name checks before any
+        call."""
         # 'shared' is a Maya namespace: shadingNode(name='shared') makes 'shared1'
         before = set(cmds.ls())
         with mock.patch.object(cmds, "warning") as warning:
@@ -428,9 +427,8 @@ class TestMaterialCreate(MayaTestCase):
             self.assertEqual(str(Blinn.define(good)), good)
 
     def test_build_creates_without_a_target(self):
-        """Historical id (v2.0.0a2): pinned spec.build(); it now pins
-        Blinn.define making the network without any assignment, and finding it
-        again (round 4b NC7)."""
+        """Historical id (v2.0.0a2): pinned spec.build(); it pins Blinn.define
+        making the network without any assignment, and finding it again."""
         lib = Blinn.define("lib", color=(0, 1, 0))
         self.assertIsInstance(lib, Blinn)
         self.assertEqual(str(lib), "lib")
@@ -461,9 +459,9 @@ class TestMaterialHandle(MayaTestCase):
 
     def test_handle_is_find_only(self):
         """Historical id (v2.0.0a2): pinned the spec as a find-only handle
-        (node, engine and forwarded plugs raising until built); it now pins the
-        reference (round 4b NC7): Blinn("red") raises before red exists and
-        writes nothing, and once made the node is the handle, its plugs native."""
+        (node, engine and forwarded plugs raising until built); it pins the
+        reference: Blinn("red") raises before red exists and writes nothing, and
+        once made the node is the handle, its plugs native."""
         before = set(cmds.ls())
         with self.assertRaisesRegex(NodeNotFoundError, "no blinn named 'red'"):
             Blinn("red")
@@ -586,16 +584,16 @@ class TestMaterialAssign(MayaTestCase):
             lat << self.red
         with self.assertRaisesRegex(TypeError, r"without faces.*Material\.of"):
             srf >> self.red
-        # a query answers by contents (round 4b FIX): a curve wears no material
+        # a query answers by contents: a curve wears no material
         self.assertNotIn(crv, self.red)
         self.assertEqual(set(cmds.ls()), before)
 
     def test_a_plug_on_a_transform_with_a_control_curve_skips_it_too(self):
         """Historical id (v2.0.0a2): pinned an attribute plug of a transform with
-        a control curve standing for the transform (the curve skipped); it now
-        pins that plug refused on '<<', '>>' and of before any write
-        (decision Q4 option A: the node is the member), and the transform on the
-        left skipping the curve ('in' reads the plug as the transform)."""
+        a control curve standing for the transform (the curve skipped); it pins
+        that plug refused on '<<', '>>' and of before any write (the node is the
+        member), and the transform on the left skipping the curve ('in' reads
+        the plug as the transform)."""
         crv = cmds.circle(name="crv", ch=False)[0]
         cmds.parent(_shape(crv), str(self.cube), shape=True, relative=True)
         cmds.delete(crv)
@@ -630,7 +628,7 @@ class TestMaterialAssign(MayaTestCase):
         self.assertIs(result, self.cube)
         self.assertEqual(_members("redSG"), ["cubeShape"])
         self.assertEqual(_names(Material.of(self.cube)), ['Blinn("red")'])
-        # re-pinned (decision 2026-10-22, the shade module retired): Material.of
+        # Material.of
         self.assertEqual([str(x) for x in Material.of(self.cube)], ["red"])
         np.testing.assert_array_equal(self.cube >> self.red, np.arange(6))
         self.cube << -self.red
@@ -645,7 +643,7 @@ class TestMaterialAssign(MayaTestCase):
             lone << self.red
         with self.assertRaisesRegex(TypeError, "nurbsCurve, not a shadeable"):
             List([self.cube, lone]) << self.red
-        # a query answers by contents (round 4b FIX): a curve wears none
+        # a query answers by contents: a curve wears none
         self.assertEqual(Material.of(lone),    [])
         self.assertEqual(set(cmds.ls()),       before)
         self.assertEqual(_engines(self.shape), [])
@@ -692,11 +690,10 @@ class TestMaterialAssign(MayaTestCase):
 
     def test_an_attribute_plug_stands_for_its_node(self):
         """Historical id (v2.0.0a2): pinned an attribute plug standing for its
-        node on '<<', '>>' and of; it now pins it refused there before any
-        write (decision Q4 option A: the node is the member), while 'in'
-        still reads a plug as its node and component plugs stay members (the
-        retired shade module's materials() read one too; re-pinned,
-        decision 2026-10-22: Material.of reads the node)."""
+        node on '<<', '>>' and of; it pins it refused there before any write
+        (the node is the member), while 'in' still reads a plug as its node and
+        component plugs stay members (the retired shade module's materials()
+        read one too; Material.of reads the node)."""
         before = set(cmds.ls())
         joint  = Node.create("joint", name="joint1")
         for label, call in (
@@ -754,7 +751,7 @@ class TestMaterialRemove(MayaTestCase):
         np.testing.assert_array_equal(self.cube >> self.red, [3, 4, 5])
         self.assertEqual(_names(Material.of(self.cube.f[0])), [])
         # faces in no engine: repair re-homes exactly those
-        fixed = ShadingEngine.repair(self.cube)   # re-pinned (decision 2026-10-22, the shade module retired)
+        fixed = ShadingEngine.repair(self.cube)
         self.assertEqual([str(x) for x in fixed], ["cubeShape"])
         self.assertEqual(_members(ISG),           ["cube.f[0:2]"])
         self.assertEqual(_members("redSG"),       ["cube.f[3:5]"])
@@ -804,7 +801,7 @@ class TestMaterialRemove(MayaTestCase):
         self.assertEqual(_members("redSG"), [])
         self.assertEqual(_members("blueSG"), [])
         self.assertEqual(_names(Material.of(self.cube)), [])
-        # re-pinned (decision 2026-10-22, the shade module retired): the mesh's own bindings
+        # the mesh's own bindings
         self.assertEqual(Node(self.shape).get_material_bindings(), [])
         result = self.cube << Default()
         self.assertIs(result, self.cube)
@@ -956,8 +953,8 @@ class TestMaterialQuery(MayaTestCase):
                 got = lhs >> cls()
                 self.assertIsInstance(got, list)
                 self.assertEqual(_names(got), _names(cls.of(lhs)))
-        # re-pinned (round 4b NC6): an attribute plug on the left is refused
-        # (the node is the member), on '>>' and of alike
+        # an attribute plug on the left is refused (the node is the member), on
+        # '>>' and of alike
         for cls in (Material, Blinn, Lambert):
             with self.assertRaisesRegex(TypeError, "is a plug; membership takes the node"):
                 self.cube.tx >> cls()
@@ -966,7 +963,7 @@ class TestMaterialQuery(MayaTestCase):
         self.assertEqual(
             _names(self.cube >> Material()), [DEFAULT, 'Blinn("red")', 'Lambert("skin")']
         )
-        # re-pinned (round 4b NC7): Material(None) is refused; Material() is the token
+        # Material(None) is refused; Material() is the token
         with self.assertRaisesRegex(TypeError, r"Material\(\) removes all"):
             self.cube >> Material(None)
         self.assertEqual(_names(self.cube >> Blinn()),          ['Blinn("red")'])
@@ -980,7 +977,7 @@ class TestMaterialQuery(MayaTestCase):
         np.testing.assert_array_equal(self.cube >> Blinn("red"), [0, 1, 2, 5])
         other  = _cube("other")
         before = set(cmds.ls())
-        # an enumeration answers by contents (round 4b FIX): a vertex wears none
+        # an enumeration answers by contents: a vertex wears none
         self.assertEqual(self.cube.vtx[0] >> Material(), [])
         with self.assertRaisesRegex(TypeError, "one node at a time"):
             List([self.cube, other]) >> Material()
@@ -988,8 +985,8 @@ class TestMaterialQuery(MayaTestCase):
 
     def test_of_types_by_the_live_node_type(self):
         """Historical id (v2.0.0a2): pinned Material.of typing its specs by the
-        live node type; it now pins the live nodes it answers (round 4b NC7):
-        each typed by its own class, Default() for initialShadingGroup."""
+        live node type; it pins the live nodes it answers: each typed by its own
+        class, Default() for initialShadingGroup."""
         self.assertEqual(_names(Material.of(self.cube)), [DEFAULT])
         self.assertEqual(Material.of(self.cube)[0], Default())
         self.cube.f[:3] << Blinn.define("red")
@@ -1015,16 +1012,14 @@ class TestMaterialQuery(MayaTestCase):
         before = set(cmds.ls())
         with self.assertRaises(TypeError):
             Material.of(List([self.cube, _cube("other")]))
-        # a query answers by contents (round 4b FIX): a vertex wears none
+        # a query answers by contents: a vertex wears none
         self.assertEqual(Material.of(self.cube.vtx[0]), [])
         self.assertEqual(set(cmds.ls()) - {"other", "otherShape"}, before)
 
     def test_module_readers(self):
-        # re-pinned (decision 2026-10-22, the shade module retired): its
-        # readers went (decision A): Material.of answers the handles << takes
-        # back, Default() for initialShadingGroup (whose shader is
-        # Default().get_material()); the mesh's get_material_bindings pairs each
-        # shader with its face ids
+        # Material.of answers the handles << takes back, Default() for
+        # initialShadingGroup (whose shader is Default().get_material()); the
+        # mesh's get_material_bindings pairs each shader with its face ids
         self.cube.f[:3] << Blinn.define("red")
         self.cube.f[3]  << Blinn.define("blue")
         self.assertEqual(
@@ -1075,7 +1070,7 @@ class TestMaterialMethods(MayaTestCase):
             self.assertFalse(cmds.objExists(name))
         self.assertEqual(_engines(self.shape), [])
         self.assertEqual(_names(Material.of(self.cube)), [])
-        fixed = ShadingEngine.repair()   # re-pinned (decision 2026-10-22, the shade module retired)
+        fixed = ShadingEngine.repair()
         self.assertIsInstance(fixed, List)
         self.assertEqual(sorted(str(x) for x in fixed),  ["cubeShape", "otherShape"])
         self.assertEqual(_names(Material.of(self.cube)), [DEFAULT])
@@ -1087,7 +1082,7 @@ class TestMaterialMethods(MayaTestCase):
         self.cube << Default()
         before = set(cmds.ls())
         # a Maya default refuses with a TypeError, the material as the engine
-        # does (round 4b FIX: the material's was a RuntimeError)
+        # does (the material's was a RuntimeError)
         with self.assertRaisesRegex(TypeError, "default node"):
             Material("lambert1").delete()
         with self.assertRaisesRegex(TypeError, "default node"):
@@ -1160,8 +1155,8 @@ class TestMaterialMethods(MayaTestCase):
 
     def test_rename_follows_the_engine_convention_and_the_spec(self):
         """Historical id (v2.0.0a2): pinned the spec following its rename; it
-        now pins the node following it (round 4b NC7), with its engine on the
-        <shader>SG convention."""
+        pins the node following it, with its engine on the <shader>SG
+        convention."""
         red = Blinn.define("red")
         self.cube << red
         self.assertIsNone(red.rename("blue"))
@@ -1235,9 +1230,9 @@ class TestMaterialErrors(MayaTestCase):
     def test_node_rhs_keeps_todays_message(self):
         """Historical id (v2.0.0a2): pinned a node on the right of '<<'
         (lambert1, redSG, a str) keeping "Cannot inject Node into a bare Node";
-        it now pins that a joint, a plain objectSet and a str keep that message,
-        while a shader or engine node assigns (round 4b NC7; ADD C12: lambert1
-        feeds no engine in Maya 2025, so it builds lambert1SG)."""
+        it pins that a joint, a plain objectSet and a str keep that message,
+        while a shader or engine node assigns (lambert1 feeds no engine in Maya
+        2025, so it builds lambert1SG)."""
         with self.assertRaisesRegex(TypeError, "Cannot inject Node into a bare Node"):
             self.cube << self.joint
         with self.assertRaisesRegex(TypeError, "Cannot inject Node into a bare Node"):
@@ -1249,7 +1244,7 @@ class TestMaterialErrors(MayaTestCase):
         self.assertEqual(_members("lambert1SG"), ["cubeShape"])
         self.assertIs(self.cube << Node("redSG"), self.cube)
         self.assertEqual(_members("redSG"), ["cubeShape"])
-        # a member node on the left of a member node writes nothing (ADD C15)
+        # a member node on the left of a member node writes nothing
         before = set(cmds.ls())
         for call in (
             lambda: Node("redSG") << self.red,
@@ -1274,7 +1269,7 @@ class TestMaterialErrors(MayaTestCase):
             self.joint << red
         with self.assertRaisesRegex(TypeError, "not geometry"):
             Node("lambert1") << red
-        # re-pinned (round 4b NC6): an attribute plug is refused as a plug
+        # an attribute plug is refused as a plug
         with self.assertRaisesRegex(TypeError, "'lambert1.color' is a plug"):
             Node("lambert1").color << red
         with self.assertRaisesRegex(TypeError, r"element \[1\]"):
@@ -1285,8 +1280,8 @@ class TestMaterialErrors(MayaTestCase):
             self.cube.f[6:] << red
         with self.assertRaisesRegex(ValueError, "nothing to inject"):
             List([]) << red
-        # re-pinned (fix round 2026-10-16, one way only): a token's verb is
-        # public (decision 6B, 2026-10-17: the tokens' protocol); a plain list reaches it only from rig itself
+        # a token's verb is public (the tokens' protocol); a plain list reaches
+        # it only from rig itself
         with self.assertRaisesRegex(TypeError, r"Components\("):
             red._member().inject([self.cube, f"{self.shape}.f[1]"])
         self.assert_nothing_written()
@@ -1330,7 +1325,7 @@ class TestMaterialErrors(MayaTestCase):
             other << Blinn("red")
         with self.assertRaises(ValueError):
             Blinn("red").get_engine()
-        # a query reads every engine the shader feeds (round 4b FIX): no raise
+        # a query reads every engine the shader feeds: no raise
         self.assertNotIn(other, Blinn("red"))
         self.assertEqual(set(cmds.ls()), self.before)
         # naming the engine picks it
@@ -1510,7 +1505,7 @@ class TestShadeExamples(MayaTestCase):
                 pass
         first  = image_loop.create_plane(frames, name="run")
         second = image_loop.create_plane(frames, name="run")
-        # re-pinned (round 4b NC7): the example returns the Lambert node itself
+        # the example returns the Lambert node itself
         self.assertIsInstance(first.material, Lambert)
         self.assertEqual(cmds.nodeType(str(first.material)), "lambert")
         self.assertNotEqual(first.material, second.material)
@@ -1563,8 +1558,8 @@ class TestShadeExamples(MayaTestCase):
         self.assertEqual(len(set(materials)), 4)        # a material per plane
 
     def test_perspective_image_planes_transparency_without_lookdevkit(self):
-        # round 6, decision 3B: the example drops lookdevKit; its colorCorrect is
-        # rig math, transparency = texture.outTransparency * gain + offset per channel
+        # the example drops lookdevKit; its colorCorrect is rig math,
+        # transparency = texture.outTransparency * gain + offset per channel
         import inspect
 
         from rig.examples import perspective_image_planes
@@ -1589,8 +1584,8 @@ class TestShadeExamples(MayaTestCase):
         _check_transparency_remap(self, shape, "sticker_layer_0")
 
     def test_image_loop_transparency_without_lookdevkit(self):
-        # round 6, decision 2A / 3A: image_loop drops lookdevKit as
-        # perspective_image_planes did; transparency = outTransparency * gain + bias
+        # image_loop drops lookdevKit as perspective_image_planes did;
+        # transparency = outTransparency * gain + bias
         import inspect
 
         from rig.examples import image_loop
@@ -1609,7 +1604,7 @@ class TestShadeExamples(MayaTestCase):
         )
         self.assertEqual(cmds.nodeType(source[0]), "plusMinusAverage")
         # no readable image: outTransparency is 0, so the result is the bias, rev(opacity);
-        # opacity 0 is fully transparent (decision 3A)
+        # opacity 0 is fully transparent
         for alpha, opacity in ((0.25, 0.5), (0.0, 1.0), (1.0, 0.0)):
             setup.shape.alpha   << alpha
             setup.shape.opacity << opacity
@@ -1626,9 +1621,9 @@ class TestShadeExports(MayaTestCase):
         import rig
         import rig.membership
 
-        # re-pinned (decision 2026-10-22, the shade module retired): the
-        # shader classes and Conversion are rig.nodetypes', Default rig.membership's
-        # (and rig's, beside Tag and Layer), repair / tidy ShadingEngine's
+        # the shader classes and Conversion are rig.nodetypes', Default
+        # rig.membership's (and rig's, beside Tag and Layer), repair / tidy
+        # ShadingEngine's
         self.assertFalse(hasattr(rig, "shade"))
         self.assertNotIn("shade", rig.__all__)
         for name in ("Material", "Lambert", "Blinn", "Phong", "PhongE", "SurfaceShader",

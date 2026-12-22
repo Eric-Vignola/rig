@@ -261,8 +261,8 @@ class TestAttributeClass(MayaTestCase):
         self.assertEqual(obj.pnts._component_type,    "kMeshVertComponent")
         self.assertEqual(obj.pnts[0]._component_type, "kMeshVertComponent")
         self.assertEqual(len(obj.pnts[:]),            8)  # 8
-        # (re-pinned, decision 9A, 2026-10-17: a List == list is a List of comparisons with no
-        # truth value; it was always true here, so compare the elements)
+        # (a List == list is a List of comparisons with no truth value; it was always true
+        # here, so compare the elements)
         self.assertEqual(
             list(obj.pnts[:]), [item.get_node().pnts[i] for i, item in enumerate(obj.pnts[:])]
         )
@@ -291,7 +291,7 @@ class TestAttributeClass(MayaTestCase):
             self.assertEqual(obj.cp._component_type,    att_type[i])
             self.assertEqual(obj.cp[0]._component_type, att_type[i])
             self.assertEqual(len(obj.cp[:]),            counts[i])
-            # (re-pinned, decision 9A, 2026-10-17: compare the elements, see above)
+            # (compare the elements, see above)
             self.assertEqual(
                 list(obj.cp[:]), [item.get_node().cp[i] for i, item in enumerate(obj.cp[:])]
             )
@@ -646,7 +646,7 @@ class TestAttributeGetGeometry(MayaTestCase):
         self.assertEqual(len(result), 16)
 
     def test_get_choice_recovers_after_geometry_then_matrix(self):
-        """Regression: previously the boolean cache `_geometry_attr_cache` was
+        """Regression: the boolean cache `_geometry_attr_cache` was
         set to True on the first geometry get(), causing all subsequent get()
         calls (including matrix selector) to take the geometry path and return
         None. With polymorphic-aware caching, flipping the selector recovers
@@ -987,7 +987,7 @@ class TestPolymorphicChoiceCharacterization(MayaTestCase):
         self.assertIsNone(Node(choice).output.get())
 
     # ============================================================
-    # SECTION C -- Geometry routing dispatch (the reported case)
+    # SECTION C -- Geometry routing dispatch
     # ============================================================
 
     def test_chr_get_returns_serialized_curve_for_curve_input(self):

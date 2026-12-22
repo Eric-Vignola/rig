@@ -16,16 +16,15 @@ or updated in ONE undo step, ``rig.animcurve`` (`_apply`).
   linear.
 * **Units are the UI's**, as for ``plug << value``: degrees, the scene's linear unit, frames
   for a TT curve's values. Times are frames in the scene's time unit.
-* **A plug that is driven** has its input replaced (the ``plug << plug`` rule, D1): the
-  input on that channel is disconnected and the curve connected; no pairBlend, no
-  ``blendParent1``, and the old node is never deleted. A re-run finds the plug's own curve
-  (its input is the output of a curve of the type the plug takes, which drives nothing else,
-  whose own input is free and which is not from a referenced file) and updates it in place:
-  the same node and UUID, every key replaced. A curve shared with other plugs is left alone
-  and this plug gets a new one. Keys equal to the curve's write nothing and add no undo step.
-* **A locked plug refuses**, as a value does (D3: keep raising): InjectionError, even when
-  the keys are the ones its curve holds, so a build that locks keyed plugs unlocks them
-  before it runs again.
+* **A plug that is driven** has its input replaced (the ``plug << plug`` rule): the input on
+  that channel is disconnected and the curve connected; no pairBlend, no ``blendParent1``,
+  and the old node is never deleted. A re-run finds the plug's own curve (its input is the
+  output of a curve of the type the plug takes, which drives nothing else, whose own input is
+  free and which is not from a referenced file) and updates it in place: the same node and
+  UUID, every key replaced. A curve shared with other plugs is left alone and this plug gets
+  a new one. Keys equal to the curve's write nothing and add no undo step.
+* **A locked plug refuses**, as a value does: InjectionError, even when the keys are the ones
+  its curve holds, so a build that locks keyed plugs unlocks them before it runs again.
 * The keys of a curve are edited through the API (``MFnAnimCurve`` with one
   ``MAnimCurveChange`` per curve, journaled by `_CurveEdit`); a new curve is made with a raw
   ``cmds.createNode`` (it commutes with the journal), never with ``setKeyframe``,
@@ -233,8 +232,8 @@ class _Keys(_Declared):
     or None: the default), ``in_slopes`` / ``out_slopes`` (value units per frame, NaN where
     a key has none; None when none was given), ``weighted``, ``in_weights`` /
     ``out_weights``, ``pre_infinity`` / ``post_infinity`` (names). Plain numpy and str, so a
-    value pickles. The arrays are read-only (decision 2026-10-16: a write into one
-    raises instead of being lost): ``keys.values.copy()`` is a writable copy."""
+    value pickles. The arrays are read-only (a write into one raises instead of being lost):
+    ``keys.values.copy()`` is a writable copy."""
 
     __slots__ = (
         "_values", "_times", "_names", "_itt", "_ott", "_islope", "_oslope", "_weighted",
@@ -242,8 +241,7 @@ class _Keys(_Declared):
     )
     _SHOWN_NAME = "AnimCurve keys"
 
-    # the read the names review renamed (decision 2026-10-30): a miss names
-    # it now (`_old_handle_name`)
+    # the renamed read: a miss names it now (`_old_handle_name`)
     _OLD_NAMES = {"num_keys": "keys.num_keys is now keys.key_count"}
 
     def __init__(self, values: Any, times: Any = None, **options: Any) -> None:
@@ -835,9 +833,9 @@ def _indexed_name(attr: Any, mplug: Any) -> str:
 
 def _plan_plug(keys: _Keys, dst: Any, where: "str | None" = None) -> _Plan:
     """Every check of ``dst << keys``, with no write: the plug's channels, their kind and
-    curve type, its locks (D3: a locked plug refuses, even when the keys equal its curve's),
-    the shapes, the enum names, each channel's curve (its own, updated in place; else a new
-    one) and whether it holds these keys already."""
+    curve type, its locks (a locked plug refuses, even when the keys equal its curve's), the
+    shapes, the enum names, each channel's curve (its own, updated in place; else a new one)
+    and whether it holds these keys already."""
     from rig.nodetypes._base import Attribute, _ensure_owner_alive, _is_generic_slot
     from rig._internal.plug import InjectionError, _assert_settable, _check_whole_wire
 
@@ -880,7 +878,7 @@ def _plan_plug(keys: _Keys, dst: Any, where: "str | None" = None) -> _Plan:
                 f"writable), which no curve can drive. Nothing was changed"
             )
     _columns(keys, len(leaves), dst)
-    # D3: a locked plug refuses, as a value does, whatever its curve holds
+    # a locked plug refuses, as a value does, whatever its curve holds
     _assert_settable(dst, leaves=leaves)
     # a compound above the plug connected whole (``c.t`` into ``cube.t`` for ``cube.tx``):
     # its input is split into one per child before the curve replaces this one's (a curve

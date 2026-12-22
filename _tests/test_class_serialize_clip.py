@@ -1,6 +1,6 @@
 """``Transform.serialize_clip`` records a hierarchy over a range of frames as a ClipData, and
-``serialize_hierarchy`` / ``serialize_clip`` take ``type=`` and ``exclude=`` (the decisions
-of 2026-12-11; rig/nodetypes/README.md, Serialisation and files).
+``serialize_hierarchy`` / ``serialize_clip`` take ``type=`` and ``exclude=``
+(rig/nodetypes/README.md, Serialisation and files).
 
 * Speed first: the plugs to read are planned once, a frame is one time change and one raw read
   per channel (``rig.nodetypes._clip_sample``), and the clip is built once.
@@ -10,24 +10,23 @@ of 2026-12-11; rig/nodetypes/README.md, Serialisation and files).
   ``"all"`` reads everything; a list of names reads those. What moves is animated in the clip
   (cgmath's rule), the rest is one static value, the first frame's.
 * User attributes come across: a number, a bool, an enum, a double3 / float3. One that is not
-  keyable comes across as it is where cgmath's clip holds it (``ClipData.user_channels``,
-  2026-12-11 on); on an older cgmath one that changes is keyable in the clip, with one warning.
+  keyable comes across as it is where cgmath's clip holds it (``ClipData.user_channels``); on
+  an older cgmath one that changes is keyable in the clip, with one warning.
 * The scene is left as it was: the current time, the selection, the undo queue.
-* With the evaluation manager on, what is read is what the manager computed (the decision
-  of 2026-12-12: nothing is checked by default). ``verify_evaluation=True`` checks it against a
-  time context, and when a channel fails every frame is read once more with the manager off.
+* With the evaluation manager on, what is read is what the manager computed (nothing is
+  checked by default). ``verify_evaluation=True`` checks it against a time context, and when a
+  channel fails every frame is read once more with the manager off.
 * ``step=`` is the distance between two samples, in frames: a sample is a row of the clip on
-  the frame it was read on, the clip at the scene's rate (the decision of 2026-12-19).
+  the frame it was read on, the clip at the scene's rate.
   A cgmath whose clip holds a row a frame only: a sample a frame, the rate divided by it, and
   one warning.
-* A node moved by its ``offsetParentMatrix`` has the offset in its scale, rotate and translate
-  (the decision of 2026-12-12: "the motion would be converted to local SRTs").
+* A node moved by its ``offsetParentMatrix`` has the offset in its scale, rotate and translate.
 * `create_hierarchy` and `key_hierarchy` key a clip's visibility and user attributes back.
 * A channel one animation curve alone drives comes across with that curve's keys beside its
-  rows (``clip.curves``, cgmath 4.2 on; the decisions of 2026-12-19), and is keyed back
-  as that curve: its keys, its tangents by name, its infinities. A hierarchy every recorded
-  channel of which is such a curve is read off the curves, the timeline not stepped; the tests
-  of the stepped read say so with `_stepping`.
+  rows (``clip.curves``, cgmath 4.2 on), and is keyed back as that curve: its keys, its
+  tangents by name, its infinities. A hierarchy every recorded channel of which is such a
+  curve is read off the curves, the timeline not stepped; the tests of the stepped read say so
+  with `_stepping`.
 """
 
 import unittest

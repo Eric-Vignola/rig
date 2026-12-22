@@ -1,4 +1,4 @@
-"""Name clashes: plug methods (decision 2026-10-16).
+"""Name clashes: plug methods.
 
 THE RULE, on a node or a plug: a bare name is the Maya attribute if one exists,
 otherwise the method; with brackets it is the method. ``node.serialize`` is the
@@ -8,7 +8,7 @@ method either way. A compound plug's child named like a plug method follows the
 same rule (``plug.pair.get``). Assignment is strict: with the attr, ``x.m = v``
 is ``x.m << v``; without it, it raises (no instance monkeypatching).
 
-THE CALL-SITE CHECK (decision): an access that is the callee of a call (the
+THE CALL-SITE CHECK: an access that is the callee of a call (the
 caller's frame on a method load: 3.11 LOAD_METHOD; 3.12+ LOAD_ATTR with its
 method bit, LOAD_SUPER_ATTR) returns the method without asking Maya; any other
 access runs the full check (``hasAttribute``).
@@ -25,14 +25,14 @@ access runs the full check (``hasAttribute``).
 * `TestIntrospection`: what a method plug forwards of its method.
 * `TestLists`: a broadcast where every element has the attr, where only some do
   (refused), and a bracketed call over a List.
-* `TestAliases`: an alias counts as an attribute for the rule (decision
-  2026-10-16): an ``aliasAttr`` name and a blendShape target named like a method
-  are the plug bare and the method with brackets, as are the alias's add, rename,
-  removal and their undo / redo; a compound child's alias on a plug.
+* `TestAliases`: an alias counts as an attribute for the rule: an ``aliasAttr``
+  name and a blendShape target named like a method are the plug bare and the
+  method with brackets, as are the alias's add, rename, removal and their undo /
+  redo; a compound child's alias on a plug.
 * `TestTheUnderscoreProbe`: a ``_`` probe on a plug of a node deleted to the undo
   queue raises AttributeError.
-* `TestCallSiteForms`: the 18 call forms of the reference (``props\\critic\\
-  tools\\sniff_port.py``) on the real descriptors, counting the full checks.
+* `TestCallSiteForms`: the 18 call forms on the real descriptors, counting the
+  full checks.
 * `TestInternalAccesses`: rig's own code makes almost no instance access of a
   public node / plug method during a rail_spine build, and no full check.
 """
@@ -62,9 +62,8 @@ _MethodPlug      = getattr(_plug_module, "_MethodPlug", _ABSENT)
 _MethodAttribute = getattr(_base, "_MethodAttribute", _ABSENT)
 
 def _is_plug_method(cls, name):
-    """True if ``name`` on node class or plug class `cls` is a plug method. Re-pinned
-    (decision 2026-10-16, class data: ``rig.nodetypes._base.is_plug_method`` was
-    deleted with ``spec._warn_shadowed``, its one user): read off the class dicts."""
+    """True if ``name`` on node class or plug class `cls` is a plug method: read off the
+    class dicts."""
     return isinstance(
         _base._class_attr(cls, name), _base._PLUG_DESCRIPTORS + (_base._ChildOrMethod,)
     )
@@ -183,8 +182,8 @@ class TestNodeMembers(_Case):
             t.serialize()
 
     def test_a_multi_compound_child_named_like_a_method(self):
-        # the critic's blocker: no plug can be built for the bare name (an
-        # unindexed multi's child), so it is the method, and calls work
+        # no plug can be built for the bare name (an unindexed multi's child),
+        # so it is the method, and calls work
         cmds.addAttr("T", ln="items", at="compound", nc=2, multi=True)
         cmds.addAttr("T", ln="unlock", at="double", p="items")
         cmds.addAttr("T", ln="rename", at="double", p="items")
@@ -406,8 +405,7 @@ class TestLists(_Case):
 
 class TestAliases(_Case):
     def test_an_alias_is_not_an_attribute_to_the_rule(self):
-        """guard, re-pinned: an alias IS an attribute to the rule (decision
-        2026-10-16, "Aliases: ADOPT"); the id is kept."""
+        """guard: an alias IS an attribute to the rule; the id is kept."""
         cmds.addAttr("T", ln="w0", at="double")
         cmds.aliasAttr("rename", "T.w0")
         self.assertIs(type(self.t.rename), _MethodPlug)
@@ -519,8 +517,8 @@ class _CountingFn:
         return False
 
     def getAliasList(self):  # noqa: N802
-        # a miss reads the aliases too (an alias counts as an attribute,
-        # decision 2026-10-16): none here
+        # a miss reads the aliases too (an alias counts as an attribute): none
+        # here
         return ()
 
 
@@ -716,8 +714,8 @@ class TestInternalAccesses(MayaTestCase):
     def test_a_rail_spine_build(self):
         # rig reaches its public methods by calls (the call-site path) or through
         # the class (``type(x).m(x)``) on its hot paths: a bare instance access
-        # costs the full check (~1 us). Measured on 2026-10-16: 136 call-site
-        # accesses and no full check per build
+        # costs the full check (~1 us). Measured: 136 call-site accesses and no
+        # full check per build
         from rig.examples import rail_spine as rs
 
         options = dict(get_options())

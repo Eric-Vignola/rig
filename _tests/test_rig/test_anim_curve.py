@@ -1,12 +1,12 @@
-"""Features step 5: ``AnimCurve``, the keys value, and the curve node classes.
+"""``AnimCurve``, the keys value, and the curve node classes.
 
 ``plug << AnimCurve(values, times=None, **options)`` keys the plug: one animation curve per
 channel, of the type Maya's rule gives the plug (``timedAnimCurveTypeForPlug``: TL, TA, TU,
 TT; a ``Typed`` slot TU), values in UI units, linear tangents with a step out tangent on a bool
-or an enum; a driven plug has its input replaced (D1 = A: no pairBlend); a re-run updates the
-plug's own curve in place (the same UUID) and unchanged keys write nothing; a locked plug
-refuses, even with the keys its curve holds (D3 = b); one undo step ``rig.animcurve``; the
-statement returns its left-hand side. ``AnimCurve('x')`` refers to a curve, ``AnimCurveTL`` /
+or an enum; a driven plug has its input replaced (no pairBlend); a re-run updates the plug's own
+curve in place (the same UUID) and unchanged keys write nothing; a locked plug refuses, even
+with the keys its curve holds; one undo step ``rig.animcurve``; the statement returns its
+left-hand side. ``AnimCurve('x')`` refers to a curve, ``AnimCurveTL`` /
 ``TA`` / ``TU`` / ``TT`` are the typed classes (``create`` / ``define`` with keys), and
 ``get_keys`` / ``set_keys`` / ``get_key_count`` / ``evaluate`` / ``AnimCurve.of`` read and write
 them.
@@ -16,11 +16,11 @@ them.
 * `TestDetection`, `TestUnits`, `TestShapes`, `TestOptions`: the curve type and default
   tangents per attribute kind, units under ``linear=m`` and ``time=ntsc``, the shapes and the
   per-channel forms, tangents / slopes / weights / infinity.
-* `TestReturns`: what each statement returns (the OPEN (a) pins).
+* `TestReturns`: what each statement returns.
 * `TestConnected`: a constraint, a plain wire, an expression, a unitConversion and Maya's
-  pairBlend are replaced, both journal routes (the D1 pins); locks.
+  pairBlend are replaced, both journal routes; locks.
 * `TestReRun`: the update in place, a shared curve, another type, a driven key, a referenced
-  curve, the no-op, the locked plug (D3).
+  curve, the no-op, the locked plug.
 * `TestUndo`: one step per statement, refusals with the queue unchanged, the missing plug-in.
 * `TestNodeClasses`, `TestReadBack`, `TestNaming`, `TestTheElementCrash`.
 """
@@ -61,8 +61,7 @@ from rig._internal import anim_keys, journal
 from rig._tests._base import MayaTestCase
 from rig._tests._undo import UndoWalk
 
-# the keys value's read the names review renamed (decision 2026-10-30), and its
-# spelling now
+# the keys value's renamed read, and its spelling
 _OLD_NAMES = {"num_keys": "key_count"}
 
 
@@ -392,7 +391,7 @@ class TestShapes(_Case):
         n << Float("arr", multi=True)
         for i in range(3):
             n.arr[i] << 0
-        # (re-pinned, decision 9A, 2026-10-17: a List == List has no truth value; compare the elements)
+        # (a List == List has no truth value; compare the elements)
         self.assertEqual(list(n.arr[:] << AnimCurve([0, 1])), [Plug("n.arr[0]"), Plug("n.arr[1]"), Plug("n.arr[2]")])
         self.assertEqual(sorted(cmds.ls(type="animCurveTU")), ["n_arr_0_", "n_arr_1_", "n_arr_2_"])
         self.assertRefusesWithNothingChanged(TypeError, lambda: n.arr << AnimCurve([0, 1]), "multi attribute", "re-run")
@@ -459,7 +458,7 @@ class TestOptions(_Case):
     def test_a_fixed_key_beside_a_named_one_holds_the_slope_given(self):
         """A key is born linear, its two sides apart, and Maya's tangent lock holds the angle
         between them: with a key of another type beside it, a slope set on one side under the
-        lock turned the other (measured: 0 asked on both sides, -0.49 held on the in side).
+        lock turns the other (0 asked on both sides, -0.49 held on the in side).
         Each side is set with the lock off, and the lock put back where both sides are one."""
         n      = _cube("n")
         times  = [0, 8, 16, 30, 40]
@@ -496,7 +495,7 @@ class TestOptions(_Case):
 
 
 # --------------------------------------------------------------------------------------- #
-#  Returns (OPEN (a))
+#  Returns
 # --------------------------------------------------------------------------------------- #
 
 
@@ -531,7 +530,7 @@ class TestReturns(_Case):
 
 
 # --------------------------------------------------------------------------------------- #
-#  A plug that is driven (OPEN (b), D1 = A)
+#  A plug that is driven
 # --------------------------------------------------------------------------------------- #
 
 
@@ -759,7 +758,7 @@ class TestReRun(_Case):
         n    = _cube("n")
         keys = AnimCurve([0, 1])
         n.tx << keys << lock
-        # the keys it holds, other keys, and a plug with no curve yet: all refused (D3 = b)
+        # the keys it holds, other keys, and a plug with no curve yet: all refused
         for k in (keys, AnimCurve([3, 4])):
             with self.subTest(keys=repr(k)):
                 self.assertRefusesWithNothingChanged(
@@ -1105,7 +1104,7 @@ class TestNaming(_Case):
 
 
 # --------------------------------------------------------------------------------------- #
-#  The critic's crash case (probe_elem_crash.py)
+#  The element crash case
 # --------------------------------------------------------------------------------------- #
 
 

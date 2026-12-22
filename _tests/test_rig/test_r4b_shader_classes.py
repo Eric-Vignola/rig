@@ -1,4 +1,4 @@
-"""Round 4b, step NC5: surface shaders are node classes.
+"""Surface shaders are node classes.
 
 * ``TestShaderNodeClasses``: the cast rule over the live ``shader/surface``
   types (the seven exact classes, flat: a class never claims a Maya subtype;
@@ -19,7 +19,7 @@
   ``cmds.delete`` / ``cmds.rename`` stay the one-node escape.
 * ``TestShaderMemberNames``: no Python member of the shader classes shadows a
   Maya attribute of a surface shader, a display layer or a shading engine
-  (ADD C18; the loaded types, a renderer's when its plug-in is loaded).
+  (the loaded types, a renderer's when its plug-in is loaded).
 
 Every refusal writes nothing (a zero ``cmds.ls()`` delta).
 """
@@ -156,8 +156,8 @@ class TestShaderNodeClasses(_Case):
         )
         self.assertRefused(NodeNotFoundError, r"^no blinn named 'nosuch'", lambda: Blinn("nosuch"))
         self.assertRefused(NodeNotFoundError, r"^no surface shader named 'x'", lambda: Material("x"))
-        # re-pinned (round 4b NC7): Blinn() is the kind token (materials are the
-        # membership nodes); Blinn(None) is refused, naming it
+        # Blinn() is the kind token (materials are the membership nodes);
+        # Blinn(None) is refused, naming it
         self.assertEqual(repr(Blinn()), "Blinn()")
         self.assertRefused(TypeError, r"^None is not a material name; Material\(\) removes all$", lambda: Blinn(None))
         self.assertRefused(TypeError, "takes no attributes", lambda: Blinn("b", color=(1, 0, 0)))
@@ -185,7 +185,7 @@ class TestShaderNodeClasses(_Case):
             sorted({"lambert1", "standardSurface1", default_shader(), *(f"x_{t}" for t in (
                 "lambert", "blinn", "phong", "anisotropic", "rampShader", "surfaceShader"))}),
         )
-        # C19: Maya's lambert subtypes, each typed by its own class
+        # Maya's lambert subtypes, each typed by its own class
         loose = {str(n): type(n) for n in Lambert.find_all(exact_type=False)}
         self.assertEqual(
             loose,
@@ -322,7 +322,7 @@ class TestShaderCreate(_Case):
             (ValueError, r"'nope' is not a registered surface shader", lambda: Material.create(type="nope")),
             (TypeError, r"^Material\.create\(\) takes type=", lambda: Material.create(name="x")),
             (TypeError, r"^Material\.create\(\): type= is a node type name", lambda: Material.create(type=Blinn)),
-            # re-pinned (decision 2026-10-22, "create() call shape"): the refusal says what to write
+            # the refusal says what to write
             (TypeError, r"^Blinn\.create\('x'\): the name is a keyword: Blinn\.create\(name='x'\) makes one, "
                         r"Blinn\.define\('x'\) finds or makes it; it takes no positional argument$",
              lambda: Blinn.create("x")),
@@ -333,7 +333,7 @@ class TestShaderCreate(_Case):
             (TypeError, r"Node\.define\('anisotropic', 's'\) finds or makes it",
              lambda: Material.create(type="anisotropic", name="s", shared=True)),
             (TypeError, r"takes keyword arguments only", lambda: Node.create("anisotropic", "x")),
-            # re-pinned (decision 2026-10-22, "create() call shape"): the refusal says what to write
+            # the refusal says what to write
             (TypeError, r"^Blinn\.create\('x'\): the name is a keyword", lambda: Node.create("blinn", "x")),
         )
         for error, pattern, call in cases:
@@ -440,7 +440,7 @@ class TestShaderCreate(_Case):
         self.assertFalse(cmds.objExists("bareSG"))
         self.assertNotIn("bare", _dsl1())
         self.assertEqual(_members(str(box)), ["bare"])
-        # another unregistered type is unchanged: createNode, in the scope
+        # another unregistered type: createNode, in the scope
         with container("box2") as box2:
             md = Node.create("multiplyDivide", name="md", operation="divide")
         self.assertIs(type(md), DGNode)
@@ -517,7 +517,7 @@ class TestShaderNetworkVerbs(_Case):
             (ValueError, r"^'1bad' is not a node name Maya keeps", lambda: red.rename("1bad")),
             (TypeError, r"non-empty str", lambda: red.rename("")),
             # a Maya default refuses with a TypeError, as the default engine and
-            # defaultLayer do (round 4b FIX; it was a RuntimeError)
+            # defaultLayer do
             (TypeError, r"^'lambert1' is a Maya default node and cannot be deleted$", lambda: Lambert("lambert1").delete()),
             (TypeError, r"^'standardSurface1' is a Maya default node and cannot be deleted$",
              lambda: StandardSurface("standardSurface1").delete()),
@@ -563,18 +563,18 @@ class TestShaderNetworkVerbs(_Case):
 
 
 class TestShaderMemberNames(MayaTestCase):
-    """ADD C18: a Python member wins over a Maya attribute of the same name, so
+    """A Python member wins over a Maya attribute of the same name, so
     none of the shader classes' members may be one.
 
     The types are the live ``shader/surface`` types: a renderer's shaders are
     covered when its plug-in is loaded. The test does not load one: loaded
     here, ``mtoa`` would stay loaded for the rest of the suite (``test_shade``
     pins ``aiStandardSurface`` as an unregistered type), and mayapy crashed at
-    exit after it; the check was run with ``mtoa`` loaded in its own process
-    (round 4b, NC5: no collision)."""
+    exit after it; with ``mtoa`` loaded in its own process the check finds no
+    collision."""
 
-    # the members round 4b gives the material family (of / astype arrive with
-    # the membership step) and the verbs every class inherits
+    # the members of the material family (of / astype among them) and the
+    # verbs every class inherits
     _PLANNED = frozenset({"engine", "of", "astype", "create", "define", "exists"})
 
     def test_no_member_shadows_a_maya_attribute(self):

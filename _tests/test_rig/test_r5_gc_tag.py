@@ -1,4 +1,4 @@
-"""Round 5, B1: the GC tag written through the API 2.0.
+"""The GC tag written through the API 2.0.
 
 ``container._gc_tag(node_name, node)`` gives a node rig just created (``container.createNode``
 of a GC-eligible type, a typed create of one) the same hidden, locked ``__rig__`` bool as
@@ -6,10 +6,10 @@ of a GC-eligible type, a typed create of one) the same hidden, locked ``__rig__`
 ``_api_gc_tag``: ``MFnNumericAttribute.create`` (bool, default False), ``hidden``,
 ``MFnDependencyNode.addAttribute``, ``MPlug.setBool(True)``, ``isLocked = True``. The attribute
 is the node's own data, so the undo and redo of the node's creation take it along: the write
-has no undo step, where the cmds route has two (addAttr, setAttr). That is the one approved
-difference; everything else is compared against the cmds route (``_api_gc_tag`` patched to
-decline): the scene (every node's attributes, values, locks, aliases), the saved file, what
-is raised and printed, the attribute messages the node sends, ``cleanup()``'s reports.
+has no undo step, where the cmds route has two (addAttr, setAttr). That is the one difference;
+everything else is compared against the cmds route (``_api_gc_tag`` patched to decline): the
+scene (every node's attributes, values, locks, aliases), the saved file, what is raised and
+printed, the attribute messages the node sends, ``cleanup()``'s reports.
 
 The guards (each sends the tag to the cmds route, with nothing changed): no node object, or
 one that is not valid (deleted, undone, freed, half built), a node whose name is not the one
@@ -60,7 +60,7 @@ def _mobject(name):
 
 @contextlib.contextmanager
 def _cmds_route():
-    """Every tag through ``cmds.addAttr`` + ``cmds.setAttr``: the route before B1."""
+    """Every tag through ``cmds.addAttr`` + ``cmds.setAttr``: the cmds route."""
     with mock.patch.object(container_module, "_api_gc_tag", return_value=False):
         yield
 
@@ -483,7 +483,7 @@ class TestTheTagAsTheCmdsRoute(UndoWalk, MayaTestCase):
                 self.assertEqual(ref["cmds_calls"]["addAttr"], 1)
                 if writes:
                     self.assertEqual(api["cmds_calls"], {"addAttr": 0, "setAttr": 0})
-                    # the approved difference: no undo step of its own (cmds: two)
+                    # the one difference: no undo step of its own (cmds: two)
                     self.assertEqual(api["undo_steps"], 0)
                     self.assertEqual(ref["undo_steps"], 2 if undo else 0)
                 else:
@@ -552,10 +552,9 @@ class TestTheTagAsTheCmdsRoute(UndoWalk, MayaTestCase):
 class TestTheTagInUse(UndoWalk, MayaTestCase):
     """The tag the creators write, as rig and Maya use it.
 
-    Re-pinned (round 6, decision: the in-session cleanup registry): the
-    creators write the tag only under ``rig.set_options(cleanup_tags=True)``,
-    which every test here runs with (test_r6_cleanup_registry covers the
-    default)."""
+    With the in-session cleanup registry, the creators write the tag only under
+    ``rig.set_options(cleanup_tags=True)``, which every test here runs with
+    (test_r6_cleanup_registry covers the default)."""
 
     TEST_START_NEW_SCENE = True
 

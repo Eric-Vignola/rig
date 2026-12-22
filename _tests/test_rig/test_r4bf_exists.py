@@ -1,6 +1,6 @@
-"""Round 4b follow-up F2: ``Cls.exists`` without building a node or raising.
+"""``Cls.exists`` without building a node or raising.
 
-``Cls.exists(x)`` answers whether ``Cls(x)`` returns a node. It now takes the
+``Cls.exists(x)`` answers whether ``Cls(x)`` returns a node. It takes the
 reference's own lookup in its probe mode (``_node_from_str(..., probe=True)``):
 a miss gives None instead of a NodeNotFoundError, and a node whose class the
 cast's type key decides is answered from that class (``_cast(x, build=False)``)
@@ -12,8 +12,8 @@ instead of being built.
   layer, a container, a custom-typed node and class, an unregistered wrapper,
   namespaced and referenced nodes, paths, attributes, uuids, patterns, ``''``,
   a name undone away) at the root namespace, with ``char`` current, and with
-  ``namespace -relativeNames`` on: the answer, or the error, of the r4b
-  implementation (``try: cls(x)``, the oracle). Node objects and ``None`` too.
+  ``namespace -relativeNames`` on: the answer, or the error, of
+  ``try: cls(x)`` (the oracle). Node objects and ``None`` too.
 * ``TestTheProbe``: the class ``_cast(x, build=False)`` gives is the class
   ``_cast(x)`` builds; a class with its own constructor (a geometry shape) is
   built instead, so an empty shape raises the reference's error; a plain name
@@ -24,7 +24,7 @@ instead of being built.
   no NodeNotFoundError and runs no cast by name; another type makes no
   NodeTypeError.
 * ``TestSanitizeInfluences``: ``SkinCluster._sanitize_influences`` looks each
-  name up once (one reference, no ``exists``) and answers as before: the
+  name up once (one reference, no ``exists``) and answers as the oracle: the
   Joints in order, every missing name in one RuntimeError, an ambiguous name
   or a pattern raising as the reference does.
 """
@@ -63,7 +63,7 @@ from rig._tests._base import MayaTestCase
 
 
 def _oracle(cls, name):
-    """``Cls.exists`` as round 4b wrote it: the reference, caught."""
+    """``Cls.exists`` as the reference, caught."""
     if name is None:
         return False
     try:
@@ -258,8 +258,8 @@ class TestTheProbe(_Scene):
     def test_a_class_with_its_own_constructor_is_built(self):
         """A geometry shape's constructor may refuse a live node of its type
         (its function set refuses a shape with no data yet), so the probe
-        builds it: exists raises the reference's error there, as it did when
-        it called the reference, and answers True once the shape has data."""
+        builds it: exists raises the reference's error there, as the reference
+        does, and answers True once the shape has data."""
         self.assertIs(type(_base._cast("bodyShape", build=False)), Mesh)
         self.assertIs(_base._cast("grp", build=False), Transform)
         for name, kind in (("emptyShape", Mesh), ("emptyCrvShape", NurbsCurve), ("emptySrfShape", NurbsSurface),
@@ -379,7 +379,7 @@ class TestSanitizeInfluences(MayaTestCase):
 
     @staticmethod
     def before(infs):
-        """``_sanitize_influences`` as round 4b wrote it (the oracle)."""
+        """``_sanitize_influences`` through ``Joint.exists`` then ``Joint(x)`` (the oracle)."""
         infs = [infs] if not isinstance(infs, (list, tuple, set)) else infs
         out, missing = [], []
         for inf in infs:

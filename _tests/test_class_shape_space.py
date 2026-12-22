@@ -1,32 +1,29 @@
-"""One space rule for the shapes (feat/shape-under-transform, commit 1; the decision of
-2026-10-29): local / object space by default everywhere, as Maya's API does, world space only
-by ``world_space=True``, a keyword (a bool given by position is a TypeError). Part S, the
-shapes; the transforms are in test_class_xform.
+"""One space rule for the shapes: local / object space by default everywhere, as Maya's API
+does, world space only by ``world_space=True``, a keyword (a bool given by position is a
+TypeError). The shapes are here; the transforms are in test_class_xform.
 
 * Every query and every data method of Mesh, NurbsCurve and NurbsSurface reads object space
   by default: ``get_points``, ``get_closest_point``, ``get_uv_at_point``,
   ``get_vertex_normals``, ``get_vertices_above_plane`` / ``get_faces_above_plane``,
-  ``serialize``, ``save``, and the update in place, ``Cls('x').load``, which no longer
-  requires a curve's or a surface's space.
+  ``serialize``, ``save``, and the update in place, ``Cls('x').load``, which does not
+  require a curve's or a surface's space.
 * A plug read follows the plug: an element of ``worldMesh`` / ``worldSpace`` is world space,
   every other plug object space (``outMesh``, ``local``, a deformer's output through its
   shape, a choice's output through the plug it routes); a consumer that is no shape (a
   skinCluster) serializes as it does.
-* NURBS data is a cgmath shape, as a MeshData is (the decision of 2026-11-09, on
-  cgmath 4.0.0's model): it holds the shape's ``uuid`` and the ``parent_uuid`` of the
-  transform its object-space points are relative to, no name and no matrix, and a surface its
-  ``knots_u`` / ``knots_v`` (uneven knots kept as they are, nothing said; a reported
-  cylinder.ma, testShape: V of degree 1 with knots 0, 0.554, 1.554, 2.108). create places its
-  new transform where the data sits, the update in place puts the CVs there with
-  ``world_space=True``, and a surface update refuses data that holds other knots.
+* NURBS data is a cgmath shape, as a MeshData is (on cgmath 4.0.0's model): it holds the
+  shape's ``uuid`` and the ``parent_uuid`` of the transform its object-space points are
+  relative to, no name and no matrix, and a surface its ``knots_u`` / ``knots_v`` (uneven
+  knots kept as they are, nothing said; a cylinder: V of degree 1 with knots 0, 0.554,
+  1.554, 2.108). create places its new transform where the data sits, the update in place
+  puts the CVs there with ``world_space=True``, and a surface update refuses data that holds
+  other knots.
 * Where data sits (`TestPlacement`): the world matrix of the transform its ``parent_uuid``
   names, in ``hierarchy=`` when given (a HierarchyData: of a clip, the pose of one frame; a
-  ClipData itself is refused, the decision of 2026-11-19), else in the scene by its UUID,
-  else the identity (a file from another scene); an instanced scene transform is refused.
+  ClipData itself is refused), else in the scene by its UUID, else the identity (a file from
+  another scene); an instanced scene transform is refused.
 * rig's own callers that sample across meshes keep world space by keyword: transfer_from_meshes
   and a follicle's UV at a world position (the transfers' resampler: test_class_comptags).
-
-Each test failed against the source files of 65eb6f4 (negative control), except the guards.
 """
 
 import inspect
@@ -50,7 +47,7 @@ WORLD    = OpenMaya.MSpace.kWorld
 OPEN     = OpenMaya.MFnNurbsSurface.kOpen
 PERIODIC = OpenMaya.MFnNurbsSurface.kPeriodic
 
-# a reported cylinder.ma, testShape: periodic of degree 3 in U, degree 1 in V with these knots
+# a cylinder: periodic of degree 3 in U, degree 1 in V with these knots
 CYLINDER_V_KNOTS = (0.0, 0.554097093776086, 1.554097093776086, 2.1081941875531793)
 
 
@@ -86,8 +83,8 @@ def _surface(name, cvs, knots_u, knots_v, degrees, forms, parent):
 
 
 def _cylinder(parent, name="cyl"):
-    """The reported cylinder: a ring of 8 CVs (periodic, degree 3, Maya's default knots) at four
-    heights (degree 1, the uneven knots of cylinder.ma). Its shape's long name."""
+    """A cylinder: a ring of 8 CVs (periodic, degree 3, Maya's default knots) at four
+    heights (degree 1, the uneven knots ``CYLINDER_V_KNOTS``). Its shape's long name."""
     ring = [(np.cos(2 * np.pi * i / 8), np.sin(2 * np.pi * i / 8)) for i in range(8)]
     cvs  = [(c, h, s) for c, s in ring + ring[:3] for h in (0.0, 1.0, 3.0, 4.0)]
     return _surface(name, cvs, range(-2, 11), CYLINDER_V_KNOTS, (3, 1), (PERIODIC, OPEN), parent)
@@ -102,7 +99,7 @@ def _uneven(parent, name="srf", knots_v=(0, 1, 3)):
 def _scene():
     """Under ``grp`` (moved, rotated and unevenly scaled: a shear below it), each moved, rotated
     and scaled again: a cube, an open curve with uneven knots, a surface with uneven knots
-    (degree 3 in U, 1 in V) and the reported cylinder. ``{label: shape long name}``."""
+    (degree 3 in U, 1 in V) and the cylinder. ``{label: shape long name}``."""
     grp = cmds.createNode("transform", name="grp")
     cmds.xform(grp, translation=(3, -2, 5), rotation=(30, 45, 60), scale=(2, 0.5, 1.5))
     cube = cmds.polyCube(name="cube", constructionHistory=False)[0]
@@ -313,8 +310,7 @@ class TestAMeshsDataIsObjectSpace(_Case):
         fn = OpenMaya.MFnMesh(self.cube.get_mdagpath())
         data, _uvs = self.cube.serialize()
         np.testing.assert_array_equal(data.points, _xyz(fn.getPoints(OBJECT)))
-        # the cube's points give its normals, so it stores none (decisions of 2026-11-11): its
-        # 12 hard edges say them
+        # the cube's points give its normals, so it stores none: its 12 hard edges say them
         self.assertEqual((data.normals, len(data.hard_edges)), (None, 12))
         with _stored():  # a mesh that stores them, as one with a locked normal does: its own
             stored = self.cube.serialize(uvs=False)
@@ -358,12 +354,12 @@ class TestAMeshsDataIsObjectSpace(_Case):
 
 # ---------------------------------------------------------------------------------------------
 class TestPlacement(_Case):
-    """Where data sits (the decision of 2026-11-09, on cgmath's shape model): the world
-    matrix of the transform its ``parent_uuid`` names, found in ``hierarchy=`` when given (a
-    HierarchyData; of a clip, the pose of one frame), else in the scene by its UUID, else the
-    identity (a file from another scene); an instanced scene transform is refused. A ClipData
-    holds every frame and has no current one: ``hierarchy=clip`` is refused, on every create and
-    load, before anything is read or made (the decision of 2026-11-19)."""
+    """Where data sits (on cgmath's shape model): the world matrix of the transform its
+    ``parent_uuid`` names, found in ``hierarchy=`` when given (a HierarchyData; of a clip, the
+    pose of one frame), else in the scene by its UUID, else the identity (a file from another
+    scene); an instanced scene transform is refused. A ClipData holds every frame and has no
+    current one: ``hierarchy=clip`` is refused, on every create and load, before anything is
+    read or made."""
 
     def setUp(self):
         super().setUp()
@@ -572,8 +568,8 @@ class TestTheNurbsDataHoldsWhereItIs(_Case):
         with self.assertRaisesRegex(ValueError, refusal):
             target.load(path)
         np.testing.assert_array_equal(_local(target), before)
-        # re-pinned (decision 2026-10-30, test_class_shape_decisions): data that holds no knots
-        # (even ones, by Maya's default) on a surface uneven at degree 3 is refused too, the same words
+        # data that holds no knots (even ones, by Maya's default) on a surface uneven at degree 3
+        # is refused too, the same words (test_class_shape_decisions)
         data         = source.serialize()
         data.knots_u = data.knots_v = None
         with self.assertRaisesRegex(ValueError, refusal):

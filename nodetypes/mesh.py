@@ -312,9 +312,7 @@ class Mesh(Geometry):
         ``cmds.polyUVSet`` / ``polyColorSet`` create, a UV or colour set made
         or deleted through another MFnMesh, a colour edit that adds a node to
         its history, or the undo / redo of one) can point at freed geometry and
-        crash Maya when it is used again (round U,
-        runs/rU/U3/clearuvs_probe.py, stale_probe.py; runs/rU2/S3/probe). Keep
-        one for a single call at most.
+        crash Maya when it is used again. Keep one for a single call at most.
         """
         return OpenMaya.MFnMesh(type(self).get_mdagpath(self))
 
@@ -2913,7 +2911,7 @@ def _create_mesh(
        in the target's space when there is one, and the normals with them
        (`_shading_of`): nothing is made yet;
     2. ``cmds.createNode("transform", name="polySurface#", skipSelect=True)``,
-       the recorded node the mesh rides with (today's default name);
+       the recorded node the mesh rides with (the default name);
     3. ``MFnMesh.create(..., parent=<transform>)``: the shape, under it; with
        holes, ``MFnMesh.copy(<data>, <transform>)`` of the mesh data
        `_holed_mesh` builds (the outer loops, then ``addHoles``);
@@ -4056,9 +4054,9 @@ class _ColorSetDeleteCommand(_MeshSetsEdit):
 
 class ColorSet:
     """A colour set of a mesh: a handle on the scene, so every public member is
-    a method (decision 2026-10-16): ``get_name()``, ``get_mesh()``,
-    ``is_valid()``, ``get_representation()``, ``get_data()`` /
-    ``set_data(colours)``, ``delete()``. Made by ``mesh.get_color_sets()``,
+    a method: ``get_name()``, ``get_mesh()``, ``is_valid()``,
+    ``get_representation()``, ``get_data()`` / ``set_data(colours)``,
+    ``delete()``. Made by ``mesh.get_color_sets()``,
     ``mesh.add_color_set(name, rep)`` or ``ColorSet(mesh, name)``."""
 
     __slots__ = ("_mesh", "_name")
@@ -4072,15 +4070,14 @@ class ColorSet:
         RGB   = OpenMaya.MFnMesh.kRGB
         RGBA  = OpenMaya.MFnMesh.kRGBA
 
-    # the members before the per-object rule (decision 2026-10-16) and the
-    # method the names review retired (decision 2026-10-30): a miss, or an
-    # assignment, names the method now (`_old_handle_name`)
+    # the members before the per-object rule and the retired method: a
+    # miss, or an assignment, names the method now (`_old_handle_name`)
     _OLD_NAMES = {
         "name":           "cset.name is now cset.get_name()",
         "mesh":           "cset.mesh is now cset.get_mesh()",
         "representation": "cset.representation is now cset.get_representation()",
         "data":           "cset.data is now cset.get_data() / cset.set_data(colours)",
-        # the method the names review retired
+        # the retired method
         "as_current_color_set": "cset.as_current_color_set is now cset.as_current()",
     }
 
@@ -4171,7 +4168,7 @@ class ColorSet:
             _ColorSetDeleteCommand(self._mesh, self._name)
 
 
-# the public names (decision 2026-10-17: import leaks hidden)
+# the public names (import leaks hidden)
 __all__ = [
     "Axis",
     "ColorSet",

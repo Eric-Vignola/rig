@@ -125,7 +125,7 @@ class TestComponentTags(MayaTestCase):
 )
 class TestComponentTagNames(MayaTestCase):
     """``add_tag`` refuses, before anything is made, the names Maya
-    refuses with a bare "Maya command error", and only those (runs/r5/SKIN)."""
+    refuses with a bare "Maya command error", and only those."""
 
     TEST_START_NEW_SCENE = True
 
@@ -156,7 +156,7 @@ class TestComponentTagNames(MayaTestCase):
 
     def test_add_tag_finds_a_tag_by_the_name_maya_stores(self):
         """' ab' is stored 'ab': it was looked up as ' ab', so a second 'ab' was
-        made, and force=True left the first one (runs/r5/SKIN/review)."""
+        made, and force=True left the first one."""
         self.mesh.add_tag("ab")
         for name in (" ab", "ab\t"):
             with self.subTest(name=name):
@@ -170,7 +170,7 @@ class TestComponentTagNames(MayaTestCase):
                 self.assertEqual(self.mesh.get_tag_names().count("ab"), 1)
 
     def test_rename_tag_refuses_a_name_maya_refuses(self):
-        """It failed with a bare "Maya command error" (runs/r5/SKIN/review)."""
+        """It failed with a bare "Maya command error"."""
         i = self.mesh.add_tag("ab")
         for name in ("b", "1a", "a-b"):
             with self.subTest(name=name):
@@ -183,7 +183,7 @@ class TestComponentTagNames(MayaTestCase):
     def test_a_name_that_is_not_a_str_is_refused_before_anything_else(self):
         """add_tag(5) said "Component tag '5' already exists": the int
         was looked up as the index of the cube's sixth tag, and force=True removed
-        that tag (runs/r5/REBIND)."""
+        that tag."""
         names  = list(self.mesh.get_tag_names())
         before = self.tag_multi()
         for key in (5, 0, 1.5, None, b"ab", ["ab"]):
@@ -201,7 +201,7 @@ class TestComponentTagNames(MayaTestCase):
     def test_a_missing_dotted_key_does_not_exist(self):
         """A bare key with a '.' ('ab.ce', one name to Maya) was read as an
         expression: a missing one gave an empty result, where a missing 'abce'
-        raises (runs/r5/TAGLEFT)."""
+        raises."""
         self.mesh.add_tag("ab.cd")
         self.mesh.set_tag_contents("ab.cd", [1, 2], category="v")
         np.testing.assert_array_equal(self.mesh.get_tag_component_indices("ab.cd"), [1, 2])
@@ -442,7 +442,7 @@ class TestComponentTagLocations(MayaTestCase):
 
     def test_transfer_tags_face_and_edge_tags_are_not_the_whole_mesh(self):
         """A face or edge tag comes back holding its own components, not every face
-        or edge (runs/r5/XFER/review/probe_maps.py; exactly, since TAGS)."""
+        or edge (exactly, since TAGS)."""
         try:
             from cgmath.geometry.resample import MeshDataResampler  # noqa: F401
         except ImportError:
@@ -459,7 +459,7 @@ class TestComponentTagLocations(MayaTestCase):
                 self.assertLessEqual(set(indices), got)
                 self.assertLess(len(got), count, sorted(got))
 
-    # --- where a transferred tag lands (TAGS: the rule of 2026-10-15)
+    # --- where a transferred tag lands
 
     def _planes(self, src_divisions=4, dst_divisions=4, **dst_kwargs):
         try:
@@ -486,8 +486,8 @@ class TestComponentTagLocations(MayaTestCase):
 
     def test_transfer_tags_comes_back_exactly_onto_the_same_topology(self):
         """Every face, edge and vertex alone, and sets of them, come back as they
-        were, by SPATIAL and by UV (the face and edge tags used to grow a ring, and
-        the edges came back in cgmath's numbering, not Maya's)."""
+        were, by SPATIAL and by UV (the face and edge tags grew a ring, and the
+        edges came back in cgmath's numbering, not Maya's)."""
         from cgmath.geometry.resample import ResampleMode
 
         try:
@@ -612,8 +612,8 @@ class TestComponentTagLocations(MayaTestCase):
 
     def test_transfer_tags_holed_face_lands_by_a_point_on_it(self):
         """A 3x3 face with a 1x1 hole in the middle, under a 3x3 plane: its corner
-        mean is the hole's centre, so it used to be in by the face under the hole
-        and out by the ring of faces it covers."""
+        mean is the hole's centre, so it was in by the face under the hole and out
+        by the ring of faces it covers."""
         from maya.api import OpenMaya
 
         src  = Node(cmds.polyPlane(ch=False, name="ring_src", sx=3, sy=3, w=3, h=3)[0]).get_shape()
@@ -626,8 +626,7 @@ class TestComponentTagLocations(MayaTestCase):
 
     def test_transfer_tags_edge_joining_two_tagged_loops_is_in(self):
         """An edge is in when both its ends are: tagging two parallel rows of a
-        plane also tags the rungs between them (the user's accepted case), and
-        nothing else."""
+        plane also tags the rungs between them, and nothing else."""
         src, dst = self._planes()
         ends     = self._edge_ends(src)
         rows     = {(r * 5 + c, r * 5 + c + 1) for r in (1, 2) for c in range(4)}

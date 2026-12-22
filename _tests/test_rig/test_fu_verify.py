@@ -1,26 +1,20 @@
-"""Follow-up of the features run, the verification of 878ba98 (the decisions of
-2026-10-16): four findings.
+"""A child below an element, the deformed NURBS hint, ``world_space`` by position and the hot
+statements' imports.
 
-* A lookup of a child below an element (``pma.find_attr('input3D[1].input3Dx')``) walked
-  its parents three times: ``find_attr``'s own walk had said "below an element" already,
-  then ``_hold_if_element`` walked up to the element again, then ``_top_path``. It now
-  holds the attr with its ``_top_path`` directly (one walk more, the path's). And
-  ``Node.__getattr__`` holds a plug as its attr is with the table read inline (a plug
-  that is no element: one dict miss, no ``_hold_like`` call).
-* A deformed curve's (or surface's) refusal named ``NurbsCurve('xOrig').load(path)``,
-  which the required ``world_space=`` refuses: it names ``load(path, world_space=...)``.
-* ``NurbsCurve('x').load(path, True)`` said ``NurbsCurve._load_into() takes 2 positional
-  arguments but 3 were given``: it names ``world_space=`` by keyword.
-* Decision 3 (speed): the hot statements (``node << Float(...) << 0.5 << lock``, a plug's
-  arithmetic, every journaled statement) ran a ``from ... import`` per call (1.2-1.6 us
-  each under Maya's import hook); they read the modules bound once.
-
-Each test failed at 878ba98 (negative control), except the guards.
-
-Re-pinned for the decision of 2026-10-29 (object space by default, world space by
-``world_space=True`` alone, by keyword): the NURBS updates in place take no required space, so
-the deformed hint names ``load(path)``, as the mesh's does, and a positional argument is
-Python's own TypeError, which names the method, ``NurbsCurve.load()``.
+* A lookup of a child below an element (``pma.find_attr('input3D[1].input3Dx')``), once
+  ``find_attr``'s own walk has said "below an element", holds the attr with its
+  ``_top_path`` directly (one walk more, the path's), with no ``_hold_if_element`` walk up
+  to the element again. And ``Node.__getattr__`` holds a plug as its attr is with the table
+  read inline (a plug that is no element: one dict miss, no ``_hold_like`` call).
+* Object space by default, world space by ``world_space=True`` alone, by keyword: the NURBS
+  updates in place take no required space, so a deformed curve's (or surface's) refusal
+  names ``load(path)`` under its deformers (``NurbsCurve('xOrig').load(path)``), as the
+  mesh's does.
+* ``NurbsCurve('x').load(path, True)``: a positional argument is Python's own TypeError,
+  which names the method, ``NurbsCurve.load()``, not the ``_load_into`` it runs.
+* Speed: the hot statements (``node << Float(...) << 0.5 << lock``, a plug's arithmetic,
+  every journaled statement) read the modules bound once, with no ``from ... import`` per
+  call (1.2-1.6 us each under Maya's import hook).
 """
 
 import builtins
@@ -50,7 +44,7 @@ class TestAChildBelowAnElement(MayaTestCase):
         self.assertEqual(top, Node("pma").get_fn_set().attribute("input3D"))
 
     def test_the_held_path_finds_the_plug_again(self):
-        """guard: the held attr's path rebinds to its own plug, as before."""
+        """guard: the held attr's path rebinds to its own plug."""
         cmds.createNode("plusMinusAverage", name="pma")
         for name in ("input3D[1].input3Dx", "input3D[2]", "input1D[0]"):
             with self.subTest(name):
@@ -94,7 +88,7 @@ class _Deformed(_Case):
 
 class TestTheDeformedHint(_Deformed):
     def test_a_curve_and_a_surface_name_the_load_under_the_deformers(self):
-        # re-pinned (2026-10-29): the load the default save pairs with, load(path), as the mesh's
+        # the load the default save pairs with, load(path), as the mesh's
         for cls, make, file in (
             (NurbsCurve, self.deformed_curve, "crv.npz"),
             (NurbsSurface, self.deformed_surface, "patch.npz"),
@@ -140,8 +134,8 @@ class TestAPositionalSpace(_Case):
         ]
 
     def test_by_position_is_a_type_error_naming_the_method(self):
-        # re-pinned (2026-10-29): Python's own TypeError, which names the method (not the
-        # _load_into it runs), before the file is read
+        # Python's own TypeError, which names the method (not the _load_into it runs),
+        # before the file is read
         for cls, shape in self.cases():
             path   = cls(shape).save(self.path(f"{shape}.npz"))
             data   = cls(shape).serialize()
@@ -163,8 +157,8 @@ class TestAPositionalSpace(_Case):
             self.assert_kept_selection()
 
     def test_by_keyword_still_loads(self):
-        """guard: the keyword form, and the signature, as before (re-pinned: the default loads
-        too, in object space; a world-space file by keyword for the world load)."""
+        """guard: the keyword form, and the signature (the default loads too, in object
+        space; a world-space file by keyword for the world load)."""
         for cls, shape in self.cases():
             with self.subTest(cls=cls.__name__):
                 path = cls(shape).save(self.path(f"{shape}.npz"), world_space=True)

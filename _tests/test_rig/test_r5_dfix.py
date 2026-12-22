@@ -1,11 +1,10 @@
-"""Round 5, DFIX: the regressions of the phase D review (D2 / D3: the API connects and value
-sets, journaled per statement).
+"""Regression tests of the API connects and value sets, journaled per statement.
 
-Each test runs its case with the API fast paths on and off (``journal.API_EDITS``, R5M's
+Each test runs its case with the API fast paths on and off (``journal.API_EDITS``, the
 ``cmds`` route) in the same process, and compares what the user sees: the scene after the
-edit, after every undo step (with the dangling check, CR-13), after undo-all and redo-all,
-and Maya's printed ``Error:`` / ``Warning:`` lines. The undo step counts may differ only by
-the approved batching (one step per statement for its API edits).
+edit, after every undo step (with the dangling check), after undo-all and redo-all, and
+Maya's printed ``Error:`` / ``Warning:`` lines. The undo step counts may differ only by the
+batching (one step per statement for its API edits).
 
 * `TestUserCallbacks`: a user's callback that deletes a node the statement journaled, or
   unloads a reference, inside the statement (`journal._before_removal`).
@@ -14,18 +13,18 @@ the approved batching (one step per statement for its API edits).
   (`journal._walk`).
 * `TestTheRedoBranch`: after an undo, a failed registration of a statement's earlier edits
   propagates (`api_edits._apply`), never silently dropping them.
-* `TestARefusedPlugin`: Maya refuses to initialise rig's plug-in file (U1): Maya's error is
-  printed once, not at every later plug-in load, and the U1 error gives Maya's reason.
+* `TestARefusedPlugin`: Maya refuses to initialise rig's plug-in file: Maya's error is
+  printed once, not at every later plug-in load, and the error of an edit with no other route
+  gives Maya's reason.
 * `TestJournalUndo`: a journal's undo and redo make no ``undoInfo`` toggle; a user's cmds
   edit in a callback during that undo lands as on the ``cmds`` route.
 * `TestASwallowedConnect`: ``container.publish_output``'s external output connect, refused
   by Maya, prints nothing (rig passes over it).
-* `TestAnErrorMidBuild`: the requirement of 2026-10-15. rail_spine (3 riders) with an
-  error injected between statements, inside one, at the first and at the last, bare and
-  inside ``rig.undo_chunk``: undone step by step to the start and redone, with no error
-  from the undo queue, the setup scene after undo-all, 0 dangling connections after every
-  step, the partial scene after redo-all, and the same scenes and error as the ``cmds``
-  route.
+* `TestAnErrorMidBuild`: rail_spine (3 riders) with an error injected between statements,
+  inside one, at the first and at the last, bare and inside ``rig.undo_chunk``: undone step
+  by step to the start and redone, with no error from the undo queue, the setup scene after
+  undo-all, 0 dangling connections after every step, the partial scene after redo-all, and
+  the same scenes and error as the ``cmds`` route.
 """
 
 import contextlib
@@ -200,8 +199,7 @@ class _DFixCase(UndoWalk, MayaTestCase):
 class TestUserCallbacks(_DFixCase):
     """A user's attribute-changed callback that deletes, or unloads, inside a rig statement:
     the deletion goes on the undo queue after the edits the statement made before it, as on
-    the cmds route (the review: undo-all left a deleted node's connection, redo-all a
-    dangling one; the unload's journal printed an Error at every undo)."""
+    the cmds route."""
 
     NODES = ("a", "b", "c", "src", "ref:r")
 
@@ -277,7 +275,7 @@ class TestUserCallbacks(_DFixCase):
 
         on, off = self.both(case)
         self.assertEqual(on["dangling"], [])
-        self.assertEqual(on["printed"],  [])  # was an Error from the journal at every undo
+        self.assertEqual(on["printed"],  [])  # no Error from the journal at any undo
         self.assertEqual(on,             off)
 
 
@@ -315,10 +313,10 @@ class TestUndoOffEdits(_DFixCase):
         for key in ("after", "redo", "printed", "dangling"):
             self.assertEqual(on[key], off[key], key)
         self.assertEqual(on["undo"][-1], off["undo"][-1])
-        self.assertLess(len(on["undo"]), len(off["undo"]))  # the approved batching
+        self.assertLess(len(on["undo"]), len(off["undo"]))  # the batching
 
     def test_a_journaled_connection_replaced(self):
-        # the review: undo printed "Error: (kFailure): Unexpected Internal Failure"
+        # undo prints no "Error: (kFailure): Unexpected Internal Failure"
         def edit():
             cmds.disconnectAttr("src.outputX", "a.input1X")
             cmds.connectAttr("b.outputX", "a.input1X")
@@ -332,7 +330,7 @@ class TestUndoOffEdits(_DFixCase):
         self.check(lambda: cmds.setAttr("a.input2X", 9))
 
     def test_a_failing_op_that_is_no_modifier_still_raises(self):
-        # H20 (b) is kept for any other op: the walk ends, then the first error propagates
+        # for any other op: the walk ends, then the first error propagates
         class Failing:
             def undoIt(self):  # noqa: N802
                 raise ValueError("not a modifier")
@@ -385,7 +383,7 @@ class TestTheRedoBranch(_DFixCase):
         self.assertTrue(self.queue_empty())
 
     def test_a_failed_registration_of_the_edit_alone_takes_cmds(self):
-        # unchanged: a registration of the one new edit that fails sends it to cmds
+        # a registration of the one new edit that fails sends it to cmds
         cmds.createNode("multiplyDivide", name="m")
         cmds.flushUndo()
         failure = RuntimeError("rig's command could not be had")
@@ -416,7 +414,7 @@ def uninitializePlugin(obj):
 
 
 class TestARefusedPlugin(_DFixCase):
-    """U1 with a real plug-in file that Maya refuses to initialise (no mocked loadPlugin):
+    """A real plug-in file that Maya refuses to initialise (no mocked loadPlugin):
     Maya's error is printed at the first edit that loads it, once; the connects take cmds
     with rig's one warning; later plug-in loads do not make rig try it again; the edits with
     no other route raise an error that gives Maya's reason."""
@@ -621,7 +619,7 @@ class TestASwallowedConnect(_DFixCase):
 
 
 # --------------------------------------------------------------------------------------- #
-#  The requirement: an error mid-build, then undo
+#  An error mid-build, then undo
 # --------------------------------------------------------------------------------------- #
 
 # (anchor, text inserted before it) into rig.examples.rail_spine's source: the injection hooks
@@ -671,7 +669,7 @@ def _injected_rail_spine():
 
 def _order_free(path):
     """A saved .ma file's lines, without the header, the node UUIDs and the light-link counts,
-    each createNode block one unit, sorted: the scene, whatever its node order (layer 2)."""
+    each createNode block one unit, sorted: the scene, whatever its node order."""
     with open(path, encoding="utf-8", errors="surrogateescape") as handle:
         lines = handle.read().splitlines()
     units, block = [], None
@@ -793,12 +791,12 @@ def _injections():
 
 
 class TestAnErrorMidBuild(_DFixCase):
-    """The requirement (2026-10-15): "if rail_spine.py is executed with a typo in the
-    code, undo should work". rail_spine with 3 riders and an error injected at each point of
-    `_injections`, bare (as the Script Editor runs it) and inside ``rig.undo_chunk``; on the
-    API route, undo step by step (0 dangling connections after every step, nothing printed),
-    undo-all gives the setup scene, redo-all the partial scene, and a second undo-all the
-    setup again; the error and the partial scene equal the cmds route's (R5M)."""
+    """A typo in the code of rail_spine.py, then undo: rail_spine with 3 riders and an error
+    injected at each point of `_injections`, bare (as the Script Editor runs it) and inside
+    ``rig.undo_chunk``; on the API route, undo step by step (0 dangling connections after
+    every step, nothing printed), undo-all gives the setup scene, redo-all the partial scene,
+    and a second undo-all the setup again; the error and the partial scene equal the cmds
+    route's."""
 
     U = (0.0, 0.5, 1.0)
 
@@ -897,7 +895,7 @@ class TestAnErrorMidBuild(_DFixCase):
         self.assertTrue(on["P"] == off["P"], what + ": the partial scene is not the cmds route's")
         self.assertTrue(off["E"] == off["S"] and off["R"] == off["P"], what + ": the cmds route's walk")
         self.assertEqual(on["undo"][0], on["redo"][0], what)
-        self.assertLessEqual(on["undo"][0], off["undo"][0], what)  # the approved batching
+        self.assertLessEqual(on["undo"][0], off["undo"][0], what)  # the batching
 
     def test_bare(self):
         for name in _injections():

@@ -1,6 +1,6 @@
 """Smoke tests of the undo test helper ``rig._tests._undo`` (cmds-only walks).
 
-The helper is shared by the round-U undo tests; these tests pin what it
+The helper is shared by the undo tests; these tests pin what it
 records and how it walks, with Maya's own commands only (no rig edit).
 """
 

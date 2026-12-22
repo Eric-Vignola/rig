@@ -1,28 +1,27 @@
-"""Round 5 D3: single numeric value sets through the API (`rig._internal.api_edits.api_set`).
+"""Single numeric value sets through the API (`rig._internal.api_edits.api_set`).
 
 ``attr.set(value)`` (and ``attr << value``) with one int, float or bool value, no flag, into a
 free numeric, unit, enum or bool attribute outside any array is an ``MDGModifier``, journaled,
-when ``cmds.setAttr`` would set the same value (CR-4's table): a statement's sets are one undo
-step with its connects. Every other set takes the cmds route, which raises today's errors.
-Locks, keyable and channelBox flags stay on cmds (plan_D H22). The approved difference
-(2026-10-02): one undo step per statement for its API edits.
+when ``cmds.setAttr`` would set the same value: a statement's sets are one undo step with its
+connects. Every other set takes the cmds route, which raises cmds' errors. Locks, keyable and
+channelBox flags stay on cmds. The difference: one undo step per statement for its API edits.
 
-* `TestTheCoercionMatrix` (CR-4): 6 kinds x 13 values, more kinds and values (float, char,
+* `TestTheCoercionMatrix`: 6 kinds x 13 values, more kinds and values (float, char,
   the unit kinds, enums with gaps and a negative field, hard limits, numpy scalars, a bool
   into a double, ints past 32 bits), and the units: the API on and off give the same value or
   the same error and printed lines, and a ``cmds.setAttr`` spy counts the cmds-routed ones.
 * `TestTheRoute`: which sets take the API (a set that is its own undo step either way, outside
   any statement or a top-level ``attr << value``, takes cmds), and every guard case gives the
   cmds route's outcome (a connected dst, locked plugs and parents, a proxy, an output, deleted and freed
-  nodes, an array element with today's type query, typed kinds, flags, a user's classes ...).
-* `TestStatementGranularity` (V6, the dangling check after every undo / redo step): a
+  nodes, an array element with its type query, typed kinds, flags, a user's classes ...).
+* `TestStatementGranularity` (the dangling check after every undo / redo step): a
   statement's sets are one step; sets and connects in one statement; user cmds interleaved;
-  a disconnect-and-retry; CR-5 with a user's ``post_create``; undo off.
+  a disconnect-and-retry; a user's ``post_create``; undo off.
 * `TestTheRedoQueue`: after an undo, the next API edit flushes Maya's redo queue where a cmds
   edit would (a node made, then undone, raises the cmds route's error).
 * `TestReferenceEdits`: a set on a referenced node records the same reference edits on both
   routes, and its undo removes them.
-* `TestPluginLoading` (U1): without rig's plug-in, sets take cmds, with the one warning.
+* `TestPluginLoading`: without rig's plug-in, sets take cmds, with the one warning.
 """
 
 import contextlib
@@ -189,7 +188,7 @@ def _float_or_int32(v):
     return type(v) is float or (type(v) is int and -(2 ** 31) <= v <= 2 ** 31 - 1)
 
 
-# {attribute: the values the API takes} (CR-4's table, written out independently)
+# {attribute: the values the API takes} (written out independently)
 _TAKES = {
     "qlg":  _int_in(-(2 ** 31), 2 ** 31 - 1),
     "qsh":  _int_in(-32768, 32767),
@@ -221,7 +220,7 @@ _MORE_VALUES = _VALUES + [
 
 
 class TestTheCoercionMatrix(_SetCase):
-    """CR-4: the API takes a value only where cmds.setAttr sets the same one."""
+    """The API takes a value only where cmds.setAttr sets the same one."""
 
     def outcome(self, plug, value, api):
         """(what ``plug`` reads after ``Node.set(value)`` or the error, the printed lines,
@@ -327,9 +326,8 @@ class _UserPlug(Plug):
 
 
 class _UserNamed(Transform):
-    """A user's node class with its own naming: the cmds route. Re-pinned
-    (decision 2026-10-16, the property ban): a node class declares no property, so
-    its own naming is its ``__str__``."""
+    """A user's node class with its own naming: the cmds route. A node class
+    declares no property, so its own naming is its ``__str__``."""
 
     def __str__(self):
         return self.get_fn_set().partialPathName()
@@ -465,15 +463,13 @@ def _guard_cases():
         ("lockNode", lock_node, [True]),
         ("an instanced node", instanced, [True]),
         ("a namespace", namespaced, [True]),
-        # re-pinned (the kept-driver rule, 2026-12-17): the set goes first, as Maya's setAttr
-        # (a destination: the cmds route), which a plain connection refuses; the wire is then
-        # removed and the set made again through the API ([True] before: the disconnect came
-        # first)
+        # the kept-driver rule: the set goes first, as Maya's setAttr (a destination: the cmds
+        # route), which a plain connection refuses; the wire is then removed and the set made
+        # again through the API
         ("a connected dst, <<: refused, disconnect, then set", connected_dst_shift, [False, True]),
         ("a connected dst, set", connected_dst_set, [False]),
-        # re-pinned (review fix, features run): the compound's whole input is split per child
-        # first, then the child's own removed, so the set takes the API ([False] before: the
-        # set was refused, "locked or connected")
+        # the compound's whole input is split per child first, then the child's own removed,
+        # so the set takes the API
         ("a connected parent, <<", connected_parent, [True]),
         ("locked", lambda: (cmds.setAttr("b.tx", lock=True), Node("b").tx.set(2.5)), [False]),
         ("locked parent", locked_parent, [False]),
@@ -591,13 +587,12 @@ class TestTheRoute(_SetCase):
                 self.assertEqual(cmds_on,    cmds_off - routes.count(True))
 
     def test_an_array_element_keeps_its_type_query(self):
-        # today's query (getAttr -type), made once on both routes; the API is not asked
+        # the type query (getAttr -type), made once on both routes; the API is not asked
         cmds.createNode("plusMinusAverage", name="p")
         counts = []
         for api in (True, False):
-            # re-pinned in place (round 6 S1): the static type cache now answers
-            # for a numeric element, so each route starts from an empty cache to
-            # make its one query
+            # the static type cache answers for a numeric element, so each route
+            # starts from an empty cache to make its one query
             _base._STATIC_DATA_TYPE.clear()
             with self.watch(api) as record, mock.patch.object(cmds, "getAttr", wraps=cmds.getAttr) as get:
                 _statement(lambda: Node("p").input1D[2].set(1.5))
@@ -644,10 +639,10 @@ class TestTheRoute(_SetCase):
 
 
 class TestStatementGranularity(_SetCase):
-    """V6: a statement's value sets join its journal, with the dangling check after each step."""
+    """A statement's value sets join its journal, with the dangling check after each step."""
 
     def test_a_compound_value_is_one_step(self):
-        # R5 D2 pinned three cmds steps (test_r5_api_edits.test_value_sets_stay_cmds_steps)
+        # with the API off, three cmds steps (test_r5_api_edits.test_value_sets_stay_cmds_steps)
         Node("a").t << (1, 2, 3)
         self.assertEqual(cmds.getAttr("a.t"), [(1.0, 2.0, 3.0)])
         self.assertEqual(self.count_steps(), 1)
@@ -738,17 +733,15 @@ class TestStatementGranularity(_SetCase):
 
         on, off = self.run_both([setup, overwrite])
         # the same states after each statement and after redo, and undo goes back to the start.
-        # Re-pinned (review fix, features run): a statement that removes an input and then sets
-        # is one undo step on both routes (the disconnect opens the statement's chunk,
-        # `journal.one_step`); the API route made fewer steps than the cmds one before (the
-        # disconnect a cmds step, the sets one journal)
+        # A statement that removes an input and then sets is one undo step on both routes (the
+        # disconnect opens the statement's chunk, `journal.one_step`)
         self.assertEqual((on[0], on[2]), (off[0], off[2]))
         self.assertEqual(len(on[1]),     len(off[1]))
         self.assertEqual(on[1][-1],      off[1][-1])
         self.assertEqual(off[0][-1][1],  None)  # the connection is gone
 
     def test_a_post_create_set_of_a_journaled_plug(self):
-        # CR-5: a user's post_create (run outside the statement) sets the plug the statement
+        # a user's post_create (run outside the statement) sets the plug the statement
         # set through the API just before: undo walks the user's set first, then the journal
         class UsersTransform(Transform):
             @classmethod
@@ -824,11 +817,8 @@ class TestTheRedoQueue(_SetCase):
                 cmds.flushUndo()
                 with mock.patch.object(journal, "API_EDITS", api):
                     plug = self.undone_plug()
-                    # re-pinned (decisions 1A-4A and 6C 2026-10-17, the List
-                    # rule): a List cannot hold the undone node's plug, so both
-                    # routes raise the List's error and edit nothing (the
-                    # robustness run skipped it; before that it raised the
-                    # deleted error)
+                    # a List cannot hold the undone node's plug, so both routes
+                    # raise the List's error and edit nothing (the List rule)
                     try:
                         edit(plug)
                         raised = None
@@ -923,7 +913,7 @@ class TestReferenceEdits(_SetCase):
 
 
 class TestPluginLoading(_SetCase):
-    """U1: without rig's plug-in, value sets take cmds, with the one warning of a session."""
+    """Without rig's plug-in, value sets take cmds, with the one warning of a session."""
 
     NOT_FOUND = 'Plug-in, "undoable_api_command", was not found on MAYA_PLUG_IN_PATH.'
 

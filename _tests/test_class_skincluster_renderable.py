@@ -1,5 +1,4 @@
-"""``SkinCluster.create(item)``: one mesh of a cgmath Scene, a ``Renderable`` (the Renderable round,
-4 of 6; the plan of 2026-11-09 and the decisions of 2026-11-10).
+"""``SkinCluster.create(item)``: one mesh of a cgmath Scene, a ``Renderable``.
 
 * ``create(item)`` binds ``item.skin`` to the scene node holding the mesh's uuid (the shape a
   ``Mesh.create(item, uuids=True)`` made); ``create(mesh, item)`` to ``mesh``, which wins over

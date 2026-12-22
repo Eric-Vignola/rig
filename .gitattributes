@@ -6,9 +6,9 @@
 # saved CRLF is committed CRLF as-is.
 #
 # Declared here, the rule travels with the repository: text is stored LF and
-# checked out LF everywhere. Every text blob is ALREADY stored LF, verified
-# byte-exactly: `git add --renormalize .` under this rule produces no index
-# change, so nothing below rewrites history.
+# checked out LF everywhere. Every text blob is stored LF:
+# `git add --renormalize .` under this rule produces no index change, so
+# nothing below rewrites history.
 
 * text=auto eol=lf
 

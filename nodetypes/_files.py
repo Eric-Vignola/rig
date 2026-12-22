@@ -51,12 +51,12 @@ CGMATH_PIN = "cgmath 4.0.0rc1 (4a9a226, 2026-11-19)"
 def require_pinned_cgmath(method: str) -> None:
     """The data paths need the cgmath rig is pinned to (`CGMATH_PIN`) or later: one whose shapes
     are ``ShapeData`` (``uuid``, ``parent_uuid``), whose ``MeshData`` holds ``colors`` and
-    ``hard_edges`` (6001ea6: the hard edges of a mesh that stores no normals), whose
-    ``NurbsCurveData`` and ``NurbsSurfaceData`` hold ``weights`` (8fb221e: a rational shape's),
-    whose ``MaterialData`` holds a ``uuid`` (b0c991b, after ``renew_uuids()``) and whose
-    ``ClipData`` is no ``HierarchyData`` (ad87ba3: a clip has no current frame). An older
-    cgmath (3.0.1, 3.2.0, a commit before those) raises ImportError naming `method`, the
-    pin and the cgmath found, before anything is read or made."""
+    ``hard_edges`` (the hard edges of a mesh that stores no normals), whose ``NurbsCurveData``
+    and ``NurbsSurfaceData`` hold ``weights`` (a rational shape's), whose ``MaterialData`` holds
+    a ``uuid`` (after ``renew_uuids()``) and whose ``ClipData`` is no ``HierarchyData`` (a clip
+    has no current frame). An older cgmath (3.0.1, 3.2.0, a commit before those) raises
+    ImportError naming `method`, the pin and the cgmath found, before anything is read or
+    made."""
     try:
         from cgmath.geometry import MaterialData, MeshData, NurbsCurveData
         from cgmath.hierarchy import ClipData, HierarchyData, ShapeData  # noqa: F401
@@ -122,8 +122,7 @@ def check_order(call: str, first, second) -> None:
 def space_flag(method: str, world_space, meaning: str = "the space the file was saved in") -> bool:
     """``world_space=`` of a load or a create (`method`, ``"NurbsCurve('ctlShape').load"``)
     as a bool: anything but a bool (None, ``0``, ``"world"``) is a TypeError naming it
-    and its `meaning`, before any file is read (decision 2 of 2026-10-16:
-    the wrong space moves the CVs silently)."""
+    and its `meaning`, before any file is read (the wrong space moves the CVs silently)."""
     import numpy as np
 
     if not isinstance(world_space, (bool, np.bool_)):
@@ -136,9 +135,9 @@ def one_pose(method: str, hierarchy):
     it is: the HierarchyData holding the transform the data sits under. A ClipData is a
     TypeError naming `method`, before anything is read or made: a clip holds every frame and has
     no current one, so it gives no one place; the pose of one frame does (``clip.frames[i]``,
-    ``clip.at(n)``; the decision of 2026-11-19). Read from the loaded module only, as
-    `is_renderable` reads: a clip exists only once ``cgmath.hierarchy`` is imported, so nothing
-    is imported here, and the pin's check stays the first import."""
+    ``clip.at(n)``). Read from the loaded module only, as `is_renderable` reads: a clip exists
+    only once ``cgmath.hierarchy`` is imported, so nothing is imported here, and the pin's check
+    stays the first import."""
     clip = getattr(sys.modules.get("cgmath.hierarchy"), "ClipData", None)
     if clip is not None and isinstance(hierarchy, clip):
         raise TypeError(

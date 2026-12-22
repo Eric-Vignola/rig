@@ -1,21 +1,21 @@
-"""Round 5, step A4: the inject bundle.
+"""The inject path of ``<<``: fixed kinds, reused facts, owner checks, fast disconnects.
 
-* INJ-3: ``_inject_value`` reads the data type of a dst whose attribute kind
+* ``_inject_value`` reads the data type of a dst whose attribute kind
   fixes it (a numeric, unit, enum, message or compound kind with every array
   element on its path existing) as the private ``_FIXED_KIND``, which equals
   no type name; the generic-slot test, the one comparison that tells a raised
   (None) type apart, queries it there. An element that does not exist yet has
   no kind, so its query, which creates it, still runs.
-* H4: ``Plug.__lshift__`` makes one ``shorthand._Facts`` per operand of a plug
+* ``Plug.__lshift__`` makes one ``shorthand._Facts`` per operand of a plug
   source and hands both to ``shorthand`` and ``_inject_value``, which reuse
   their compound-ness and data type while their queries ran no code a user may
   have written (``_Facts._reusable``, from ``_base._USER_CODE_RUNS``: a
   fallback hook rig does not vouch for, a node constructor); the element an
   auto-index reaches gets its own facts.
-* H2: ``Attribute.data_type`` answers a static hit of a plug whose naming can
+* ``Attribute.data_type`` answers a static hit of a plug whose naming can
   raise only through its owner's ``_check_valid`` and its attribute-handle
   check (``_dg_named_owner``) after those two checks, without the name.
-* H7: ``_set_or_connect``'s ``"." in str(src)`` runs those two checks for such
+* ``_set_or_connect``'s ``"." in str(src)`` runs those two checks for such
   a plug.
 * ``_disconnect_incoming`` returns for a plug that is no destination, after the
   owner check, without listing its connections.
@@ -28,20 +28,18 @@ Tests:
   aliases, unitConversion-fed plugs, dynamic and deleted dynamic attributes,
   deleted, undone, renamed and freed nodes on either side, plugs built from
   names, user fallback hooks (a class's, at the end of a choice chain, on a
-  node, a class-level patch) and the hooks' call counts) gives what 619f29f
-  gave (``r5_inject_oracle_619f29f.json`` beside this file, written by
-  ``runs\\r5\\A4\\gen_oracle.py`` running ``_inject_outcomes`` on the snapshot
-  of 619f29f): the result or the error (type, message, ``__context__`` /
-  ``__cause__``), what it printed, the nodes, connections, values and multi
-  indices it changed, the selection and the undo steps.
+  node, a class-level patch) and the hooks' call counts) gives what
+  ``r5_inject_oracle_619f29f.json`` beside this file holds: the result or
+  the error (type, message, ``__context__`` / ``__cause__``), what it
+  printed, the nodes, connections, values and multi indices it changed, the
+  selection and the undo steps.
 * ``TestTheSentinel``: the sentinel never leaves ``_inject_value`` (no other
   frame ever holds it) and is compared only with "string" and "matrix"; a set
   or a connect into a fixed kind queries no data type; the phantom element of
   a failed ``pma.input3D[7] << [1, 2]`` is still made; a class with its own
   ``data_type`` is asked.
 * ``TestOneSetOfFacts``: a generic slot's or the choice output's data type is
-  queried once per ``<<`` (619f29f: two or three times); facts that ran a user's
-  code are not reused, so the user's hook runs as often as before.
+  queried once per ``<<``; facts that ran a user's code are not reused.
 * ``TestDgNamedOwner``: the owner test (DG classes only; a DAG node, a plug
   with no owner, a component plug, a class with its own name or a patched
   method, a node with its own ``_check_valid`` fail it, read at every call);
@@ -53,7 +51,7 @@ Tests:
   deleted node's and attribute's plugs), ``isDestination`` is False exactly
   when ``connectedTo(True, False)`` is empty, so the fast path lists no
   connection for exactly those plugs; a class with its own connection reads
-  takes the old path.
+  takes the listing path.
 """
 
 import contextlib
@@ -81,7 +79,7 @@ from rig._tests._undo import scene_connections
 
 
 # --------------------------------------------------------------------------- #
-#  The outcomes table (`_inject_outcomes` runs on 619f29f too: public API only)
+#  The outcomes table (`_inject_outcomes` uses the public API only)
 # --------------------------------------------------------------------------- #
 
 
@@ -283,7 +281,7 @@ def _build():
 
 def _te_child(N):
     """A child of ``teG.layer[0]``, an element that does not exist (its getAttr
-    -type raises: INJ-4's edge)."""
+    -type raises)."""
     kids    = cmds.attributeQuery("layer", node="teG", listChildren=True) or []
     element = N["te"].layer[0]
     str(element)
@@ -429,7 +427,7 @@ def _deleted_attr(N, flush=False):
 
 
 _CASES = [
-    # the 37 cases of runs\r45\api2_inject\probe_k.py (INJ-3 on K)
+    # 37 cases
     ("scalar set", lambda N: N["md"].input1X << 2.5),
     ("scalar connect", lambda N: N["md"].input1X << N["md2"].outputX),
     ("compound set", lambda N: N["md"].input1 << [1, 2, 3]),
@@ -469,7 +467,7 @@ _CASES = [
      lambda N: (_pre_delete(N, "chE"), N["ch"].input[0] << N["xf"].t)),
     ("new compound element, bad size", lambda N: N["pma"].input3D[7] << [1, 2]),
     ("new compound element set", lambda N: N["pma"].input3D[7] << [1, 2, 3]),
-    # round 5 A4: rewires, the fast paths' shapes, generic sources, shorthand
+    # rewires, the fast paths' shapes, generic sources, shorthand
     ("enum name set", lambda N: N["md"].operation << "divide"),
     ("rewire scalar",
      lambda N: (N["md"].input1X << N["md2"].outputX, N["md"].input1X << N["md2"].outputY)),
@@ -625,7 +623,7 @@ _CASES = [
      lambda N: _patched_dg_hook(lambda: (N["ch"].input[0] << N["xf"].t, N["md"].input1 << N["ch"].output))),
     ("patched Choice hook",
      lambda N: _patched_choice_hook(lambda: (N["ch"].input << N["xf"].t, N["md"].input1 << N["ch"].output))),
-    # data_type (H2) on the plugs of a DG node, live, deleted, freed
+    # data_type on the plugs of a DG node, live, deleted, freed
     ("data_type live", lambda N: N["md"].input1X.get_data_type()),
     ("data_type of a deleted node", lambda N: (lambda p: (cmds.delete("mdA"), p.get_data_type()))(N["md"].input1X)),
     ("data_type of a freed node",
@@ -664,15 +662,14 @@ def _inject_outcomes():
 #  patched, so every fast path's class tests still pass)
 # --------------------------------------------------------------------------- #
 
-# 619f29f's outcomes of `_CASES` (runs\r5\A4\gen_oracle.py on its snapshot)
+# the recorded outcomes of `_CASES`
 _ORACLE_PATH = os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "r5_inject_oracle_619f29f.json"
 )
 
 _DATA_TYPE_CODE = Attribute.get_data_type.__code__
 _FULL_NAME_CODE = Attribute.get_full_name.__code__
-# re-pinned (decision 2026-10-16, name clashes): the class dict holds a
-# plug method; class access is the function
+# the class dict holds a plug method; class access is the function
 _LISTING_CODE = Attribute.get_connected_attrs.__code__
 _CHOICE_HOOK  = Choice.__dict__["_attr_data_type_fallback"].__code__
 
@@ -724,10 +721,9 @@ def _raised(call):
     return None
 
 
-# Re-pinned (B1: 2 fewer undo steps per GC tag, approved lever): the cases whose op
-# makes one GC-tagged node through ``container.createNode`` (a decomposeMatrix, a
-# composeMatrix, a quatToEuler, a constant's network) hold 2 undo steps fewer than on
-# 619f29f: the tag is written through the API, with no addAttr / setAttr step.
+# The cases whose op makes one GC-tagged node through ``container.createNode`` (a
+# decomposeMatrix, a composeMatrix, a quatToEuler, a constant's network) hold 2 undo steps
+# fewer than the oracle: the tag is written through the API, with no addAttr / setAttr step.
 _B1_FEWER_UNDO_STEPS = dict.fromkeys(
     (
         "choice output, a matrix selected",
@@ -745,9 +741,9 @@ _B1_FEWER_UNDO_STEPS = dict.fromkeys(
 )
 
 
-# Re-pinned (D2: connects through the API, journaled; approved differences, 2026-10-02):
+# Connects through the API, journaled:
 # * one undo step per statement for its API edits: these cases' ops hold fewer undo steps (their
-#   connects join one journal, on top of B1's GC tags);
+#   connects join one journal, on top of the GC tags above);
 # * one extra Maya ``Error:`` line on an incompatible-type connect: the API connect's ``doIt``
 #   prints it before the cmds route runs and raises (the rest of the output is unchanged).
 _D2_FEWER_UNDO_STEPS = {
@@ -767,9 +763,8 @@ _D2_FEWER_UNDO_STEPS = {
     "user hook at a choice chain's end": 2,
     "vector -> matrix element": 1,
 }
-# Re-pinned (D3: single numeric value sets through the API, journaled; the same approved
-# difference): these cases' value sets join their statement's journal (the steps on top of
-# B1's and D2's).
+# Single numeric value sets through the API, journaled: these cases' value sets join their
+# statement's journal (the steps on top of those of the GC tags and the connects above).
 _D3_FEWER_UNDO_STEPS = {
     "compound broadcast": 2,
     "compound set": 2,
@@ -778,9 +773,9 @@ _D3_FEWER_UNDO_STEPS = {
     "quaternion -> vector": 3,
     "spec slots into a compound": 1,
 }
-# Re-pinned (review fix, features run): a statement that removes a plug's input and then
-# writes it is one undo step (the disconnect and the write share the statement's chunk,
-# `journal.one_step`): these rewires make one step fewer.
+# A statement that removes a plug's input and then writes it is one undo step (the disconnect
+# and the write share the statement's chunk, `journal.one_step`): these rewires make one step
+# fewer.
 _FIX_FEWER_UNDO_STEPS = {
     "alias rewire":           1,
     "element rewire":         1,
@@ -791,9 +786,9 @@ _FIX_FEWER_UNDO_STEPS = {
     "rewire scalar":          1,
     "unitConversion rewire":  1,
 }
-# Re-pinned (review fix, features run): a connect into a child of a compound connected whole
-# splits the compound's input into one per child first, then connects the child (619f29f left
-# both, ``mdB.output -> mdA.input1`` and ``xfC.translateX -> mdA.input1X``: two drivers on one
+# A connect into a child of a compound connected whole splits the compound's input into one
+# per child first, then connects the child (the oracle holds both,
+# ``mdB.output -> mdA.input1`` and ``xfC.translateX -> mdA.input1X``: two drivers on one
 # channel); the INFO line names the split. The values and the undo steps are unchanged.
 _FIX_SPLIT = {
     "connect into a child of a connected compound": (
@@ -804,13 +799,13 @@ _FIX_SPLIT = {
     ),
 }
 
-# Re-pinned (one driver per channel, decision 2026-10-16): a plug or None into a compound
-# also removes the inputs its children have of their own, logged at INFO, in the statement's
-# one undo step. 619f29f left ``xfC.translateX -> mdA.input1X`` under the compound's new wire
-# (two drivers on one channel: the viewport read the leaf, getAttr the compound), and
-# ``mdA.input1 << None`` changed nothing. Each case -> (connections, values, logs, undo steps
-# more): the None case is one step more (its disconnect; 619f29f made no edit), and the child's
-# value is no longer held by the wire it read.
+# One driver per channel: a plug or None into a compound also removes the inputs its children
+# have of their own, logged at INFO, in the statement's one undo step. The oracle keeps
+# ``xfC.translateX -> mdA.input1X`` under the compound's new wire (two drivers on one channel:
+# the viewport read the leaf, getAttr the compound), and its ``mdA.input1 << None`` changes
+# nothing. Each case -> (connections, values, logs, undo steps more): the None case is one step
+# more (its disconnect; the oracle's makes no edit), and the child's value is not held by the
+# wire it reads in the oracle.
 _OD_ONE_DRIVER = {
     "connect into a compound with a connected child": (
         [[["mdB.output", "mdA.input1"]], []],
@@ -830,10 +825,10 @@ _OD_ONE_DRIVER = {
     ),
 }
 
-# Re-pinned (features step 3, lock): the locked-plug refusal names the unlock rig spells,
-# ``Plug('<plug>').unlock()``, and no cmds call (the text 619f29f gave ended "Unlock first (e.g.
-# `plug << unlock` or `cmds.setAttr(attr, lock=False)`)."); the error, the scene, the output
-# and the undo steps are unchanged. The case -> the locked plug the text names.
+# The locked-plug refusal names the unlock rig spells, ``Plug('<plug>').unlock()``, and no cmds
+# call (the oracle's text ends "Unlock first (e.g. `plug << unlock` or
+# `cmds.setAttr(attr, lock=False)`)."); the error, the scene, the output and the undo steps are
+# unchanged. The case -> the locked plug the text names.
 _FS3_LOCK_HINT_OLD = "Unlock first (e.g. `plug << unlock` or `cmds.setAttr(attr, lock=False)`)."
 _FS3_LOCK_HINT = {
     "locked child of compound":      "mdA.input2Y",
@@ -842,10 +837,10 @@ _FS3_LOCK_HINT = {
 }
 
 
-# Re-pinned (the shorthand fix, fix/shorthand-unused-decompose): a matrix into a plug of a
-# transform that is no channel is refused before a decomposeMatrix is made (619f29f left one,
-# ``decomposeMatrix1``, with its two inputs, and the two undo steps that made them); the error,
-# the output and the values are unchanged. The case -> the undo steps fewer.
+# A matrix into a plug of a transform that is no channel is refused before a decomposeMatrix is
+# made (the oracle holds one, ``decomposeMatrix1``, with its two inputs, and the two undo steps
+# that made them); the error, the output and the values are unchanged. The case -> the undo
+# steps fewer.
 _SH_NO_DECOMPOSE = {"matrix -> a transform plug no channel": 2}
 
 
@@ -856,18 +851,19 @@ def _fs3_lock_hint(plug):
     )
 
 
-# Re-pinned (features step 4, Typed: the generic-slot rule, the default "every kAny
-# attribute, choice included"): a choice.input element (a typed attribute that holds any data,
-# as a Typed one) never reads its data type as a destination, so these rows were regenerated
-# on that step's tree (`_FS4_GENERIC_PATH`, beside this file); every other row is 619f29f's:
-# * "generic slot << number", "auto-index generic << number": the number is set (619f29f: the
-#   setAttr's type flag 'Tdata' was refused), one setAttr step more;
+# The generic-slot rule (the default "every kAny attribute, choice included"): a choice.input
+# element (a typed attribute that holds any data, as a Typed one) never reads its data type as a
+# destination, so these rows come from `_FS4_GENERIC_PATH` (beside this file); every other row
+# is the oracle's:
+# * "generic slot << number", "auto-index generic << number": the number is set (the oracle:
+#   the setAttr's type flag 'Tdata' was refused), one setAttr step more;
 # * "choice output (compound) -> scalar": a generic source holding compound data is connected
-#   whole (619f29f: 'Plug is not a compound parent' from the per-channel split), one step more;
+#   whole (the oracle: 'Plug is not a compound parent' from the per-channel split), one step
+#   more;
 # * "held source deleted, into a generic slot": the source's "already deleted" is raised
-#   before the destination is queried, so no element is made (619f29f: chE.input[0] made);
+#   before the destination is queried, so no element is made (the oracle: chE.input[0] made);
 # * the choice-hook rows ("instance hook: ...", "patched ... hook", "user choice hook: ..."):
-#   a slot as the destination asks no fallback hook (619f29f: 1 to 3 calls), the result, the
+#   a slot as the destination asks no fallback hook (the oracle: 1 to 3 calls), the result, the
 #   scene and the undo steps unchanged.
 _FS4_GENERIC_PATH = os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "r5_inject_fs4_generic_slots.json"
@@ -916,14 +912,14 @@ _D2_ERROR_LINES = {
 
 
 class TestTheOutcomesOf619f29f(MayaTestCase):
-    """Every case of `_CASES` gives what 619f29f gave (`_ORACLE_PATH`), but for
+    """Every case of `_CASES` gives what the oracle holds (`_ORACLE_PATH`), but for
     the undo steps of the GC tags (`_B1_FEWER_UNDO_STEPS`), and of the journaled
     connects and the incompatible-type connect's ``Error:`` line (`_D2_FEWER_UNDO_STEPS`,
     `_D2_ERROR_LINES`), and of the journaled value sets (`_D3_FEWER_UNDO_STEPS`), and the
     locked-plug refusal's unlock hint (`_FS3_LOCK_HINT`), and the generic-slot rows
-    regenerated for Typed (`_FS4_GENERIC_ROWS`), and the review fix's one-step rewires
-    (`_FIX_FEWER_UNDO_STEPS`) and its split of a whole connection (`_FIX_SPLIT`), and one
-    driver per channel on a compound (`_OD_ONE_DRIVER`)."""
+    (`_FS4_GENERIC_ROWS`), and the one-step rewires (`_FIX_FEWER_UNDO_STEPS`) and the split
+    of a whole connection (`_FIX_SPLIT`), and one driver per channel on a compound
+    (`_OD_ONE_DRIVER`)."""
 
     def test_every_case_as_619f29f(self):
         with open(_ORACLE_PATH) as fh:
@@ -933,7 +929,7 @@ class TestTheOutcomesOf619f29f(MayaTestCase):
         self.assertEqual(set(regenerated), _FS4_GENERIC_ROWS)
         self.assertLessEqual(_FS4_GENERIC_ROWS, set(oracle))
         for name in _FS4_GENERIC_ROWS:
-            # each row differs from 619f29f's
+            # each row differs from the oracle's
             self.assertNotEqual(regenerated[name], oracle[name], name)
         oracle.update(regenerated)
         table = json.loads(json.dumps(_inject_outcomes()))
@@ -963,7 +959,7 @@ class TestTheOutcomesOf619f29f(MayaTestCase):
                 if name in _OD_ONE_DRIVER:
                     connections, values, logs, more = _OD_ONE_DRIVER[name]
                     self.assertEqual(expected["output"]["logs"], [])
-                    # 619f29f: the child's own wire under the compound's (or no) wire
+                    # the oracle: the child's own wire under the compound's (or no) wire
                     self.assertIn(["xfC.translateX", "mdA.input1X"], expected["scene"]["connections"][0])
                     expected["scene"] = dict(expected["scene"], connections=connections)
                     if values is not None:
@@ -987,7 +983,7 @@ class TestTheOutcomesOf619f29f(MayaTestCase):
                 self.assertEqual(table[name], expected)
 
     def test_the_user_code_cases_ran_it(self):
-        # the cases that list the hooks' calls ran them, on 619f29f too
+        # the cases that list the hooks' calls ran them, in the oracle too
         with open(_ORACLE_PATH) as fh:
             oracle = json.load(fh)
         for name, _ in _CASES:
@@ -997,7 +993,7 @@ class TestTheOutcomesOf619f29f(MayaTestCase):
 
 
 class TestTheSentinel(MayaTestCase):
-    """INJ-3: `_FIXED_KIND` stands in for a fixed kind's data type."""
+    """`_FIXED_KIND` stands in for a fixed kind's data type."""
 
     TEST_START_NEW_SCENE = True
 
@@ -1059,7 +1055,7 @@ class TestTheSentinel(MayaTestCase):
                 try:
                     try:
                         op()
-                    except Exception:  # noqa: BLE001 - some ops raise, as before
+                    except Exception:  # noqa: BLE001 - some ops raise
                         pass
                 finally:
                     sys.setprofile(saved)
@@ -1079,28 +1075,26 @@ class TestTheSentinel(MayaTestCase):
             ("xf.tx << md2.outputX", lambda: N["xf"].tx << N["md2"].outputX),
         ):
             with self.subTest(op=label):
-                # 619f29f: one data type query (a type query or a static hit) each
                 with _Calls({_DATA_TYPE_CODE: "data_type"}) as calls:
                     self.assertEqual(_type_queries(op), [])
                 self.assertEqual(calls.counts["data_type"], 0)
 
     def test_an_element_that_does_not_exist_is_queried(self):
-        # the query creates it, so it runs; Attribute.set queries it once more, as
-        # before
+        # the query creates it, so it runs; Attribute.set queries it once more
         N = _build()
         with _Calls({_DATA_TYPE_CODE: "data_type"}) as calls:
             N["pma"].input1D[4] << 2.0
-        self.assertEqual(calls.by_arg["data_type"]["pmaD.input1D[4]"], 2)  # 619f29f: 3
+        self.assertEqual(calls.by_arg["data_type"]["pmaD.input1D[4]"], 2)
         self.assertEqual(cmds.getAttr("pmaD.input1D", multiIndices=True), [4])
         # once it exists, it has a kind: only Attribute.set queries
         with _Calls({_DATA_TYPE_CODE: "data_type"}) as calls:
             N["pma"].input1D[4] << 3.0
-        self.assertEqual(calls.by_arg["data_type"]["pmaD.input1D[4]"], 1)  # 619f29f: 2
+        self.assertEqual(calls.by_arg["data_type"]["pmaD.input1D[4]"], 1)
         self.assertEqual(cmds.getAttr("pmaD.input1D[4]"), 3.0)
 
     def test_the_phantom_element_is_still_made(self):
         # the type query of a missing compound element creates it before the size
-        # check raises (INJ-3b, which would skip it, is not taken)
+        # check raises
         N = _build()
         with self.assertRaises(ValueError):
             N["pma"].input3D[7] << [1, 2]
@@ -1149,7 +1143,7 @@ class TestTheSentinel(MayaTestCase):
 
 
 class TestOneSetOfFacts(MayaTestCase):
-    """H4: one `_Facts` per operand of a ``<<`` with a plug source."""
+    """One `_Facts` per operand of a ``<<`` with a plug source."""
 
     TEST_START_NEW_SCENE = True
 
@@ -1159,14 +1153,13 @@ class TestOneSetOfFacts(MayaTestCase):
         return calls
 
     def test_a_generic_slot_is_queried_once(self):
-        # re-pinned (features step 4, Typed): a generic slot as the destination never
-        # reads its data type, and asks no hook (R5: once; 619f29f: 3 / 2 times)
+        # a generic slot as the destination never reads its data type, and asks no hook
         N     = _build()
         calls = self._count(lambda: N["ch"].input[0] << N["xf"].t)
-        self.assertEqual(calls.by_arg["data_type"]["chE.input[0]"], 0)  # 619f29f: 3
-        self.assertEqual(calls.counts["choice hook"], 0)                # 619f29f: 3
+        self.assertEqual(calls.by_arg["data_type"]["chE.input[0]"], 0)
+        self.assertEqual(calls.counts["choice hook"], 0)
         calls = self._count(lambda: N["ch"].input[1] << N["md2"].outputX)
-        self.assertEqual(calls.by_arg["data_type"]["chE.input[1]"], 0)  # 619f29f: 2
+        self.assertEqual(calls.by_arg["data_type"]["chE.input[1]"], 0)
         self.assertIn(("xfC.translate", "chE.input[0]"), scene_connections())
         self.assertIn(("mdB.outputX", "chE.input[1]"), scene_connections())
 
@@ -1174,21 +1167,19 @@ class TestOneSetOfFacts(MayaTestCase):
         N = _build()
         N["ch"].input[0] << N["md2"].output
         calls = self._count(lambda: N["md"].input1 << N["ch"].output)
-        self.assertEqual(calls.by_arg["data_type"]["chE.output"], 1)    # 619f29f: 2
+        self.assertEqual(calls.by_arg["data_type"]["chE.output"], 1)
         self.assertIn(("chE.output", "mdA.input1"), scene_connections())
-        # re-pinned (features step 4, Typed): into a generic slot no shorthand runs, so
-        # neither operand's data type is read (R5: once each)
+        # into a generic slot no shorthand runs, so neither operand's data type is read
         calls = self._count(lambda: N["ch2"].input[0] << N["ch"].output)
-        self.assertEqual(calls.by_arg["data_type"]["chE.output"], 0)    # 619f29f: 2
-        self.assertEqual(calls.by_arg["data_type"]["chJ.input[0]"], 0)  # 619f29f: 2
+        self.assertEqual(calls.by_arg["data_type"]["chE.output"], 0)
+        self.assertEqual(calls.by_arg["data_type"]["chJ.input[0]"], 0)
 
     def test_an_auto_indexed_element_gets_its_own_facts(self):
         N     = _build()
         calls = self._count(lambda: N["ch"].input << N["xf"].t)
-        self.assertEqual(calls.by_arg["data_type"]["chE.input"], 1)     # 619f29f: 3
-        # re-pinned (features step 4, Typed): the element is a generic slot, whose data
-        # type is never read (R5: once)
-        self.assertEqual(calls.by_arg["data_type"]["chE.input[0]"], 0)  # 619f29f: 2
+        self.assertEqual(calls.by_arg["data_type"]["chE.input"], 1)
+        # the element is a generic slot, whose data type is never read
+        self.assertEqual(calls.by_arg["data_type"]["chE.input[0]"], 0)
         # the whole compound is connected
         self.assertIn(("xfC.translate", "chE.input[0]"), scene_connections())
 
@@ -1223,12 +1214,11 @@ class TestOneSetOfFacts(MayaTestCase):
     def test_a_users_hook_runs_as_often_as_before(self):
         N    = _build()
         user = _user_choice(N)
-        # re-pinned (features step 4, Typed): a generic slot as the destination asks no
-        # hook (619f29f and R5: 3, 2, 2 and 0 runs)
+        # a generic slot as the destination asks no hook
         for label, op, runs in (
-            ("a generic slot", lambda: user.input[0] << N["xf"].t, 0),         # 619f29f: 3
-            ("an auto-index", lambda: user.input << N["md2"].output, 0),       # 619f29f: 2
-            ("a scalar into a slot", lambda: user.input[4] << N["md2"].outputX, 0),  # 619f29f: 2
+            ("a generic slot", lambda: user.input[0] << N["xf"].t, 0),
+            ("an auto-index", lambda: user.input << N["md2"].output, 0),
+            ("a scalar into a slot", lambda: user.input[4] << N["md2"].outputX, 0),
             ("a rewire (the slot is typed now)", lambda: user.input[0] << N["md2"].output, 0),
         ):
             with self.subTest(case=label):
@@ -1253,7 +1243,7 @@ class TestOneSetOfFacts(MayaTestCase):
 
 
 class TestDgNamedOwner(MayaTestCase):
-    """H2 / H7: `_dg_named_owner` and the two checks that stand in for the name."""
+    """`_dg_named_owner` and the two checks that stand in for the name."""
 
     TEST_START_NEW_SCENE = True
 
@@ -1275,7 +1265,7 @@ class TestDgNamedOwner(MayaTestCase):
         loose.get_node()  # casts its node: owned now
         self.assertIsNotNone(_base._dg_named_owner(loose))
 
-        # re-pinned (decision 2026-10-16, the property ban): a node class declares no property, so its own naming is its __str__
+        # a node class declares no property, so its own naming is its __str__
         class _OwnName(DGNode):
             CUSTOM_NODE_TYPE = "r5injectOwnName"
 
@@ -1311,14 +1301,14 @@ class TestDgNamedOwner(MayaTestCase):
         with mock.patch.object(DGNode, "_check_valid", _check_valid):
             self.assertIsNone(_base._dg_named_owner(plug))
             self.assertEqual(plug.get_data_type(), "float")
-            self.assertTrue(checked)  # through the name, as before
+            self.assertTrue(checked)  # through the name
             del checked[:]
             N["md"].input1X << N["md2"].outputX
             self.assertTrue(checked)
         self.assertIs(_base._dg_named_owner(plug), N["md"])
-        # re-pinned (decision 2026-10-16, the property ban): the naming is
-        # DGNode's __str__ and private `_name` (the fn_set and name properties are
-        # the methods get_fn_set / get_name, which naming does not read)
+        # the naming is DGNode's __str__ and private `_name` (the fn_set and name
+        # properties are the methods get_fn_set / get_name, which naming does not
+        # read)
         for owner, name, value in (
             (DGNode, "_name", lambda node: node._fn_set.name()),
             (DGNode, "__str__", lambda node: node._fn_set.name()),
@@ -1374,8 +1364,8 @@ class TestDgNamedOwner(MayaTestCase):
     def test_a_static_hit_builds_no_name(self):
         N = _build()
         for label, attr, named in (
-            ("a DG plug", N["md"].input1X, False),           # 619f29f: named
-            ("a DG compound", N["md"].input1, False),        # 619f29f: named
+            ("a DG plug", N["md"].input1X, False),
+            ("a DG compound", N["md"].input1, False),
             ("a DAG plug", N["xf"].tx, True),
             ("a generic slot (no static type)", N["ch"].input[0], True),
         ):
@@ -1385,7 +1375,7 @@ class TestDgNamedOwner(MayaTestCase):
                     attr.get_data_type()
                 self.assertEqual(calls.counts["full_name"] > 0, named)
         for label, attr, names in (
-            ("a DG plug", N["md"].outputX, 0),  # 619f29f: 1
+            ("a DG plug", N["md"].outputX, 0),
             ("a DAG plug", N["xf"].tx, 1),
         ):
             with self.subTest(dot=label):
@@ -1513,12 +1503,12 @@ class TestDisconnectIncoming(MayaTestCase):
             cmds.file(new=True, force=True)
             label, plug = _shapes()[1][index]
             destination = bool(plug.get_mplug().isDestination)
-            # re-pinned (review fix, features run): a child below a compound connected
-            # whole has no input of its own, but the compound's input is split into one
-            # per child first (`_free_of_whole_wire`), then the child's own is listed and
-            # removed; both paths make that same scene, each listing more than once
+            # a child below a compound connected whole has no input of its own, but the
+            # compound's input is split into one per child first (`_free_of_whole_wire`),
+            # then the child's own is listed and removed; both paths make that same scene,
+            # each listing more than once
             whole = not destination and plugmod._below_a_wire(plug.get_mplug())
-            # one driver per channel (decision 2026-10-16) is `<<`'s (``one_driver=True``:
+            # one driver per channel is `<<`'s (``one_driver=True``:
             # a compound's children lose their own inputs too, `test_od_one_driver`); this
             # default call, rig's own moves of a wire (a shader conversion, a blendShape
             # load, keys), removes the plug's own input only, so the compound shapes with a
@@ -1528,7 +1518,7 @@ class TestDisconnectIncoming(MayaTestCase):
                 new, listed = self._disconnect(plug)
                 if not whole:
                     self.assertEqual(listed, int(destination))
-                # the old path (the class test fails): the connections listed
+                # the listing path (the class test fails): the connections listed
                 cmds.file(new=True, force=True)
                 plug = _shapes()[1][index][1]
                 with mock.patch.object(plugmod, "_GET_CONNECTED_ATTRS", None):
@@ -1584,4 +1574,4 @@ class TestDisconnectIncoming(MayaTestCase):
         plug.__dict__["iter_connected_attrs"] = lambda *a, **k: iter([N["md2"].outputX])
         with mock.patch.object(Attribute, "disconnect") as disconnect:
             plugmod._disconnect_incoming(plug)
-        self.assertEqual(disconnect.call_count, 1)  # the old path read the instance's
+        self.assertEqual(disconnect.call_count, 1)  # the listing path read the instance's

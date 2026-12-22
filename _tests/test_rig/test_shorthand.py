@@ -92,7 +92,7 @@ class TestTransformToMatrix(MayaTestCase):
     TEST_START_NEW_SCENE = True
 
     def test_bare_node_to_matrix_attr_raises_with_helpful_message(self):
-        """v3.R Pattern D: ``b.xform << a`` (a is bare transform Node)
+        """``b.xform << a`` (a is bare transform Node)
         intentionally raises rather than auto-promoting. The user has
         to choose between local (`a.matrix`) and world (`a.wm`) space --
         auto-promoting would hide which one is being used.
@@ -112,7 +112,7 @@ class TestTransformToMatrix(MayaTestCase):
         self.assertIn("bare Node", msg)
 
     def test_explicit_worldmatrix_to_matrix_attr_works(self):
-        """v3.R Pattern D: explicit ``b.xform << a.wm`` works."""
+        """Explicit ``b.xform << a.wm`` works."""
         a = Node.create("transform", name="src")
         b = Node.create("network", name="dst_net")
         from rig.spec import Matrix
@@ -125,7 +125,7 @@ class TestTransformToMatrix(MayaTestCase):
         self.assertTrue(connections)
 
     def test_explicit_localmatrix_to_matrix_attr_works(self):
-        """v3.R Pattern D: explicit ``b.xform << a.matrix`` works."""
+        """Explicit ``b.xform << a.matrix`` works."""
         a = Node.create("transform", name="src")
         b = Node.create("network", name="dst_net")
         from rig.spec import Matrix

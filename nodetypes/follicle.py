@@ -40,7 +40,6 @@ class Follicle(DAGNode):
     ):
         """
         Creates a follicle node and attaches it to a given mesh.
-        (refactored from follicle_constraint() in  arvr/libraries/maya/scripts/OSS_node_utils.py)
 
         Args:
             mesh: A mesh transform node to attach the follicle to.
@@ -135,7 +134,7 @@ class Follicle(DAGNode):
         self.find_attr("parameterV").set(uv[1])
 
 
-# the public names (decision 2026-10-17: import leaks hidden)
+# the public names (import leaks hidden)
 __all__ = [
     "Follicle",
 ]

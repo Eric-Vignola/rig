@@ -88,7 +88,7 @@ class _State:
 
 _S = _State()
 
-# The memo keys' node identities of the open statement (S7, rig_round6_plan item 10):
+# The memo keys' node identities of the open statement:
 # ``{id(node object): (node object, its handle, (uuid, hashCode))}``, filled and read by
 # `rig._internal.memoize._named_dg_identity` only while a statement is open, each use checked
 # against the node's handle (``isValid``). Emptied where a node's uuid or handle can change
@@ -261,17 +261,16 @@ def _close_chunk(outer: bool) -> None:
 
 
 # --------------------------------------------------------------------- #
-# The deferred member adds (round 6 S2, decision 1A): the ``container -addNode`` of a
-# node container.createNode made just now waits in ``_S.members`` and is sent once per run
-# of consecutive nodes with the same leaf container (`rig._internal.container._flush_members`,
-# through S0's `_add_members`), the names read then. FLUSH POINTS: the outermost
-# statement's end (normal or raising: an error mid-statement leaves today's membership),
-# an undo chunk's close (`undo._Chunk.__exit__`, `_close_chunk`: the membership stays in
-# the chunk's one undo step), every rig ``container`` call (`container_cmd`), `outside`
-# (before user code), and every `cmds_edit` / `mel_eval` of a command not in
-# `NO_MEMBERSHIP`. So the pending nodes were made in this statement, and no user code ran
-# since: nothing but rig's own code, which reads membership only through these points,
-# runs while one is pending.
+# The deferred member adds: the ``container -addNode`` of a node container.createNode made
+# just now waits in ``_S.members`` and is sent once per run of consecutive nodes with the same
+# leaf container (`rig._internal.container._flush_members`, through `_add_members`), the names
+# read then. FLUSH POINTS: the outermost statement's end (normal or raising: an error
+# mid-statement still sends them), an undo chunk's close (`undo._Chunk.__exit__`,
+# `_close_chunk`: the membership stays in the chunk's one undo step), every rig ``container``
+# call (`container_cmd`), `outside` (before user code), and every `cmds_edit` / `mel_eval` of
+# a command not in `NO_MEMBERSHIP`. So the pending nodes were made in this statement, and no
+# user code ran since: nothing but rig's own code, which reads membership only through these
+# points, runs while one is pending.
 # --------------------------------------------------------------------- #
 
 # the commands that never change or read container membership: no flush before them
@@ -357,7 +356,7 @@ def run_statement(func: Callable[..., Any], args: tuple, kwargs: dict) -> Any:
         NODE_IDS.clear()
         try:
             try:
-                # the members first: today's membership, never replacing ``error``
+                # the members first, never replacing ``error``
                 if _S.members:
                     flush_members(error)
             finally:
@@ -477,14 +476,14 @@ def user_call(fn: Callable[..., Any], /, *args: Any, **kwargs: Any) -> Any:
 USER_RESULT: Any = globals().get("USER_RESULT")
 
 
-# The List rule (`rig._internal.list`, decision 6C 2026-10-17): every rig operation on a
-# List that holds a deleted or freed element raises, while the List never refuses Python's
-# ``len()``, indexing or iteration (Maya's argument readers go through them). So rig checks
-# the Lists it is given where it is given them: the outermost statement's arguments
-# (`run_statement`), every ``cmds_edit`` call, rig's command wrappers and queries. Filled
-# by rig._internal.list when it is imported (it imports this module): ``[the List types,
-# the check]``; kept across an ``importlib.reload`` of this module (the module dict is
-# reused), so the Lists of the import that filled it stay checked.
+# The List rule (`rig._internal.list`): every rig operation on a List that holds a deleted
+# or freed element raises, while the List never refuses Python's ``len()``, indexing or
+# iteration (Maya's argument readers go through them). So rig checks the Lists it is given
+# where it is given them: the outermost statement's arguments (`run_statement`), every
+# ``cmds_edit`` call, rig's command wrappers and queries. Filled by rig._internal.list when
+# it is imported (it imports this module): ``[the List types, the check]``; kept across an
+# ``importlib.reload`` of this module (the module dict is reused), so the Lists of the
+# import that filled it stay checked.
 LIST_TYPE: list = globals().get("LIST_TYPE") or []
 
 

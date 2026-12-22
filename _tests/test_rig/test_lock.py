@@ -1,4 +1,4 @@
-"""Features step 3: ``lock()`` / ``unlock()`` on nodes, plugs and List.
+"""``lock()`` / ``unlock()`` on nodes, plugs and List.
 
 ``x.lock()`` makes ``x.is_locked`` True and ``x.unlock()`` makes it False, or they raise
 InjectionError and change nothing; an object already in the asked state writes nothing and
@@ -8,10 +8,10 @@ object (the node, the plug, the List). A node locks through ``lockNode``, a plug
 one ``lockNode``), unlocks the nodes and then the plugs, in one undo step named ``rig.lock`` /
 ``rig.unlock``.
 
-Decision D3 (2026-10-15): a locked plug keeps refusing a value or a connection, even
-the value it already holds, so a build that ends with ``<< lock`` raises at its first value on a
-second run; the refusal names ``Plug('x.w').unlock()`` (and ``Node('x').unlock()`` first on a
-locked node). A node's own lock does not block values and connections.
+A locked plug keeps refusing a value or a connection, even the value it already holds, so a
+build that ends with ``<< lock`` raises at its first value on a second run; the refusal names
+``Plug('x.w').unlock()`` (and ``Node('x').unlock()`` first on a locked node). A node's own lock
+does not block values and connections.
 
 * `TestSpellings`: every spelling returns its left-hand side, chaining, ``is_locked`` on both
   levels, ``node.is_locked = x`` raises, the plug setter is ``lock()`` / ``unlock()``, a Maya
@@ -26,7 +26,7 @@ locked node). A node's own lock does not block values and connections.
 * `TestRigVerbsOnALockedNode`: rename, delete, set_parent, a new attribute, ``overwrite=True``,
   destroy, add / delete / rename_attr, a layer's and a shader's own delete / rename, astype: the
   one template, nothing changed; a re-declaration, values, connections and define still work.
-* `TestReRun`: the D3 pins (a plug lock stops a re-run at its value; a node lock re-runs).
+* `TestReRun`: a plug lock stops a re-run at its value; a node lock re-runs.
 * `TestContainers`, `TestCleanup`, `TestDefaultNodesAndFiles`, `TestTheLockedPlugHint`.
 """
 
@@ -116,8 +116,8 @@ class TestSpellings(_Case):
         nodes = List([a, b])
         self.assertIs(nodes.lock(), nodes)
         self.assertEqual(_node_locks("a", "b"), [True, True])
-        # re-pinned (decision 2026-10-16, the property ban): is_locked is a
-        # method, which does not broadcast; a bare one has no truth value
+        # the property ban: is_locked is a method, which does not broadcast; a
+        # bare one has no truth value
         self.assertEqual([x.is_locked() for x in nodes], [True, True])
         with self.assertRaisesRegex(TypeError, r"call it on each one"):
             bool(nodes.is_locked)
@@ -149,9 +149,9 @@ class TestSpellings(_Case):
         self.assertFalse(ctl.is_locked())
 
     def test_the_plug_setter_is_lock_and_unlock(self):
-        # re-pinned (decision 2026-10-16, the property ban): a plug has no
-        # is_locked setter; ``plug.is_locked = state`` raises naming lock() /
-        # unlock() and changes nothing, and lock() / unlock() keep their rule
+        # the property ban: a plug has no is_locked setter;
+        # ``plug.is_locked = state`` raises naming lock() / unlock() and changes
+        # nothing, and lock() / unlock() keep their rule
         ctl = Transform.create(name="ctl")
         with self.assertRaisesRegex(AttributeError, r"plug\.lock\(\) / plug\.unlock\(\)"):
             ctl.tx.is_locked = True
@@ -166,8 +166,8 @@ class TestSpellings(_Case):
         self.assertFalse(cmds.getAttr("ctl.ty", lock=True))
 
     def test_a_maya_attribute_named_lock(self):
-        # re-pinned (decision 2026-10-16, name clashes): a static Maya attr
-        # of that name: layer.lock is the plug, layer.lock() the method
+        # name clashes: a static Maya attr of that name: layer.lock is the
+        # plug, layer.lock() the method
         layer = Node.create("animLayer", name="AL")
         self.assertIsInstance(layer.lock, Plug)
         self.assertEqual(str(layer.lock), "AL.lock")
@@ -445,8 +445,8 @@ class TestList(_Case):
         a, b = Transform.create(name="a"), Transform.create(name="b")
         List([a, b]).tx << lock
         self.assertEqual(_plug_locks("a.tx", "b.tx"), [True, True])
-        # re-pinned (decision 2026-10-16, the property ban): is_locked is a
-        # method, which does not broadcast; a bare predicate has no truth value
+        # the property ban: is_locked is a method, which does not broadcast; a
+        # bare predicate has no truth value
         with self.assertRaisesRegex(TypeError, r"is_locked\(\) for x in items"):
             bool(List([a, b]).tx.is_locked)
         self.assertEqual([x.is_locked() for x in List([a, b]).tx], [True, True])
@@ -531,7 +531,7 @@ class TestRigVerbsOnALockedNode(_Case):
 
 
 class TestReRun(_Case):
-    """D3: keep today's behaviour (2026-10-15)."""
+    """A plug lock stops a re-run at its value; a node lock re-runs."""
 
     def test_a_plug_lock_stops_a_rerun_at_its_value(self):
         def build():

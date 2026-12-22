@@ -42,7 +42,7 @@ class TestEulerReorder(MayaTestCase):
         self.assertEqual(cmds.nodeType(str(result).split(".")[0]), "quatToEuler")
 
     def test_reorder_missing_orders_raises(self):
-        # Both rotate orders are now MANDATORY positional args -- omitting
+        # Both rotate orders are MANDATORY positional args -- omitting
         # them is a plain Python TypeError (no hand-rolled ValueError guard).
         a = Node.create("transform", name="a")
         with self.assertRaises(TypeError):
@@ -184,7 +184,7 @@ class TestEulerPublishedInterface(MayaTestCase):
 
 class TestEulerAll(MayaTestCase):
     def test_public_surface(self):
-        # euler's public surface is ``reorder`` plus the now-public cross-type
+        # euler's public surface is ``reorder`` plus the public cross-type
         # per-type ops (also reachable via the top-level dispatch verbs).
         self.assertEqual(
             set(e.__all__), {"reorder", "to_matrix", "to_quaternion", "slerp"}
@@ -193,10 +193,10 @@ class TestEulerAll(MayaTestCase):
         self.assertFalse(hasattr(e, "to_euler"))
 
     def test_cross_type_ops_public(self):
-        # to_matrix / to_quaternion / slerp are now PUBLIC per-type funcs on
+        # to_matrix / to_quaternion / slerp are PUBLIC per-type funcs on
         # euler (callable directly), in addition to the top-level dispatch
-        # verbs (``from rig import to_matrix, slerp``). The old
-        # ``_``-prefixed impl names are gone.
+        # verbs (``from rig import to_matrix, slerp``). The ``_``-prefixed
+        # impl names are gone.
         for name in ("to_matrix", "to_quaternion", "slerp"):
             self.assertIn(name, e.__all__)
             self.assertTrue(hasattr(e, name), f"euler.{name} should be public")

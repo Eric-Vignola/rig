@@ -1,5 +1,4 @@
-"""The objects outside nodes and plugs (decisions 2026-10-16, "Objects outside nodes
-and plugs": the rule is per object).
+"""The objects outside nodes and plugs: the rule is per object.
 
 An object that points into the scene exposes every public member as a method; a value
 keeps its data as attributes, frozen where a write would be lost or leak; plumbing is
@@ -27,8 +26,8 @@ private.
   ``unlock`` / ``hide`` / ``unhide`` are a read-only mapping; ``Enum`` keeps the default
   it was given.
 
-Everything new is read by name inside the tests, so that on a tree without the step
-each test fails on its own (the negative control).
+The names under test are read by name inside the tests, so that each test fails on its
+own.
 """
 
 import copy
@@ -261,8 +260,8 @@ class TestMembershipTokens(MayaTestCase):
     def test_a_token_of_a_deleted_node_raises_attribute_error(self):
         layer_token, red_token = -self.layer, -self.red
         cmds.delete("lay", "red")
-        # re-pinned (decision 6C 2026-10-17): the message shows the token's
-        # repr, its node marked (a repr never raises), as for a live token
+        # the message shows the token's repr, its node marked (a repr never
+        # raises), as for a live token
         for token, noun, shown in (
             (layer_token, "layer", r'-DisplayLayer\("lay", deleted\)'),
             (red_token, "material", r'-Blinn\("red", deleted\)'),
@@ -432,10 +431,10 @@ class TestValuesFrozenWhereItBites(MayaTestCase):
 
 
 class TestColorSetIsValidFailfast(MayaTestCase):
-    """``ColorSet.is_valid(*, failfast=False)``: the contract of ``DGNode.is_valid``
-    (decision 2026-10-30). It answers, False once the colour set or its mesh is gone; with
-    ``failfast=True`` it raises a RuntimeError naming the colour set, and never returns False.
-    A test named ``guard`` holds on the tree before it too: what stays."""
+    """``ColorSet.is_valid(*, failfast=False)``: the contract of ``DGNode.is_valid``. It
+    answers, False once the colour set or its mesh is gone; with ``failfast=True`` it raises
+    a RuntimeError naming the colour set, and never returns False. A test named ``guard``
+    pins what stays."""
 
     TEST_START_NEW_SCENE = True
 

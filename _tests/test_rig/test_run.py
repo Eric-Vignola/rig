@@ -1,18 +1,18 @@
 """``rig.run``: a file as if in a fresh Python (``rig/_internal/run.py``).
 
-* `TestPorted`: the 29 checks of the regen project's ``_tests/test_plain.py``, on rig.run's API
-  (one ``inputs`` mapping, ``shared=``, the file as ``__main__``, lazy claim, the narrower restore).
-* `TestProbes`: every probe of the evaluation (runs/features/regen_eval: review P1-P24, the
-  synthesis view probe, the critic's C1-C3) as a regression test.
-* `TestRunList`: ``rig.run([a, b])``, several files in turn in one namespace (the 15 checks of
-  the 2026-10-27 handoff, and a compiled file); one path is a list of one.
+* `TestPorted`: 29 checks on rig.run's API (one ``inputs`` mapping, ``shared=``, the file as
+  ``__main__``, lazy claim, the narrower restore).
+* `TestProbes`: probes of a run's imports (threads, library code, callbacks, nesting, exits, late
+  imports, a Run passed on) as regression tests.
+* `TestRunList`: ``rig.run([a, b])``, several files in turn in one namespace (15 checks, and a
+  compiled file); one path is a list of one.
 * `TestSharedImports`: a plain package that code of a ``shared=`` package imports for the first
   time during a run is the session's; the run's own imports stay the run's.
 * `TestHookGuard`: a foreign ``builtins.__import__`` wrapped around rig's hook is left in place, a
   replacement is wrapped again, and no import recurses.
-* `TestExec`: ``rig.exec(source)``, a string of code as ``python -c`` runs it (the
-  decisions of 2026-11-05: outside ``__all__``, rig.run's inputs rule, a ``Run`` back, the
-  session's ``sys.path``, dedented first as Python 3.14's ``-c``).
+* `TestExec`: ``rig.exec(source)``, a string of code as ``python -c`` runs it (outside
+  ``__all__``, rig.run's inputs rule, a ``Run`` back, the session's ``sys.path``, dedented first
+  as Python 3.14's ``-c``).
 * `TestWeakRegistries`: ``_ALL_MEMOIZED`` / ``_ALL_NODEOP_CACHES`` hold their members weakly.
 
 The Maya side (undo, rig shared, cgmath, options, callbacks) is in ``test_run_maya.py``.
@@ -106,7 +106,7 @@ class _Tree(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------------------------
-# The 29 checks of regen's test_plain.py
+# 29 checks on rig.run's API
 
 _PORTED = {
     "lib/rrpkg/__init__.py": """
@@ -395,7 +395,7 @@ class TestPortedPaths(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------------------------
-# The evaluation's probes
+# The probes, as regression tests
 
 _PROBES = {
     "lib/rqpkg/__init__.py":      'VERSION = "v1"\n',
@@ -493,7 +493,7 @@ class TestProbes(_Tree):
     def run_(self, name, body, inputs=None, **kwargs):
         return _quiet(self.script(name, body), inputs, **kwargs)[0]
 
-    # P1 / P2: a session thread importing an owned module during a run is not blocked
+    # a session thread importing an owned module during a run is not blocked
     def test_p01_p02_session_thread_during_a_run(self):
         out = []
         result = self.run_("thread_join", """
@@ -506,7 +506,7 @@ class TestProbes(_Tree):
         self.assertFalse(result["alive"])
         self.assertEqual(out, ["v2"])                          # one view: the run's copy, at once
 
-    # P3-P7: library code importing by name on the run's behalf
+    # library code importing by name on the run's behalf
     def test_p03_mock_patch(self):
         result = self.run_("mockpatch", """
             from unittest import mock
@@ -552,7 +552,7 @@ class TestProbes(_Tree):
         result = self.run_("dunderimp", 'm = __import__("rqpkg.deep", {}, {}, ["VALUE"])\ngot = m.VALUE\n')
         self.assertEqual(result["got"], "v2")
 
-    # P8-P10: what a run makes goes with the run (key-diff harvest)
+    # what a run makes goes with the run (key-diff harvest)
     def test_p08_module_that_replaces_itself(self):
         script = self.script("swap", 'import rqswapper\nVALUE = rqswapper.VALUE\n')
         first, _ = _quiet(script)
@@ -574,7 +574,7 @@ class TestProbes(_Tree):
         self.assertEqual([n for n in sys.modules if n.startswith("rqwithpyc")], [])
         self.assertIn("rqwithpyc", _quiet(script)[0].owned)
 
-    # P11: the file is __main__ while it runs
+    # the file is __main__ while it runs
     def test_p11_dataclass_type_hints_pickle(self):
         result = self.run_("dc", """
             from __future__ import annotations
@@ -594,7 +594,7 @@ class TestProbes(_Tree):
         self.assertEqual(result["hints"], ["count", "name"])
         self.assertGreater(result["pick"], 0)
 
-    # P13: a shared package first imported in a run keeps its own setup
+    # a shared package first imported in a run keeps its own setup
     def test_p13_shared_package_setup_kept(self):
         self.run_("instlib_use", "import rqinst\n")
         import rqinst
@@ -606,7 +606,7 @@ class TestProbes(_Tree):
             sys.meta_path.remove(rqinst.FINDER)
             logging.getLogger("rqinst").handlers.clear()
 
-    # P15, P16: resources, getsource, relative and circular imports, tracebacks
+    # resources, getsource, relative and circular imports, tracebacks
     def test_p15_resources_getsource_relative_circular(self):
         result = self.run_("res", """
             import importlib.resources, inspect, rqres, rqpkg.rel, rqcirc, rqcirc.b
@@ -629,7 +629,7 @@ class TestProbes(_Tree):
         self.assertEqual((os.path.basename(frame.filename), frame.lineno, frame.line),
                          ("rqtb.py", 2, 'raise ValueError("v1 line 2")'))
 
-    # P17-P21: nesting, interrupts, exits, folders, session imports of new packages
+    # nesting, interrupts, exits, folders, session imports of new packages
     def test_p17_run_inside_a_run(self):
         inner = self.script("inner", "import rqpkg.deep\nVALUE = rqpkg.deep.VALUE\n")
         result = self.run_("outer", """
@@ -679,7 +679,7 @@ class TestProbes(_Tree):
         self.addCleanup(os.environ.pop, "RQ_D")
         self.assertTrue(run_module._resolve("C:/O'Brien/$RQ_D/x.py").endswith("/O'Brien/scripts/x.py"))
 
-    # P24: late imports of code a run made: the fast path swaps nothing
+    # late imports of code a run made: the fast path swaps nothing
     def test_p24_late_import_fast_path(self):
         result = self.run_("late", """
             import rqpkg.deep
@@ -695,7 +695,7 @@ class TestProbes(_Tree):
             self.assertEqual(result["late_owned"](), "v2")
             self.assertEqual(result["late_stdlib"](), os.sep)
 
-    # the synthesis' view probe: lazy claim + one view
+    # the view probe: lazy claim + one view
     def test_view_lazy_claim(self):
         import rqstudio.cb
         box = []
@@ -721,7 +721,7 @@ class TestProbes(_Tree):
         self.assertIs(sys.modules["rqstudio.helpers"], self.session["rqstudio.helpers"])
         self.assertEqual(sys.modules["rqtd.deep"].VALUE, "v1")
 
-    # the critic's C1: a thread a run started keeps importing after the run
+    # a thread a run started keeps importing after the run
     def test_c1_run_thread_after_the_run_never_swaps(self):
         for i in range(60):
             _write(self.WORK, f"lib/rqtd/lazy{i}.py", "import time\ntime.sleep(0.002)\n")
@@ -752,7 +752,7 @@ class TestProbes(_Tree):
         for name in [n for n in sys.modules if n.startswith("rqtd.lazy")]:
             del sys.modules[name]
 
-    # the critic's C2: a callback a run made imports from that run (isinstance holds)
+    # a callback a run made imports from that run (isinstance holds)
     def test_c2_callback_keeps_its_run(self):
         result = self.run_("c2", """
             import rqcb
@@ -764,14 +764,14 @@ class TestProbes(_Tree):
         self.assertTrue(result["on_click"]())
         self.assertNotIn("rqcb", sys.modules)
 
-    # the critic's C3: a Run passed on: names go, module objects don't
+    # a Run passed on: names go, module objects don't
     def test_c3_chaining_skips_modules(self):
         first = self.run_("a", "import rqchain\nRESULT = {'joints': 3}\n")
         with self.assertRaises(NameError) as caught:
             self.run_("b", "GOT = RESULT\nSEEN = rqchain.VERSION\n", first)
         self.assertEqual(caught.exception.rig_run["GOT"], {"joints": 3})
 
-    # P14: a button the run made reloads one of the run's modules, after the run
+    # a button the run made reloads one of the run's modules, after the run
     def test_p14_reload_in_a_callback_and_in_call(self):
         result = self.run_("reloadbtn", """
             import importlib, rqreload
@@ -904,7 +904,7 @@ class TestProbes(_Tree):
 
 
 # ---------------------------------------------------------------------------------------------
-# Several files in one namespace (the 2026-10-27 handoff's 15 checks, and a compiled file)
+# Several files in one namespace (15 checks, and a compiled file)
 
 _LIST = {
     "lib/rlhelper.py":  """
@@ -1177,7 +1177,7 @@ class TestSharedImports(_Tree):
 class TestHookGuard(_Tree):
     """``_install`` and a ``builtins.__import__`` that is not rig's: a wrapper around rig's hook (a
     debugger's, a reloader's) is left in place, since imports still reach the hook; a replacement that
-    never reaches it is wrapped again, as the original was. Before the guard, the first case made
+    never reaches it is wrapped again, as the original was. Without the guard, the first case makes
     ``_install`` take the wrapper for the original and every import of the session recurse."""
 
     TOPS = {"rhpkg"}

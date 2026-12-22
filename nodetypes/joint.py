@@ -408,7 +408,7 @@ class Joint(Transform):
             _cmds_edit.parent(child_joints[i], child_joint_parents[i])
 
 
-# the public names (decision 2026-10-17: import leaks hidden)
+# the public names (import leaks hidden)
 __all__ = [
     "Joint",
     "replace_suffix",

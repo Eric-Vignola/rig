@@ -1,12 +1,11 @@
 """
 Easing curves for animation rigging.
 
-Direct port of Eric Vignola's ``rig/tween/tween_functions.py`` -- 30+
-easing equations from the standard Penner / Robert Tweener family.
+30+ easing equations from the standard Penner / Robert Tweener family.
 
 Each function takes a normalised time value ``t`` and returns the
 corresponding tweened value. Inputs outside ``[0, 1]`` are valid and
-extrapolate per the underlying math (v3.S -- clamp removed):
+extrapolate per the underlying math:
 
 * **Polynomial families** (linear/quad/cubic/quart/quint) extrapolate
   smoothly as ``t^N``. ``in_quad(2)`` returns ``4``; ``in_cubic(-0.5)``
@@ -20,7 +19,7 @@ If you need clamped behavior, pass clamped input explicitly::
 
     result = in_quad(clamp(weight, 0, 1))
 
-Naming convention (snake_case adaptation of Eric's camelCase):
+Naming convention (snake_case adaptation of camelCase):
 
 * ``in_*``    -- accelerate from zero velocity
 * ``out_*``   -- decelerate to zero velocity
@@ -33,12 +32,12 @@ Variants:
 
 All public functions are :func:`vectorize` + :func:`memoize`. A curve
 of more than one node wraps its network in a ``container("...")`` with
-published ``input`` and ``output`` attributes (third_party.rig style)
-for clean grouping in the Maya node editor; a one-node curve
-(``out_linear``, ``in_quad``, ``in_cubic``, ``in_quart``, ``in_quint``)
-builds just its node, and ``in_linear`` returns ``t`` itself. A number
-folds, as rig's math does everywhere: ``in_quad(0.5)`` is ``0.25``, and
-no container or node is made.
+published ``input`` and ``output`` attributes for clean grouping in the
+Maya node editor; a one-node curve (``out_linear``, ``in_quad``,
+``in_cubic``, ``in_quart``, ``in_quint``) builds just its node, and
+``in_linear`` returns ``t`` itself. A number folds, as rig's math does
+everywhere: ``in_quad(0.5)`` is ``0.25``, and no container or node is
+made.
 
 References:
     * https://kodi.wiki/view/Tweeners
@@ -218,9 +217,7 @@ def out_cubic(t: Any) -> Any:
 def in_out_cubic(t: Any) -> Any:
     """Cubic ease-in/out.
 
-    Note: the upstream Eric Vignola source uses ``in_quart`` /
-    ``out_quart`` here -- assumed to be a copy-paste typo. This v2 port
-    uses ``in_cubic`` / ``out_cubic`` for self-consistency.
+    Note: uses ``in_cubic`` / ``out_cubic`` for self-consistency.
     """
     with _block("in_out_cubic1", t):
         t       = container.publish_input(t, "input")
@@ -405,9 +402,7 @@ def out_expo(t: Any) -> Any:
 def in_out_expo(t: Any) -> Any:
     """Exponential ease-in/out.
 
-    Note: the upstream Eric Vignola source uses ``in_quint`` /
-    ``out_quint`` here -- assumed to be a copy-paste typo. This v2 port
-    uses ``in_expo`` / ``out_expo`` for self-consistency.
+    Note: uses ``in_expo`` / ``out_expo`` for self-consistency.
     """
     with _block("in_out_expo1", t):
         t       = container.publish_input(t, "input")

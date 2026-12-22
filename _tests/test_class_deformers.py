@@ -1,6 +1,5 @@
 """DAGNode.get_deformers: the deformers findRelatedDeformer finds, nearest the shape
-first, read through the API without an undo step (TAGS, the decision of
-2026-10-15; the case-by-case proof is runs/r5/TAGS/tools/prove_deformers.py)."""
+first, read through the API without an undo step."""
 
 import os
 import tempfile

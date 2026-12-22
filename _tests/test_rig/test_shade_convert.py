@@ -1,12 +1,10 @@
 """Tests for shader conversion: ``mat.astype(Phong)`` (``Material(name).astype``
-for a name, since the shade module retired on 2026-10-22) and the parking engine
-behind them.
+for a name) and the parking engine behind them.
 
-A conversion makes a new node and converts the object IN PLACE
-(decision 2026-10-22, option A): ``red.astype(Phong)`` re-points ``red`` to
-the new node, switches its class and returns it, in the one undo step; other
-objects of the old node raise "already deleted!". ``Phong(mat)`` is a
-reference, never a conversion.
+A conversion makes a new node and converts the object IN PLACE:
+``red.astype(Phong)`` re-points ``red`` to the new node, switches its class
+and returns it, in the one undo step; other objects of the old node raise
+"already deleted!". ``Phong(mat)`` is a reference, never a conversion.
 ``dry_run=True`` returns the :class:`Conversion` report.
 
 ``cmds.warning`` is monkeypatched to count and capture; every refusal
@@ -115,10 +113,10 @@ class TestLazyRetype(MayaTestCase):
 
     def test_retype_is_free_and_returns_an_equal_fresh_handle(self):
         """Historical id (v2.0.0a2): pinned Phong(spec) retyping a lazy spec for
-        free; it now pins that a reference never retypes (Phong(blinn) is the
+        free; it pins that a reference never retypes (Phong(blinn) is the
         reference's NodeTypeError naming astype, nothing written) and that a
-        material's type before it exists is its define's class (round 4b NC7:
-        Phong.define is the spelling)."""
+        material's type before it exists is its define's class (Phong.define
+        is the spelling)."""
         cube   = _cube("cube")
         red    = Blinn.define("red", color=[1, 0, 0])
         before = set(cmds.ls())
@@ -143,10 +141,10 @@ class TestLazyRetype(MayaTestCase):
 
     def test_dropped_kwarg_warns_once_and_is_pruned(self):
         """Historical id (v2.0.0a2): pinned a lazy retype pruning the kwargs the
-        target lacks with one warning; it now pins that define / create check
-        every attribute against their own type before anything is made (a phong
-        has no eccentricity: AttributeError, nothing written), and that the
-        conversion options live on astype / convert only (round 4b NC7)."""
+        target lacks with one warning; it pins that define / create check every
+        attribute against their own type before anything is made (a phong has
+        no eccentricity: AttributeError, nothing written), and that the
+        conversion options live on astype / convert only."""
         bump   = rn.bump2d(name="bump")
         before = set(cmds.ls())
         with mock.patch.object(cmds, "warning") as warn:
@@ -202,8 +200,8 @@ class TestConversion(MayaTestCase):
         self.assertEqual(_dsl1_index("red"), slot)
         self.assertEqual(_members("redSG"), ["cubeShape"])
         self.assertEqual(cmds.getAttr("red.color")[0], (1.0, 0.0, 0.0))
-        # re-pinned (astype in place, decision 2026-10-22, option A): the
-        # object converted is the new node, and is returned
+        # astype in place: the object converted is the new node, and is
+        # returned
         self.assertIs(p, mat)
         self.assertIs(type(p), Phong)
         self.assertEqual(repr(p), 'Phong("red")')
@@ -431,8 +429,8 @@ class TestConversion(MayaTestCase):
         self.assertEqual(cmds.container(asset, query=True, publishName=True), ["tint", "tintR", "tintG", "tintB"])
         self.assertEqual(cmds.container(query=True, findContainer=["red"]), asset)
 
-    # ``message`` moves by hand, one destination at a time (2026-11-13: a GUI
-    # Maya crashed inside copyAttr's walk of the destinations of ``message``)
+    # ``message`` moves by hand, one destination at a time (a GUI Maya crashed
+    # inside copyAttr's walk of the destinations of ``message``)
 
     def _fanned_red(self):
         """A blinn whose ``message`` feeds its materialInfo (a GUI Maya makes
@@ -493,7 +491,7 @@ class TestConversion(MayaTestCase):
             self.assertEqual(cmds.container("asset", query=True, nodeList=True).count("red"), 1)
             self.assertEqual(_leftovers(), [])
             # copyAttr lists a plug's destinations once, then walks that list:
-            # ``message`` no longer goes through it
+            # ``message`` does not go through it
             self.assertEqual(calls, [["outColor"]])
             cmds.undo()
             self.assertEqual(cmds.nodeType("red"), "blinn")
@@ -726,8 +724,8 @@ class TestConversion(MayaTestCase):
         self.assertEqual(cmds.getAttr("red.cosinePower"), 40)
         # a held node dies with its scene; a look that outlives it is a recipe
         cmds.file(new=True, force=True)
-        # re-pinned (robustness run, decision 2026-10-16 "Deleted nodes in a List"): str() of a deleted node answers
-        # its marked name; an operation on it (get_name()) raises
+        # str() of a deleted node answers its marked name; an operation on it
+        # (get_name()) raises
         with self.assertRaisesRegex(RuntimeError, "freed by a new scene"):
             p.get_name()
         self.assertTrue(str(p).endswith(" (deleted)"))
@@ -838,8 +836,7 @@ class TestConversion(MayaTestCase):
             Material(Node("cube")).astype("phong")
         with self.assertRaisesRegex(ValueError, "no surface shader named 'nope'"):
             Material("nope").astype("phong")
-        # re-pinned (decision 2026-10-22, the shade module retired): a token
-        # has no astype
+        # a token has no astype
         with self.assertRaisesRegex(AttributeError, "is a removal token, not a material"):
             (-red).astype(Phong)
         with self.assertRaisesRegex(TypeError, "conversion target"):
@@ -848,9 +845,8 @@ class TestConversion(MayaTestCase):
             red.astype(Material)
         cmds.lockNode("red", lock=True)
         try:
-            # re-pinned (features step 3, lock): the template of rig's verbs on a
-            # locked node (an InjectionError, a RuntimeError), was "'red' is locked
-            # (lockNode); unlock it first"
+            # the template of rig's verbs on a locked node (an InjectionError, a
+            # RuntimeError), was "'red' is locked (lockNode); unlock it first"
             with self.assertRaisesRegex(
                 RuntimeError, r"^cannot convert 'red': it is locked; Node\('red'\)\.unlock\(\) unlocks it"
             ):
@@ -918,8 +914,8 @@ class TestConversion(MayaTestCase):
         self.assertEqual(cmds.container(asset, query=True, nodeList=True).count("red"), 1)
         self.assertEqual(_sources("redSG.surfaceShader"), ["red.outColor"])
         self.assertEqual(_sources(f"{info}.material"), ["red.message"])
-        # the undo puts the old node and class back on the object (re-pinned:
-        # astype in place, decision 2026-10-22, option A)
+        # the undo puts the old node and class back on the object (astype in
+        # place)
         self.assertIs(new, red)
         self.assertIs(type(red), Blinn)
         self.assertTrue(red.is_valid())
@@ -1018,9 +1014,9 @@ class TestConversion(MayaTestCase):
         self.assertIs(type(red), Blinn)
         with mock.patch.object(cmds, "warning") as warn:
             real = red.astype("phong")
-        # re-pinned (astype in place, decision 2026-10-22, option A): the
-        # conversion returns the object it converted; its warning is the dry
-        # run's report text; another object of the old node is dead
+        # astype in place: the conversion returns the object it converted; its
+        # warning is the dry run's report text; another object of the old node
+        # is dead
         self.assertEqual(warn.call_args[0][0], str(dry))
         self.assertIs(real, red)
         self.assertEqual(real, Node("red"))

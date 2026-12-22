@@ -109,7 +109,7 @@ _NAME_RE = re.compile(r"^\|?[A-Za-z_][A-Za-z0-9_]*(?:[:|][A-Za-z_][A-Za-z0-9_]*)
 
 # ``rig._internal.materials._MaterialMember``, the membership a shader or shading
 # engine node runs (its ``<<`` / ``>>`` / ``in`` / ``of``): set when that module
-# loads (the D31 pattern keeps nodetypes free of imports of the DSL modules)
+# loads (this keeps nodetypes free of imports of the DSL modules)
 _MATERIAL_MEMBER = None
 
 
@@ -506,7 +506,7 @@ class Material(DGNode):
         """
         call = f"{cls.__name__}.create()"
         # the generic class names the caller's type= ('blinn' only stands in
-        # when none was given; review of the shade retirement, 2026-10-22)
+        # when none was given)
         shown = type if isinstance(type, str) else "blinn"
         named = _positional_name(cls, inputs, extra="" if _own_type(cls) else f", type={shown!r}")
         if named is not None:
@@ -669,7 +669,7 @@ class Material(DGNode):
         or a ``List`` / list of them) out of red's engine, exactly as ``x <<
         -red`` (its shorthand) does: those faces are in no engine (green); the
         same refusals, before any write; one undo step. Returns ``members``,
-        as ``<<`` returns its left-hand side (decision 2026-10-16)."""
+        as ``<<`` returns its left-hand side."""
         return (-self)._member().inject(members)
 
     def __contains__(self, lhs: Any) -> bool:
@@ -848,12 +848,12 @@ class OpenPBRSurface(Material):
     _TYPE_LABEL      = None
 
 
-# the cast rule's fallback for a surface type without an exact class (D31:
-# _base reads it, this module sets it)
+# the cast rule's fallback for a surface type without an exact class
+# (_base reads it, this module sets it)
 _base._CLASSIFY = _classify
 
 
-# the public names (decision 2026-10-17: import leaks hidden)
+# the public names (import leaks hidden)
 __all__ = [
     "Blinn",
     "Lambert",

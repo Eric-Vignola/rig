@@ -78,13 +78,13 @@ and a rename or an alias keeps the key. A plain str is not a plug's key:
 ``{plug: 1}["a.tx"]`` misses; a ``List`` reads a plain str as the Maya
 plug it names (``"a.tx" in List([a.translateX])``).
 
-Truth values (decisions 7A-11A, 2026-10-17). Python asks a truth value
-once and runs one branch, while a DSL comparison is only known when Maya
-evaluates it, so the result of ``==`` / ``!=`` between two plugs is the ONLY
-DSL object with a truth value (are they the same Maya plug? what a plain
-list's ``in`` / ``.index`` / ``.remove``, a dict and a set ask). Everything
-else raises TypeError in ``if``, ``while``, ``and`` / ``or``, ``not``,
-``assert``, ``any()`` / ``all()``, as a numpy array does:
+Truth values. Python asks a truth value once and runs one branch, while a
+DSL comparison is only known when Maya evaluates it, so the result of ``==``
+/ ``!=`` between two plugs is the ONLY DSL object with a truth value (are
+they the same Maya plug? what a plain list's ``in`` / ``.index`` /
+``.remove``, a dict and a set ask). Everything else raises TypeError in
+``if``, ``while``, ``and`` / ``or``, ``not``, ``assert``, ``any()`` /
+``all()``, as a numpy array does:
 
 * an ordering result (``a.tx > 0``, ``sorted(plugs)``, ``min`` / ``max``);
 * a comparison with a value (``if a.tx == 5:``): the message names
@@ -372,7 +372,7 @@ class Plug(Attribute):
     or the handle of its node it took).
     """
 
-    # elements (``get_element``, so ``plug[i]``) are Plugs, built once (D29)
+    # elements (``get_element``, so ``plug[i]``) are Plugs, built once
     _CHILD_CLASS = None  # set to Plug below the class
 
     # -- construction / lookup -- #
@@ -441,7 +441,7 @@ class Plug(Attribute):
             # Either way, fall through to the sibling lookup below.
             pass
 
-        # 2) Fall back to sibling on the same node -- restores Eric's
+        # 2) Fall back to sibling on the same node -- gives the
         #    `dec.outputRotate` linguistic affordance:
         #    ``Plug('foo.outputTranslate').outputRotate`` => ``Plug('foo.outputRotate')``.
         #    A Maya attribute (or component) of the node only, through the node
@@ -492,7 +492,7 @@ class Plug(Attribute):
     def __dir__(self) -> list:
         # without the str method names: on a Plug each is an attribute lookup
         # (`_StrRoute`), never a member, so dir() and completion do not list
-        # them (fix round 2026-10-16)
+        # them
         cls = type(self)
         return [n for n in super().__dir__() if type(_class_attr(cls, n)) is not _StrRoute]
 
@@ -501,7 +501,7 @@ class Plug(Attribute):
         # __getitem__ (which already supports both numeric indexing and
         # the kMeshVertComponent / kCurveCVComponent / kSurfaceCVComponent
         # special-case slice bounds); its elements are already Plugs
-        # (``_CHILD_CLASS``) owned as this plug is, built once (D29). A list
+        # (``_CHILD_CLASS``) owned as this plug is, built once. A list
         # result becomes a List.
         _ensure_owner_alive(self)
         is_indexable_via_attribute = type(self)._raw_is_multi(self) or self._component_type != "unknown"
@@ -585,26 +585,25 @@ class Plug(Attribute):
     def __setattr__(self, name: str, value: Any) -> Any:
         """``plug.x = 5`` is sugar for ``plug.x << 5``.
 
-        A ``_`` name follows the '_' rule (decision 2026-10-16): it is
-        Python state only if it is rig's plug state (`_PLUG_STATE`), a name
-        already stored on the plug, or one its class body (MRO) declares;
-        otherwise it is the child or Maya attr ``plug.<name>`` reads
-        (``plug.__child__ = 5`` sets the child ``__child__``), else it raises.
+        A ``_`` name follows the '_' rule: it is Python state only if it is
+        rig's plug state (`_PLUG_STATE`), a name already stored on the plug,
+        or one its class body (MRO) declares; otherwise it is the child or
+        Maya attr ``plug.<name>`` reads (``plug.__child__ = 5`` sets the child
+        ``__child__``), else it raises.
 
-        A plug has no settable Python members (the property ban, decision
-        2026-10-16: ``plug.set_alias(x)``, ``plug.set_keyable(b)``,
-        ``plug.lock()``). A plug method's name (``plug.get = v``) follows the
-        plug-method rule: the compound child of that name takes it
-        (``plug.get << v``); a plug with no such child raises, as assignment is
-        strict: a method is never replaced on one plug, and no sibling of that
-        name is reached. Any other name is the child, sibling or
-        container-published plug ``plug.x`` reads (``Plug.__getattr__``).
+        A plug has no settable Python members (the property ban:
+        ``plug.set_alias(x)``, ``plug.set_keyable(b)``, ``plug.lock()``). A
+        plug method's name (``plug.get = v``) follows the plug-method rule: the
+        compound child of that name takes it (``plug.get << v``); a plug with
+        no such child raises, as assignment is strict: a method is never
+        replaced on one plug, and no sibling of that name is reached. Any other
+        name is the child, sibling or container-published plug ``plug.x`` reads
+        (``Plug.__getattr__``).
         """
         if name[:1] == "_":
-            # the '_' rule (decision 2026-10-16): the plug's own state, a
-            # member of its class, or a child / Maya attr of that name, which
-            # ``plug.<name>`` reads (``plug.__child__ = 5`` sets it); else it
-            # raises
+            # the '_' rule: the plug's own state, a member of its class, or a
+            # child / Maya attr of that name, which ``plug.<name>`` reads
+            # (``plug.__child__ = 5`` sets it); else it raises
             d = self.__dict__
             if (
                 name in _PLUG_STATE
@@ -670,7 +669,7 @@ class Plug(Attribute):
             return _same_plug(self, other)
         return _name_of(self) == _name_of(other)
 
-    # -- multi-attribute helpers (v4.F.b) -- #
+    # -- multi-attribute helpers -- #
 
     def append(self, value: Any) -> "Plug":
         """Append ``value`` at the next available index of this multi attribute.
@@ -812,7 +811,7 @@ class Plug(Attribute):
         if type(other) is _Keys:
             return _anim_keys.inject(self, other)
 
-        # The operand shapes (F14): a set, frozenset or dict raises TypeError
+        # The operand shapes: a set, frozenset or dict raises TypeError
         # (unordered), an iterator is read into a list. The common right-hand
         # sides are passed by one isinstance on concrete types, before the
         # Iterator ABC check.
@@ -1456,15 +1455,14 @@ class Plug(Attribute):
         value: whether its two operands are the same Maya plug (``in``,
         ``.index`` and ``.remove`` of a plain list, a dict or set lookup).
 
-        Anything else raises TypeError, as a numpy array does (decisions
-        7A, 8A, 2026-10-17): Python asks a truth value once and runs one
-        branch, while the plug's value is only known when Maya evaluates it, so
-        ``if a.tx == 5:``, ``if a.tx > 0:``, ``sorted(plugs)``, ``min`` /
-        ``max`` and chained comparisons would silently take a branch for
-        good. The comparison's node stays (decision 10A: undo removes it).
-        A plain plug (``if ctl.is_locked:``, ``x = plug or 0``) has no truth
-        value either: read it with ``.get()``, test a missing one with
-        ``is None``."""
+        Anything else raises TypeError, as a numpy array does: Python asks a
+        truth value once and runs one branch, while the plug's value is only
+        known when Maya evaluates it, so ``if a.tx == 5:``, ``if a.tx > 0:``,
+        ``sorted(plugs)``, ``min`` / ``max`` and chained comparisons would
+        silently take a branch for good. The comparison's node stays (undo
+        removes it). A plain plug (``if ctl.is_locked:``, ``x = plug or 0``)
+        has no truth value either: read it with ``.get()``, test a missing one
+        with ``is None``."""
         test = self.__dict__.get("_identity", _NO_TEST)
         if test is True or test is False:
             return test
@@ -1515,8 +1513,8 @@ _NO_TEST = object()
 
 class _ValueTest(tuple):
     """What the result of ``plug == value`` / ``plug != value`` keeps as its
-    ``_identity``: ``(op, plug, value)``, for the TypeError of its truth value
-    (decision 7A)."""
+    ``_identity``: ``(op, plug, value)``, for the TypeError of its truth
+    value."""
 
     __slots__ = ()
 
@@ -1532,7 +1530,7 @@ def _value_test(result: Any, op: str, left: Any, right: Any) -> Any:
 
 def _never_none(plug: Any, op: str) -> TypeError:
     """The TypeError of ``plug == None`` / ``plug != None``, raised before
-    anything is built (decision 11A)."""
+    anything is built."""
     test = "is None" if op == "==" else "is not None"
     return TypeError(
         f"{_name_of(plug)} {op} None: a plug is never None: test it with `{test}`"
@@ -1542,9 +1540,9 @@ def _never_none(plug: Any, op: str) -> TypeError:
 def _value_test_error(result: Any, test: tuple) -> TypeError:
     """The TypeError of the truth value of `result`, the output of ``plug ==
     value`` / ``plug != value`` (`test`: its `_ValueTest`), naming the ways to
-    an answer (decision 7A): read the values, pick with ``condition``,
-    or compare plugs by identity; and the method, when the plug is a Maya
-    attr named like a method of its node (``ctl.is_locked``)."""
+    an answer: read the values, pick with ``condition``, or compare plugs by
+    identity; and the method, when the plug is a Maya attr named like a method
+    of its node (``ctl.is_locked``)."""
     op, left, right = test
     name  = _render_operand(left)
     value = _render_operand(right)
@@ -1742,11 +1740,11 @@ class ComponentPlug(Plug):
     """
 
     # an element by index (``get_element`` of the handle: the flat
-    # ``controlPoints[k]``) is a Plug, as a Plug's is (D29)
+    # ``controlPoints[k]``) is a Plug, as a Plug's is
     _CHILD_CLASS = Plug
 
     # the component metadata `_set_component` records: plug state its class
-    # declares (the '_' rule, decision 2026-10-16)
+    # declares (the '_' rule)
     _comp_node   = ""
     _comp_alias  = ""
     _comp_ndims  = 0
@@ -2827,7 +2825,7 @@ def _do_destroy(
     silent:   bool = False,
     verbose:  bool = False,
 ) -> None:
-    """v4.S: delete a Maya attribute, central impl for ``destroy`` DSL.
+    """Delete a Maya attribute, central impl for ``destroy`` DSL.
 
     Backs both forms of the ``destroy`` modifier:
 
@@ -3042,9 +3040,8 @@ def _inject_value(
 ) -> None:
     """Inject ``src`` into ``dst`` -- set / connect with compound-aware logic.
 
-    Mirrors the original ``Container.inject`` (Eric's _language.py:1158-1294)
-    but adapted to use ``Attribute.is_multi()`` / ``get_child_count()`` /
-    ``get_data_type()`` instead of his ``__data__`` namespace.
+    Uses ``Attribute.is_multi()`` / ``get_child_count()`` /
+    ``get_data_type()``.
 
     Source-shape rules (NumPy-style strict, plus matrix-source routing):
 
@@ -3170,8 +3167,8 @@ def _inject_value(
     # Handles both List sources (per-element connectAttr) and
     # numpy / list / tuple of values (per-element setAttr). Skipped when
     # ``src`` is a scalar / Attribute -- the existing auto-index path
-    # below preserves Eric Vignola's ``multi << scalar`` auto-append idiom
-    # for backwards compatibility.
+    # below preserves the ``multi << scalar`` auto-append idiom for
+    # backwards compatibility.
     #
     # Also skipped for matrix-flavored multis (``multMatrix.matrixIn``,
     # ``addMatrix.matrixIn``, ``transform.worldMatrix`` etc.) so the
@@ -3219,8 +3216,7 @@ def _inject_value(
         # Without this branch, ``multi_dst << multi_src`` would fall
         # through to the auto-index path below and connect the whole src
         # multi root into a single new dst index (creating a spurious
-        # extra index with default values -- see TestInjectMultiToMulti
-        # for the regression).
+        # extra index with default values -- see TestInjectMultiToMulti).
         if type(src) in _PLUG_TYPES:
             try:
                 src_is_multi = type(src)._raw_is_multi(src) and not _name_of(src).endswith("]")
@@ -3265,8 +3261,8 @@ def _inject_value(
     #
     # Uses ``rig.nodetypes.Attribute.get_next_available_index()`` which
     # returns the LOWEST free logical index (gap-fill semantics). For
-    # sequential fills from an empty multi this is identical to Eric's
-    # "highest physical index + 1"; only sparse arrays after deletions diverge.
+    # sequential fills from an empty multi this equals "highest physical
+    # index + 1"; only sparse arrays after deletions diverge.
     # An array of per-instance elements (``worldMatrix``) is not a collection:
     # read without an index it is the element of its path's instance, as cmds
     # resolves its name (``T2|S.worldMatrix`` is ``worldMatrix[1]``).
@@ -3779,11 +3775,11 @@ def _set_or_connect(src: Any, dst: Any, _dst_compound: bool | None = None) -> No
         return
 
     # Fall through.
-    # Helpful error for the bare-Node-as-source case (Pattern D, v3.R):
-    # we intentionally don't auto-promote `Node` to `node.matrix` /
-    # `node.wm` because the caller has to choose between local and world
-    # space -- auto-promoting would hide which one is being used. Make
-    # the choice explicit.
+    # Helpful error for the bare-Node-as-source case: we intentionally
+    # don't auto-promote `Node` to `node.matrix` / `node.wm` because the
+    # caller has to choose between local and world space --
+    # auto-promoting would hide which one is being used. Make the choice
+    # explicit.
     if isinstance(src, lazy.node.Node):
         try:
             dt = type(dst_attr)._raw_get_data_type(dst_attr) if dst_attr is not None else None
@@ -3804,7 +3800,7 @@ def _set_or_connect(src: Any, dst: Any, _dst_compound: bool | None = None) -> No
 
 
 # The typed nodes' attribute lookup (``DGNode.__getattr__``) returns Plugs and
-# upgrades multi-dimensional components once this module has loaded (D31).
+# upgrades multi-dimensional components once this module has loaded.
 from rig.nodetypes import _base as _base_module  # noqa: E402
 from rig.nodetypes import dg_node as _dg_node_module  # noqa: E402
 

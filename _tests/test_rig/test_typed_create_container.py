@@ -1,4 +1,4 @@
-"""Container-aware typed creators (round 4a M5: D13; R2: Node.create).
+"""Container-aware typed creators and Node.create.
 
 Inside ``with container()`` a typed create (``Transform.create()``,
 ``Mesh.create(...)``, ``Follicle.create_on_mesh(...)``, ...) joins the scope with
@@ -8,8 +8,8 @@ eligibility rule, and every node the call made is registered. Only the
 outermost typed create acts. ``container=False`` opts out; the scene
 registries (display layers, sets and shading engines, references) stay out
 unless ``container=True`` (then registered, never prefixed). Outside a scope
-nothing changes. ``Node.create`` (R2: PyNode is gone) runs the typed create of a
-registered type and ``container.createNode`` for any other type.
+nothing changes. ``Node.create`` runs the typed create of a registered type and
+``container.createNode`` for any other type.
 """
 
 import inspect
@@ -62,7 +62,7 @@ def _uuid(node):
 
 def _frame_uuids():
     """The uuids each open frame recorded, outermost first."""
-    # re-pinned (decision 2026-10-16, rig.container.get_stack()): the frames are rig's own bookkeeping
+    # the frames are rig's own bookkeeping
     return [list(frame.members) for frame in container._stack]
 
 
@@ -71,8 +71,8 @@ def _tagged(node):
 
 
 def _owned(node):
-    """A cleanup() candidate. Re-pinned (round 6, decision: the in-session
-    cleanup registry): the tests that read the tag as ownership read this."""
+    """A cleanup() candidate (the in-session cleanup registry): the tests that
+    read the tag as ownership read this."""
     return container_module._is_rig_owned(str(node))
 
 
@@ -100,7 +100,7 @@ class TestTypedCreateInContainer(MayaTestCase):
 
     def tearDown(self):
         for key, value in self._options.items():
-            # re-pinned (decision 2026-10-16, ContainerOptions is read-only): set_options
+            # ContainerOptions is read-only: set_options
             set_options(**{key: value})
         # drop any class a test registered, then the dispatch it cached
         _base._NODE_CLASS_DICT.clear()
@@ -109,7 +109,7 @@ class TestTypedCreateInContainer(MayaTestCase):
         _base._CASTABLE_TYPES.clear()
         cmds.namespace(set=":")
         self.assertEqual(container_module._TYPED_DEPTH, 0)
-        # re-pinned (decision 2026-10-16, the predicate guard): a method
+        # the predicate guard: a method
         self.assertFalse(container.is_active())
         super().tearDown()
 
@@ -186,7 +186,7 @@ class TestTypedCreateInContainer(MayaTestCase):
         self.assertIs(type(joint), Joint)
 
     def test_a_deleted_name_reused_in_a_scope_joins_again(self):
-        # E1: same-name reuse after delete
+        # same-name reuse after delete
         with container("box") as box:
             first = Transform.create(name="x")
             uid   = _uuid(first)
@@ -197,7 +197,7 @@ class TestTypedCreateInContainer(MayaTestCase):
         self.assertEqual(_members(box), ["x"])
 
     def test_undo_and_redo_of_a_typed_create_in_a_scope(self):
-        # E1: undo removes the node and its membership, redo restores both
+        # undo removes the node and its membership, redo restores both
         state    = cmds.undoInfo(query=True, state=True)
         infinity = cmds.undoInfo(query=True, infinity=True)
         cmds.undoInfo(state=True, infinity=True)
@@ -218,7 +218,7 @@ class TestTypedCreateInContainer(MayaTestCase):
             cmds.undoInfo(state=state, infinity=infinity)
 
     def test_a_new_scene_inside_an_open_scope(self):
-        # E2: the scope's container is freed; a typed create behaves as Node.create
+        # the scope's container is freed; a typed create behaves as Node.create
         for how in ("new", "open"):
             with self.subTest(how=how):
                 self.new_scene()
@@ -369,7 +369,7 @@ class TestTypedCreateInContainer(MayaTestCase):
         self.assertEqual(_members(outer), ["inner_m", "inner_mShape"])
 
     def test_the_one_node_a_create_made_is_registered_as_its_object(self):
-        # R2: a typed create that makes only the node it returns (DGNode.create's
+        # a typed create that makes only the node it returns (DGNode.create's
         # template with DGNode's _create on a DG class or DAGNode's on a transform
         # class, and DGNode's post_create: Transform, Joint, a DG class; so
         # Node.create of those types) runs untracked and registers the node
@@ -441,7 +441,7 @@ class TestTypedCreateInContainer(MayaTestCase):
 
     def test_display_layer_get_or_create_stays_out_of_a_flattened_scope(self):
         """Historical id: pinned DisplayLayer / ObjectSet.get_or_create in a flattened
-        scope; it now pins their define (round 4b NC4): no prefix, not registered."""
+        scope; it pins their define: no prefix, not registered."""
         with container("outer") as outer:
             with container("inner"):
                 first  = DisplayLayer.define("L")
@@ -470,8 +470,8 @@ class TestTypedCreateInContainer(MayaTestCase):
     def test_materials_and_layers_leave_the_same_scene_inside_a_scope(self):
         def build():
             cube = Node(self._cube())
-            cube << Blinn.define("red")  # re-pinned (round 4b NC7): a material is a node
-            cube << Layer.define("lay")  # re-pinned (round 4b NC6): Layer is DisplayLayer
+            cube << Blinn.define("red")  # a material is a node
+            cube << Layer.define("lay")  # Layer is DisplayLayer
 
         def scene():
             return sorted(
@@ -500,9 +500,9 @@ class TestTypedCreateInContainer(MayaTestCase):
             NATIVE_NODE_TYPE = "network"
             CUSTOM_NODE_TYPE = "m5Meta"
 
-        # re-pinned (round 6, decision: the in-session cleanup registry):
-        # with cleanup_tags off (the default) the same nodes are owned through
-        # the registry and none is tagged; the option on stamps the tag as before
+        # the in-session cleanup registry: with cleanup_tags off (the default)
+        # the same nodes are owned through the registry and none is tagged; the
+        # option on stamps the tag as before
         with container("box0"):
             made = [
                 md_cls.create(name="typed_md0"),
@@ -575,7 +575,7 @@ class TestTypedCreateInContainer(MayaTestCase):
         self.assertEqual(str(inner), "inner_keep")
         self.assertTrue(cmds.objExists("inner_keep"))
 
-    # -- 9 Node.create (R2: the former PyNode.create) -- #
+    # -- 9 Node.create -- #
 
     def test_node_create_joins_through_both_branches(self):
         with container("outer") as outer:
@@ -610,7 +610,7 @@ class TestTypedCreateInContainer(MayaTestCase):
             with container("inner"):
                 # the container's hyperLayout exists before the typed create (a
                 # first add inside a tracked create registers the hyperLayout
-                # it makes as a member, as at R1)
+                # it makes as a member)
                 Node.create("transform", name="first")
                 top = _Rig.build(name="top")
         self.assertEqual(str(top), "inner_top")
@@ -618,8 +618,7 @@ class TestTypedCreateInContainer(MayaTestCase):
         # tracked by the outer one
         self.assertTrue(cmds.objExists("deep_t"))
         # a type with no class is container.createNode, which joins the scope
-        # itself (prefix, GC tag), as Node.create always did (R2: the nested
-        # plain path of PyNode.create, D13b, is gone)
+        # itself (prefix, GC tag), as Node.create always did
         self.assertFalse(cmds.objExists("deep"))
         self.assertTrue(_owned("inner_deep"))
         self.assertEqual(_members(outer), ["deep_t", "inner_deep", "inner_first", "inner_top"])
@@ -681,14 +680,14 @@ class TestTypedCreateInContainer(MayaTestCase):
 
     def test_other_keywords_reach_create_unchanged(self):
         """A keyword the class declares in ``_CREATE_FLAGS`` reaches its
-        ``_create`` unchanged (the same object); since NC3 any other keyword
-        is an attribute of the new node, set once it exists (``caching``)."""
+        ``_create`` unchanged (the same object); any other keyword is an
+        attribute of the new node, set once it exists (``caching``)."""
         seen = []
 
         class _Rec(DGNode):
             NATIVE_NODE_TYPE = "network"
             CUSTOM_NODE_TYPE = "m5Rec"
-            # the keywords its _create takes (NC3: any other is an attribute)
+            # the keywords its _create takes (any other is an attribute)
             _CREATE_FLAGS = DGNode._CREATE_FLAGS | {"foo", "flags"}
 
             @classmethod

@@ -1,25 +1,21 @@
-"""One driver per channel, the verification's regression tests (OD_FIX, 2026-10-16).
+"""One driver per channel, regression tests.
 
 * `TestADynamicSource`: a custom double3 (``src.vec``) connected whole into ``cube.t``, then a
-  value, a plug, keys or None on ``cube.ty``. The split read the children of the networked
-  MPlug ``sourceWithConversion()`` gave, after the disconnect that frees it: an access
-  violation in Maya (773641c), or ``TypeError: Plug is not a compound parent`` with half the
-  split made (3e34727). Dynamic to dynamic and a nested dynamic compound too.
+  value, a plug, keys or None on ``cube.ty``. A split that read the children of the networked
+  MPlug ``sourceWithConversion()`` gives, after the disconnect that frees it, would be an
+  access violation in Maya, or ``TypeError: Plug is not a compound parent`` with half the
+  split made. Dynamic to dynamic and a nested dynamic compound too.
 * `TestANestedLock`: a split that walks into a nested compound (a double below it) or splits
-  down to the written plug refuses a locked plug it would connect into before any edit
-  (773641c removed the whole wire, then raised).
+  down to the written plug refuses a locked plug it would connect into before any edit.
 * `TestANestedDouble`: ``dst.top << plug`` / ``<< None`` also frees a double below a child
-  that has a whole input of its own (773641c left ``o.tx -> dst.vecX``).
+  that has a whole input of its own.
 * `TestNoneUnderAnUnsplittableWire`: ``cube.rx << None`` on a key Maya's setKeyframe put
   next to a whole wire through a unitConversion (no matching children to split) removes the
-  key, logged at INFO; the wire is then the channel's one driver (773641c refused it). A
-  plug or keys there still raise with nothing changed. A value follows Maya (re-pinned by the
-  kept-driver rule, 2026-12-17; it raised with nothing changed before): Maya's setAttr takes
-  it over the key, and nothing is removed.
+  key, logged at INFO; the wire is then the channel's one driver. A plug or keys there still
+  raise with nothing changed. A value follows Maya (the kept-driver rule): Maya's setAttr
+  takes it over the key, and nothing is removed.
 * `TestTheCheapTest`: a compound connect with nothing connected or locked below it walks
-  nothing (773641c walked every child in Python on every compound connect).
-
-Negative control: runs\\features\\onedriver\\negctl_fix.txt (on 773641c).
+  nothing.
 """
 
 from unittest import mock
@@ -163,8 +159,7 @@ class TestANestedLock(_OneDriver):
 
     def test_a_locked_plug_on_the_way_down(self):
         """No double: lightDirectionY << 1 splits lightData, then lightDirection; a locked
-        lightDirectionZ refuses before the first split (3e34727 and 773641c split lightData,
-        then raised)."""
+        lightDirectionZ refuses before the first split."""
         def body():
             self.light(double=False, locked="lightDirectionZ")
             self.refused(
@@ -258,11 +253,10 @@ class TestNoneUnderAnUnsplittableWire(_OneDriver):
         self.each_route(body)
 
     def test_a_value_follows_maya(self):
-        """Re-pinned by the kept-driver rule (2026-12-17; "still raise" before): Maya's
-        setAttr takes a value on a channel with a key of its own, also under a compound
-        connected whole (``cmds.setAttr('cube.rx', 5)`` is accepted there), so ``cube.rx <<
-        5`` sets it and removes nothing: the key and the whole wire stay (two drivers, as
-        Maya's setKeyframe left them). One undo step."""
+        """The kept-driver rule: Maya's setAttr takes a value on a channel with a key of its
+        own, also under a compound connected whole (``cmds.setAttr('cube.rx', 5)`` is
+        accepted there), so ``cube.rx << 5`` sets it and removes nothing: the key and the
+        whole wire stay (two drivers, as Maya's setKeyframe left them). One undo step."""
         def body():
             cube, curve = self.keyed()
             wire   = _inputs("cube.r")

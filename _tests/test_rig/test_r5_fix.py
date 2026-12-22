@@ -1,6 +1,6 @@
-"""Round 5, Phase A fix step: what the two reviews of A1-A6 found.
+"""An empty choice output, the find_attr hit, one naming rule, pruned tables.
 
-* H4 (A4) shared one data type query per operand of a ``<<``. A choice whose
+* A ``<<`` shares one data type query per operand. A choice whose
   selected input is empty cannot compute its output: Maya leaves the output
   dirty, every query of it runs the compute again, and each run flips what a
   target connected to it afterwards reads (``xf.v << ch.output`` then reads
@@ -11,15 +11,13 @@
   again where it was before; one that found a type, or a plug that holds stored
   data only (a new choice slot), is reused.
 * ``find_attr`` answers a cached attr named by a plain str with no filter
-  without calling its lookup (A5 had moved the cache hit into it).
+  without calling its lookup.
 * ``memoize._collect_handles`` follows the naming rule of ``_attribute_key``
   (``_base._dg_named_owner``, and ``_base._dg_named_node`` for a node object),
   so a class that names its nodes through its own attribute lookup is collected
   by name, as its key is.
 * The scene callbacks' prune drops the freed nodes' serials
   (``_base._NODE_SERIALS``), which kept every scene's until its size limit.
-  (It dropped the freed attributes' handles of ``_base._ATTR_HANDLES`` too,
-  until round 5 AF retired that table: lead decision 2026-10-02, option c.)
 
 Tests:
 
@@ -27,7 +25,7 @@ Tests:
   empty selected input, into a bool, a compound, a translate, dynamic bool and
   double attrs, an auto-indexed multi and a new choice slot, and through
   ``functions.choice`` with a selector out of range, leaves the values
-  45d2c13 left (and queries the output as often); the facts' reuse rule and
+  2.0.0a4 left (and queries the output as often); the facts' reuse rule and
   ``_query_may_compute`` over plug shapes; Maya's flip itself.
 * ``TestFindAttrHit``: a hit returns the cached attr without the lookup; every
   other form (a filter, an int, a Plug, an Attribute, a miss) takes the lookup
@@ -73,8 +71,8 @@ def _empty_choice():
 
 
 class TestAnEmptyChoiceOutput(MayaTestCase):
-    """H4: a fact that found no type on a plug whose query may compute is not
-    reused, so a failing compute runs as often as at 45d2c13."""
+    """A fact that found no type on a plug whose query may compute is not
+    reused, so a failing compute runs as often as at 2.0.0a4."""
 
     TEST_START_NEW_SCENE = True
 
@@ -92,8 +90,8 @@ class TestAnEmptyChoiceOutput(MayaTestCase):
         self.assertEqual(reads, [True, False, True, False])
 
     def test_a_target_reads_what_45d2c13_left(self):
-        # (label, op, the output's type queries during the op at 45d2c13, the
-        # plugs read after and what 45d2c13 read)
+        # (label, op, the output's type queries during the op at 2.0.0a4, the
+        # plugs read after and what 2.0.0a4 read)
         cases = (
             ("a bool", lambda: Node("xf").visibility << Node("ch").output, 2,
              {"xf.visibility": True}),
@@ -103,9 +101,8 @@ class TestAnEmptyChoiceOutput(MayaTestCase):
              {"xf.tx": 7.0}),
             ("an auto-indexed multi", lambda: Node("pma").input1D << Node("ch").output, 2,
              {"pma.input1D[0]": 0.0}),
-            # re-pinned (features step 4, Typed): into a generic slot no shorthand runs,
-            # so the output's type is not queried (45d2c13: 2; an even count either way,
-            # so a later target reads the same)
+            # into a generic slot no shorthand runs, so the output's type is not queried
+            # (2.0.0a4: 2; an even count either way, so a later target reads the same)
             ("a new choice slot", lambda: Node("ch2").input[0] << Node("ch").output, 0, {}),
         )
         for label, op, queries, reads in cases:
@@ -126,9 +123,9 @@ class TestAnEmptyChoiceOutput(MayaTestCase):
         cmds.addAttr("xf", longName="flag", attributeType="bool", defaultValue=True)
         cmds.addAttr("xf", longName="amount", attributeType="double", defaultValue=5.0)
         Node("xf").flag << Node("ch").output
-        self.assertIs(cmds.getAttr("xf.flag"), True)       # the old head: False
+        self.assertIs(cmds.getAttr("xf.flag"), True)
         Node("xf").amount << Node("ch").output
-        self.assertEqual(cmds.getAttr("xf.amount"), 5.0)   # the old head: 0.0
+        self.assertEqual(cmds.getAttr("xf.amount"), 5.0)
         self.assertIs(cmds.getAttr("xf.flag"), True)
         Node("xf").ty << Node("ch").output
         self.assertEqual(cmds.getAttr("xf.ty"), 0.0)
@@ -142,7 +139,7 @@ class TestAnEmptyChoiceOutput(MayaTestCase):
         out  = functions.choice([Node("md").outputX, Node("md").outputY], 5)
         name = str(out).split(".")[0]
         self.assertEqual(_type_queries(lambda: Node("xf").visibility << out)[str(out)], 2)
-        self.assertIs(cmds.getAttr("xf.visibility"), True)  # the old head: False
+        self.assertIs(cmds.getAttr("xf.visibility"), True)
         Node("xf").tx << out
         self.assertEqual(cmds.getAttr("xf.tx"), 0.0)
         self.assertIs(cmds.getAttr("xf.visibility"), True)
@@ -218,7 +215,7 @@ def _outcome(call):
 
 
 class TestFindAttrHit(MayaTestCase):
-    """A5 moved find_attr's cache hit into its lookup; the hit is read first again."""
+    """find_attr's cache hit is read before its lookup."""
 
     TEST_START_NEW_SCENE = True
 
@@ -297,9 +294,9 @@ class TestOneNamingRule(MayaTestCase):
         self.assertIs(_base._dg_named_node(dg), True)
         self.assertIs(_base._dg_named_node(dag), False)
         agree()
-        # re-pinned (decision 2026-10-16, the property ban): the naming is
-        # DGNode's __str__ and private `_name` (the fn_set and name properties are
-        # the methods get_fn_set / get_name, which naming does not read)
+        # the naming is DGNode's __str__ and private `_name` (the fn_set and name
+        # properties are the methods get_fn_set / get_name, which naming does not
+        # read)
         for owner, name, value in (
             (DGNode, "_check_valid", lambda node: None),
             (DGNode, "_name", lambda node: node._fn_set.name()),
@@ -324,8 +321,7 @@ class TestOneNamingRule(MayaTestCase):
         plug  = held.input1X
         str(plug)
 
-        # re-pinned (decision 2026-10-16, the property ban): the lookup
-        # answers the naming the node reads, its private `_name` (was `name`)
+        # the lookup answers the naming the node reads, its private `_name`
         def renamed(node, name):
             if name == "_name":
                 return lambda: "other"
@@ -352,9 +348,8 @@ class TestOneNamingRule(MayaTestCase):
 class TestFreedTablesArePruned(MayaTestCase):
     """The scene callbacks' prune drops the freed serials of `_base`'s table.
 
-    re-pinned (round 5 AF, lead decision 2026-10-02, option c): the attribute
-    handle table these tests checked too (``_ATTR_HANDLES``) is gone: every plug
-    takes the handle of its own attribute when it is built."""
+    There is no attribute handle table (``_ATTR_HANDLES``): every plug takes the
+    handle of its own attribute when it is built."""
 
     TEST_START_NEW_SCENE = True
 

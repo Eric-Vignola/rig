@@ -1,6 +1,5 @@
-"""A node made from data takes the data's uuid when asked (the Renderable round, 1 of 6; the
-decisions of 2026-11-10, "if a target is given, the target supersedes the uuid", and of
-2026-11-13, "I want uuids to be False by default").
+"""A node made from data takes the data's uuid when asked; if a target is given, the target
+supersedes the uuid.
 
 * ``uuids=False``, the default, on ``Transform.create_hierarchy`` and ``load_hierarchy``,
   ``Transform.create(data)`` and ``Joint.create(data)``, and on ``create`` and the class-form
@@ -16,13 +15,13 @@ decisions of 2026-11-10, "if a target is given, the target supersedes the uuid",
 * The flag is a checked bool or None on every door, before anything is read or made; a node's
   own ``load`` (an update) does not take it.
 * None, the default, is what ``with rig.uuids():`` or ``rig.set_options(uuids=)`` says, False
-  unless one does (2026-11-18): inside the block every create takes its data's uuids,
-  and a create given no target finds it by uuid (TestTheBlock).
+  unless one does: inside the block every create takes its data's uuids, and a create
+  given no target finds it by uuid (TestTheBlock).
 * One undo step as before: undo frees the uuid, redo brings the node back holding it.
 
-Measured in Maya 2025 first (session 9f0b3bbf, eval/probe_uuid.py): ``rename -uuid`` adopts a
-uuid, spells it upper-case, refuses one another node holds ("UUID already in use."), works on a
-shape, is undoable and survives a .ma and a .mb.
+Measured in Maya 2025: ``rename -uuid`` adopts a uuid, spells it upper-case, refuses one
+another node holds ("UUID already in use."), works on a shape, is undoable and survives a .ma
+and a .mb.
 """
 
 import os
@@ -207,7 +206,6 @@ class TestHierarchy(_Case):
         self.assertEqual([_uuid(node) for node in made], [node.uuid for node in data])
 
     def test_one_data_builds_any_number_of_copies(self):
-        # 2026-11-13: "I want uuids to be False by default"
         data = _skeleton()
         made = [Transform.create_hierarchy(data) for _ in range(3)]
         self.assertEqual([nodes[0].get_short_name() for nodes in made], ["root", "root1", "root2"])
@@ -397,7 +395,6 @@ class TestShapes(_Case):
                 self.assertEqual(_uuid(shape), data.uuid)
 
     def test_one_data_builds_any_number_of_copies(self):
-        # 2026-11-13: "I want uuids to be False by default"
         for cls in CLASSES:
             with self.subTest(cls=cls.__name__):
                 data = _shape_data(cls)
@@ -479,10 +476,8 @@ class TestTheCheck(_Case):
 
 # ---------------------------------------------------------------------------------------------
 class TestTheBlock(_Case):
-    """``with rig.uuids():`` (2026-11-18: "some sort of context trigger that would force
-    uuids on on Mesh.create and other rig.nodetypes"): every create from data not given
-    ``uuids=`` takes its data's uuids, and a create given no target finds it by uuid. The
-    default stays False (2026-11-13)."""
+    """Inside ``with rig.uuids():`` every create from data not given ``uuids=`` takes its
+    data's uuids, and a create given no target finds it by uuid. The default stays False."""
 
     def setUp(self):
         super().setUp()
@@ -600,7 +595,7 @@ class TestTheBlock(_Case):
         self.assertEqual(Mesh.create(mesh, name="beside").get_parent().get_short_name(), "beside")
 
     def test_the_snippet(self):
-        # the user's: the nodes, the mesh, its skin and its targets, each found by uuid
+        # the nodes, the mesh, its skin and its targets, each found by uuid
         scene = _scene(take=False)
         with rig.uuids():
             nodes = Transform.create_hierarchy(scene.hierarchy)

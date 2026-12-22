@@ -1,6 +1,6 @@
 """
-The API fast paths of rig's edits (round 5, phase D): a connect (`api_connect`) and a
-single numeric value set (`api_set`), each made through an ``MDGModifier`` and journaled
+The API fast paths of rig's edits: a connect (`api_connect`) and a single numeric value
+set (`api_set`), each made through an ``MDGModifier`` and journaled
 (`rig._internal.journal.add`), so that a statement's API edits are one undo step. The
 data drop of a typed plug that holds any data (`api_clear_data`, after ``slot << None``)
 is journaled the same way; it has no cmds route. So is a new shape's move under an
@@ -11,7 +11,7 @@ keyable and channelBox flags, disconnects and every other edit stay on ``cmds``.
 Each fast path takes the API route only where its guards prove the edit is the one the
 ``cmds`` route would make, with the same result: otherwise, and whenever the API edit
 fails, it returns False and the caller runs its ``cmds`` route unchanged, which raises
-today's errors itself (at today's points, with today's texts and chains: no API
+its own errors itself (at its own points, with its own texts and chains: no API
 exception is in flight then, the ``except`` block ends in here).
 
 rig's undo plug-in (``undoable_api_command``) must be loaded for a journal to be
@@ -176,14 +176,14 @@ def api_connect(src: Any, dst: Any) -> bool:
 def _apply(modifier: Any) -> bool:
     """Applies ``modifier`` (one edit, queued) and journals it (`rig._internal.journal.add`).
     True if both were done; False, with the edit undone, when either fails: the caller then
-    takes its ``cmds`` route, outside this ``except`` block, which raises today's error
-    (CR-6: no API exception is chained onto it). The one exception: when the statement's
-    earlier edits could not be registered (`journal.add` after an undo; `journal._flush`
-    reverted them), the edit is undone and that error propagates, so the statement never
-    goes on without them."""
+    takes its ``cmds`` route, outside this ``except`` block, which raises its own error (no
+    API exception is chained onto it). The one exception: when the statement's earlier edits
+    could not be registered (`journal.add` after an undo; `journal._flush` reverted them),
+    the edit is undone and that error propagates, so the statement never goes on without
+    them."""
     try:
         modifier.doIt()
-    except Exception:  # noqa: BLE001 (the cmds route raises today's error)
+    except Exception:  # noqa: BLE001 (the cmds route raises its own error)
         modifier.undoIt()
         return False
     try:
@@ -301,7 +301,7 @@ def api_set(attr: Any, value: Any) -> bool:
     """``attr.set(value)`` (one value, no flag) through an ``MDGModifier``, journaled. True
     if it was made; False, with nothing changed, when the caller must take its ``cmds``
     route (`Attribute.set`, which calls this only for an attribute of a fixed kind outside
-    any array, `Attribute._is_fixed_kind_outside_array`: today's route makes no type query
+    any array, `Attribute._is_fixed_kind_outside_array`: the cmds route makes no type query
     there). The guards:
 
     * ``value`` an int, a float or a bool, and ``attr`` exactly ``Attribute`` or ``Plug``,

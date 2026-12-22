@@ -36,7 +36,7 @@ PLUGIN_PATH = bundled_plugin_path(PLUGIN)
 MODULE      = "rig.plugins.undoable_api_command"
 
 # a scratch plug-in that registers runUndoableAPICommand the way another plug-in
-# does (its registration block, reduced): the name rig used to register too
+# does (its registration block, reduced): the name rig registered too
 _CLASH_SOURCE = '''
 import functools
 import maya.api.OpenMaya as om2
@@ -521,7 +521,6 @@ class TestLoadPlugin(_CommandCase):
         self.assertEqual(cmds.getAttr("t.tx"), 0.0)
 
     def test_the_block_error_is_the_one_raised(self):
-        # ported from 2d30eb4 (the first attempt's TestLoadPluginUnloadOnExit)
         self.unload()
         with self.assertRaisesRegex(ValueError, "the block"):
             with load_plugin(PLUGIN, unload_on_exit=True):
@@ -531,7 +530,6 @@ class TestLoadPlugin(_CommandCase):
 
     def test_unload_on_exit_when_a_later_name_fails_to_load(self):
         # the plug-ins loaded before the failing name stayed loaded
-        # (runs\rU2\review_crash_reload\p7_loadlist.py)
         self.unload()
         with self.assertRaisesRegex(RuntimeError, "noSuchPlugin"):
             with load_plugin([PLUGIN, "noSuchPlugin"], unload_on_exit=True):

@@ -1,10 +1,9 @@
-"""Features step 2 (decision D1), re-pinned by the kept-driver rule (the decision,
-2026-12-17): ``plug << value`` sets the value as Maya's setAttr does.
+"""By the kept-driver rule, ``plug << value`` sets the value as Maya's setAttr does.
 
 In 2.0.0a5 a value over a plug driven by an animCurve, a constraint or a pairBlend was set and
 read back the driver's value at the next evaluation (a keyed ``tx << 5`` read 4.52 a frame
 later, a constrained one 3.0); only a plain connection or an expression, which make setAttr
-fail, were broken and the value set. 2.0.0a6 (D1) removed whatever drove the plug before the
+fail, were broken and the value set. 2.0.0a6 removed whatever drove the plug before the
 set. Animation is to be kept: over a driver Maya's setAttr takes a value over (an
 animCurve by time or a driven key, a constraint, a pairBlend, an anim layer, a mute) the driver
 is kept, the plug reads the value until its next evaluation, then the driver's, logged at INFO
@@ -13,7 +12,7 @@ the value stays (INFO ``breaking incoming connection(s)``). Either way the state
 undo step (`rig._internal.plug._do_set`). The six kinds of kept driver, compounds, Lists and
 auto key are in `test_kept_driver`.
 
-The guards (they passed on 858ceab too): a plain connection, an expression, a locked plug, a
+The guards: a plain connection, an expression, a locked plug, a
 child of a connected compound, and ``Attribute.set``, which still refuses a wired plug.
 
 * `TestAValueOverEachDriver`: ``<< 5`` on a keyed plug (linear and angular), a
@@ -329,11 +328,10 @@ class TestTheGuards(_Case):
         self.each_route(body)
 
     def test_a_child_of_a_connected_compound_splits_its_input(self):
-        """Re-pinned by the review fix (it raised InjectionError at s2): ``g.tx`` has no
-        input of its own when ``g.t`` is connected whole; ``g.tx << 5`` gives each child
-        its own input from ``c.t``'s children, then replaces ``g.tx``'s, as ``g.tx <<
-        c.ty`` and ``g.tx << AnimCurve(...)`` do: ty and tz keep following c. One undo
-        brings the whole connection back."""
+        """``g.tx`` has no input of its own when ``g.t`` is connected whole; ``g.tx << 5``
+        gives each child its own input from ``c.t``'s children, then replaces ``g.tx``'s, as
+        ``g.tx << c.ty`` and ``g.tx << AnimCurve(...)`` do: ty and tz keep following c. One
+        undo brings the whole connection back."""
         def body():
             c = _cube("c")
             g = _cube("g")

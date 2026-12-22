@@ -33,10 +33,9 @@ Broadcasting (`Bound.classify`): each parameter's value is **one value** when it
 * rows combine with single values and with rows of 1 or of the same length: ``[a.t, b.t]`` with
   ``[c.t]`` is two calls, with ``[c.t, d.t, e.t]`` an error, raised before anything is built.
 
-Every call is checked, rows or not (decision 1A): ``slerp(a.tx, b.t, 0.5)`` raises that input1 takes
-a 3-channel vector, where the scalar used to be spread over three channels without a word. A value
-whose shape is not known here (a node, a value of another library) fits any core: the function
-decides what it means.
+Every call is checked, rows or not: ``slerp(a.tx, b.t, 0.5)`` raises that input1 takes a 3-channel
+vector. A value whose shape is not known here (a node, a value of another library) fits any core:
+the function decides what it means.
 """
 from __future__ import annotations
 
@@ -534,10 +533,10 @@ def lines_up(items: Any, value: Any) -> bool:
     has (a vector plug's channels, a matrix), so a List's ``<<`` or operator gives it whole to each
     element: ``List([a, b]).t << [0, 5, 0]`` puts both at (0, 5, 0), numpy's broadcast of a (3,)
     against rows of (3,). So does ``List([a, b, c]).t << [0, 5, 0]``, where three values could be
-    three rows: the channels win, as in a function's () parameter (decision 4). A ``range`` counts
-    elements, so it is never one value (``curve.cv[:] << range(3)`` gives CV i the value i, and
-    raises on four CVs); a List is never one either. Only plugs and fused values have a shape here
-    (a List's numbers and plain values have none), and a multi's root is not channels."""
+    three rows: the channels win, as in a function's () parameter. A ``range`` counts elements, so
+    it is never one value (``curve.cv[:] << range(3)`` gives CV i the value i, and raises on four
+    CVs); a List is never one either. Only plugs and fused values have a shape here (a List's
+    numbers and plain values have none), and a multi's root is not channels."""
     if not items or type(value) is range or not _plain(value):
         return False
     shape = _UNKNOWN
@@ -755,9 +754,9 @@ class Bound:
         return Plan(count, rows)
 
     def _check(self, args: tuple, kwargs: dict) -> None:
-        """Every value of a call with no rows against its core (decision 1A): a plug of the wrong
-        shape raises whether or not another argument broadcasts. A () parameter takes any one
-        value, so nothing is read for it (a weight costs nothing)."""
+        """Every value of a call with no rows against its core: a plug of the wrong shape raises
+        whether or not another argument broadcasts. A () parameter takes any one value, so
+        nothing is read for it (a weight costs nothing)."""
         sizes = None
         for key, slot, value in self._given(args, kwargs):
             if slot.only_scalar:

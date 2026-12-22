@@ -1,4 +1,4 @@
-"""`run_tests` logs its run, and runs outside the undo chunk it is called in (2026-11-12).
+"""`run_tests` logs its run, and runs outside the undo chunk it is called in.
 
 A test that takes Maya down leaves nothing behind: the Script Editor goes with it. So every
 run writes a log (``rig_run_tests.log`` in the temp folder, or ``run_tests(log=<path>)``;
@@ -8,7 +8,7 @@ same file for the run, so the stack of a crash lands under the line of the test 
 
 Inside ``maya.exe`` the Script Editor, and ``python("...")`` from MEL, run their text inside
 one named undo chunk, in which nothing is an undo step of its own and nothing leaves the undo
-queue: 247 failures and a crash in the GUI, 230 in batch, none of them in ``mayapy``.
+queue.
 ``run_tests`` closes the named chunks it is called in for the run and opens them again after.
 
 * `TestTheLog`: what `_run` writes to the log.

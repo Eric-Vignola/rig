@@ -341,7 +341,6 @@ def _resolve_at(at: Any, path: str) -> str | None:
     # visible mesh. Not the own history, which goes through every input of a
     # history node: a polyUnite / polyCBoolOp operand or an intermediate
     # polyTransfer alternate is in it, never read at those ids
-    # (runs/r5/TAGLEFT/probe_chainq2.txt, review/probe_unite.txt)
     if full != path and full not in cmds.ls(
         cmds.deformableShape(path, tagInjectionList=True) or [], long=True
     ):
@@ -354,7 +353,7 @@ def _resolve_at(at: Any, path: str) -> str | None:
             f"from the side is not in it"
         )
     if cmds.referenceQuery(full, isNodeReferenced=True):
-        # componentTag -create returns '' there (runs/r5/TAGLEFT/fix/probe_injnode.txt)
+        # componentTag -create returns '' there
         raise TypeError(
             f"at={at!r}: '{full}' is referenced, and Maya stores no component tag "
             f"on a referenced node; pick a local node of the chain (a deformer "
@@ -522,7 +521,7 @@ class Tag(_MemberSpec):
         _check_tag_name(name)
         if not name.isascii():
             # add_tag leaves it to Maya; Tag finds a tag by the name
-            # it holds, which is not the one Maya stores (runs/r5/REBIND/verify/probe_nonascii_head.txt)
+            # it holds, which is not the one Maya stores
             raise ValueError(
                 f"{name!r} is not a component tag name for Tag: a non-ASCII "
                 f"character is refused, as Maya first maps it to the system code "
@@ -965,10 +964,10 @@ class Tag(_MemberSpec):
     def remove(self, members: Any) -> Any:
         """``Tag('x').remove(members)``: the components leave the tag, which
         stays, as ``members << -Tag('x')`` (its shorthand) does: the same
-        refusals, before any write; one undo step. It takes MEMBERS ONLY
-        (decision 2026-10-16, after step F): a node is a TypeError naming
-        ``Tag('x').delete(node)``, which deletes the tag (``node << -Tag('x')``
-        still does). Returns ``members``, as ``<<`` returns its left-hand side."""
+        refusals, before any write; one undo step. It takes MEMBERS ONLY: a node
+        is a TypeError naming ``Tag('x').delete(node)``, which deletes the tag
+        (``node << -Tag('x')`` still does). Returns ``members``, as ``<<`` returns
+        its left-hand side."""
         if self._name is None and not self._remove:
             raise TypeError(
                 "Tag().remove(x): a method names one tag; x << Tag() takes x out of "
@@ -1413,11 +1412,11 @@ def Default(*args: Any, **kwargs: Any) -> ShadingEngine:
 
 # the membership right-hand sides of ``<<`` / ``>>``: the collection specs and
 # tokens, and the membership node classes (layers; shaders and shading engines,
-# whose membership ``rig._internal.materials`` holds) (D31: ``_internal.types`` and
+# whose membership ``rig._internal.materials`` holds) (``_internal.types`` and
 # ``nodetypes`` cannot import this module; it binds them when it loads)
 _types._MEMBERSHIP           = (_MemberSpec, DisplayLayer, Material, ShadingEngine)
 _display_layer._LAYER_MEMBER = _LayerMember
 
 # the materials' membership binds itself into ``nodetypes.material_node`` when
-# it loads (the retired shade module loaded it before 2026-10-22)
+# it loads
 from rig._internal import materials as _materials  # noqa: E402,F401

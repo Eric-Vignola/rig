@@ -1,11 +1,11 @@
-"""Round 4b, step NC1: one error family, one lookup rule.
+"""One error family, one lookup rule.
 
 * ``TestErrorFamily``: ``NodeLookupError(LookupError, TypeError, ValueError)``
   with ``NodeNotFoundError`` and ``AmbiguousNodeError`` under it, and
   ``NodeTypeError(TypeError, ValueError)``. Every ``except TypeError`` /
-  ``except ValueError`` written for the errors before catches them; each keeps
-  its facts and builds its message when first printed, with hints that are
-  dropped (never raised) when the scene cannot be read.
+  ``except ValueError`` catches them; each keeps its facts and builds its
+  message when first printed, with hints that are dropped (never raised) when
+  the scene cannot be read.
 * ``TestLookupRule``: ``Node(x)`` and the node classes' constructors: a path
   or ``ns:name`` as written; a bare name at the root namespace; two DAG nodes
   ambiguous (an instanced node is one); a pattern refused; a uuid miss named;
@@ -16,7 +16,7 @@
   with ``namespace -relativeNames`` off and on.
 * ``TestFindNodeSharesTheRule``: the membership lookups (``Layer``, the
   materials) follow the same rule, and an ambiguity refuses before any write;
-  ``define`` (which replaced ``get_or_create`` in NC4) reads its key.
+  ``define`` (which replaced ``get_or_create``) reads its key.
 """
 
 import pickle
@@ -123,7 +123,7 @@ class TestErrorFamily(MayaTestCase):
 
     def test_facts(self):
         error = NodeNotFoundError("spnie_01", "joint")
-        self.assertEqual((error.name, error.label, error.by_uuid), ("spnie_01", "joint", False))  # re-pinned: .uuid is .by_uuid (decision 2026-10-17)
+        self.assertEqual((error.name, error.label, error.by_uuid), ("spnie_01", "joint", False))  # .uuid is .by_uuid
         self.assertEqual(error.args, ("spnie_01",))
         error = AmbiguousNodeError("a", ("|g1|a", "|g2|a"))
         self.assertEqual((error.name, error.label, error.candidates, error.namespaces),
@@ -136,7 +136,7 @@ class TestErrorFamily(MayaTestCase):
         cases = (
             (NodeNotFoundError("nosuch"), "no node named 'nosuch'"),
             (NodeNotFoundError("nosuch", "joint"), "no joint named 'nosuch'"),
-            (NodeNotFoundError("DEADBEEF-0000-4000-8000-000000000000", by_uuid=True),  # re-pinned: .uuid is .by_uuid (decision 2026-10-17)
+            (NodeNotFoundError("DEADBEEF-0000-4000-8000-000000000000", by_uuid=True),  # .uuid is .by_uuid
              "no node has the uuid 'DEADBEEF-0000-4000-8000-000000000000'"),
             (NodeNotFoundError(""), "no node named ''"),
             (AmbiguousNodeError("a", ["|g1|a", "|g2|a"]),
@@ -289,8 +289,8 @@ class TestErrorFamily(MayaTestCase):
                 self.assertEqual(str(copy), str(error))
 
     def test_node_raises_the_family(self):
-        """What ``Node(x)`` raised before (Maya's TypeError, a RuntimeError for
-        a pattern) is the family now, still caught by the old clauses."""
+        """``Node(x)`` raises the family, caught by a TypeError, ValueError or
+        LookupError clause."""
         _build_scene()
         cases = (
             ("nosuch", NodeNotFoundError),
@@ -320,7 +320,7 @@ class TestErrorFamily(MayaTestCase):
         _build_scene()
         cases = (
             (lambda: Node("spnie_01"), "no node named 'spnie_01' (did you mean 'spine_01'?)"),
-            # a class's miss ends with its define (round 4b follow-up F4)
+            # a class's miss ends with its define
             (lambda: Joint("spnie_01"),
              "no joint named 'spnie_01' (did you mean 'spine_01'?); Joint.define('spnie_01') finds or makes it"),
             (lambda: Node("root"), "no node named 'root' ('char:root' exists)"),
@@ -437,7 +437,7 @@ class TestLookupRule(MayaTestCase):
                 with self.subTest(uid=uid, current=current):
                     cmds.namespace(setNamespace=current)
                     error = self._refused(lambda: Node(uid), NodeNotFoundError)
-                    self.assertTrue(error.by_uuid)  # re-pinned: .uuid is .by_uuid (decision 2026-10-17)
+                    self.assertTrue(error.by_uuid)  # .uuid is .by_uuid
                     self.assertEqual(str(error), f"no node has the uuid {uid!r}")
                     self.assertEqual(Node(_uuid("|g1|a")).get_long_name(), "|g1|a")
                     self.assertEqual(Node(_uuid("char:x")).get_long_name(), "|char:x")
@@ -488,7 +488,7 @@ class TestLookupRule(MayaTestCase):
         for name in names:
             Node(name)  # warm the per-type class cache
         # name lookups only (a DAG class's constructor runs its type check,
-        # cmds.nodeType, as before)
+        # cmds.nodeType)
         counted = ("ls", "objExists", "namespaceInfo")
         patches = [mock.patch.object(cmds, n, wraps=getattr(cmds, n)) for n in counted]
         mocks   = [p.start() for p in patches]
@@ -632,9 +632,8 @@ class TestNamespaceLookup(MayaTestCase):
 class TestFindNodeSharesTheRule(MayaTestCase):
     """The membership lookups (``Layer``, the materials: node references,
     through ``_lookup``) follow ``Node(x)``'s rule; ``define``
-    (``get_or_create``'s replacement) reads its key. (Round 4b FIX: the
-    membership ``_find_node`` was dead code, removed; its tests pin
-    ``_lookup``.)"""
+    (``get_or_create``'s replacement) reads its key. (The membership
+    ``_find_node`` is removed; its tests pin ``_lookup``.)"""
 
     TEST_START_NEW_SCENE = True
 
@@ -683,8 +682,8 @@ class TestFindNodeSharesTheRule(MayaTestCase):
         self.assertEqual(self._layer_of_cube(), ["x"])
 
     def test_find_node(self):
-        """Historical id (round 4b NC1): pinned members._find_node; it now pins
-        the lookup rule ``_lookup`` it wrapped (a miss raises)."""
+        """The lookup rule ``_lookup`` that the removed members._find_node
+        wrapped (a miss raises)."""
         self.assertEqual(_lookup("cube"),   "|cube")
         self.assertEqual(_lookup("x"),      "x")
         self.assertEqual(_lookup("char:x"), "char:x")
@@ -708,7 +707,7 @@ class TestFindNodeSharesTheRule(MayaTestCase):
             _lookup("cube")
 
     def test_get_or_create(self):
-        """Re-pinned in round 4b NC4 (get_or_create removed): ``define`` reads its
+        """``define`` reads its
         key, the node create would make (``:char:x`` while ``char`` is current),
         not the lookup rule; a name the rule reads elsewhere (``:cube``) is
         refused rather than forked."""

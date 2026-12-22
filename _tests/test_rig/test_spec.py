@@ -198,8 +198,8 @@ class TestOverwrite(MayaTestCase):
 
     def test_no_overwrite_keeps_existing(self):
         """Historical id (v2.0.0a2): pinned that overwrite=False kept the attribute
-        and ignored the settings passed; it now pins that the attribute and its
-        value are kept and the settings passed (min / max) apply (round 4b NC8)."""
+        and ignored the settings passed; it pins that the attribute and its value
+        are kept and the settings passed (min / max) apply."""
         node = Node.create("transform", name="ctrl")
         node << Float("blend", min=0, max=1) << 0.5
         node << Float("blend", min=-5, max=5, overwrite=False)

@@ -1,7 +1,6 @@
 """
 Vector operations for the rig DSL.
 
-Direct port of Eric Vignola's ``rig/vector/vector_functions.py``.
 Public, vector-specific operations: the core products ``dot`` / ``cross``
 / ``length``, the scalar ``triple_product`` of three vectors, and
 ``rotate`` (rotate a vector by an euler).
@@ -305,7 +304,7 @@ def dist(vector1: Any, vector2: Any) -> Any:
 
 
 # --------------------------------------------------------------------- #
-#  v3.A -- vector.rotate (Maya 2024+ native rotateVector)
+#  vector.rotate (Maya 2024+ native rotateVector)
 # --------------------------------------------------------------------- #
 
 
@@ -416,7 +415,7 @@ def lerp(input1: Any, input2: Any, weight: Any = 0.5) -> Any:
             # consumers like `compose(translate=...)` then fan out per-
             # channel -- producing N composeMatrix nodes instead of 1.
             # Until @vectorize learns to treat fixed-arity scalar
-            # Lists as compound singletons (deferred to v4.S+),
+            # Lists as compound singletons,
             # keep the `_constant` aggregator here so the result stays
             # a single Plug.
             result    = _constant([0] * len(outputs), name="lerp_out1")
@@ -441,7 +440,7 @@ def slerp(input1: Any, input2: Any, weight: Any = 0.5) -> Any:
 
     Traces the ``a -> b`` minor great-circle arc (the angle reported by
     ``angleBetween`` in ``[0deg, 180deg]``) and blends magnitude along the
-    way, implementing Eric's original vector-slerp formula::
+    way, implementing the vector-slerp formula::
 
         (a*sin((1-w)*theta) + b*sin(w*theta)) / sin(theta)
 

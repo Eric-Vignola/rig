@@ -1,9 +1,8 @@
 """
 Top-level math / aggregation utilities for the rig DSL.
 
-Direct port of Eric Vignola's ``rig/functions.py`` adapted to the v1
-language (NodeOps, ``container.createNode``, snake_case naming, the
-``<<`` / ``>>`` operators, NumPy-style strict broadcast).
+Uses NodeOps, ``container.createNode``, snake_case naming, the
+``<<`` / ``>>`` operators, NumPy-style strict broadcast.
 
 These functions all build small Maya node networks and return the
 output :class:`Plug` for further chaining. Vectorised via
@@ -306,7 +305,7 @@ def floor(token: Any) -> Any:
     if is_at_least(2024):
         # vectors: one native floor per channel. The offset below (Maya rounds a
         # float piped into an int attribute) runs in a float plusMinusAverage on
-        # vectors, where -4 - 0.4999999 is -4.5: floor(-4) was -5
+        # vectors, where -4 - 0.4999999 is -4.5: floor(-4) would be -5
         return _per_channel("floor1", floor, token)
 
     with container("floor1"):
@@ -576,7 +575,7 @@ def pow(base: Any, exponent: Any) -> Any:
 # --------------------------------------------------------------------- #
 #
 #  Vector / geometry helpers (``dot``, ``cross``, ``length``, ``normalize``,
-#  ``dist``) now live in :mod:`rig.vector` -- they are vector datatype
+#  ``dist``) live in :mod:`rig.vector` -- they are vector datatype
 #  operations, not generic math.
 
 
@@ -592,13 +591,13 @@ def choice(tokens: Sequence[Any], selector: Any = None) -> Any:
     lands). The DSL must inject all tokens via *connection* (not setAttr)
     so the slot type is established. Numeric / sequence literals are
     auto-wrapped in ``_constant()`` so they connect-as-output rather
-    than failing on ``set()`` for the untyped slot. (v3.U fix.)
+    than failing on ``set()`` for the untyped slot.
     """
     if isinstance(selector, (list, tuple, range)) and not isinstance(selector, List):
         selector = List(list(selector))       # a plain list of selectors: rows, as a List
     if isinstance(selector, List):
-        # one choice per selector: a List selector (``ctrls.upAxis``) used to be
-        # cut to its first plug, so every row picked with the first row's selector.
+        # one choice per selector: a List selector (``ctrls.upAxis``) is not cut
+        # to its first plug.
         # Literal tokens become their constant nodes once, shared by every row (so
         # the selector is not in choice's layout: vectorize's rows would make them
         # once per row).
@@ -823,7 +822,7 @@ def cumsum(tokens: Sequence[Any]) -> Any:
 
 
 # --------------------------------------------------------------------- #
-#  v3.A -- new high-value math nodes (Maya 2024+)
+#  High-value math nodes (Maya 2024+)
 # --------------------------------------------------------------------- #
 
 
@@ -884,7 +883,7 @@ def log(token: Any, base: Any = math.e) -> Any:
 
 
 # --------------------------------------------------------------------- #
-#  v3.C -- fuzzy float comparison
+#  Fuzzy float comparison
 # --------------------------------------------------------------------- #
 
 
@@ -929,7 +928,7 @@ def equal(input1: Any, input2: Any, eps: Any = 1e-6) -> Any:
 
 
 # --------------------------------------------------------------------- #
-#  Comparison wrappers (v3.P)
+#  Comparison wrappers
 #
 #  Named alternatives to the operator overloads on :class:`Plug`.
 #  Both forms produce identical node networks -- these wrappers are for
@@ -1007,7 +1006,7 @@ def less_or_equal(input1: Any, input2: Any) -> Any:
 
 
 # --------------------------------------------------------------------- #
-#  Logical wrappers (v3.P)
+#  Logical wrappers
 #
 #  Numpy-style names -- ``and`` / ``or`` are Python keywords so the
 #  wrappers use the ``logical_*`` prefix.
@@ -1064,9 +1063,8 @@ def logical_not(input1: Any) -> Any:
     ``condition(a != 0, 0, 1)`` on older Maya. For compound inputs,
     fans out per channel and returns a compound result.
 
-    Note: pre-v3.T the ``~`` operator built ``1 - x`` (subtract node)
-    which gave correct results for boolean inputs but wrong values for
-    non-boolean inputs (``~3.5 = -2.5``). v3.T switched ``~`` to true
-    logical NOT for consistency with ``&`` / ``|`` / ``^``.
+    Note: ``~`` is a true logical NOT, for consistency with ``&`` / ``|``
+    / ``^``: ``1 - x`` (subtract node) gives correct results for boolean
+    inputs but wrong values for non-boolean inputs (``~3.5 = -2.5``).
     """
     return ~input1

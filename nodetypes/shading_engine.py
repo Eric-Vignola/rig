@@ -121,7 +121,7 @@ class ShadingEngine(ObjectSet):
         or a ``List`` / list of them) out of this engine, exactly as ``x << -sg``
         (its shorthand) does: those faces are in no engine (green); the same
         refusals, before any write; one undo step. Returns ``members``, as
-        ``<<`` returns its left-hand side (decision 2026-10-16)."""
+        ``<<`` returns its left-hand side."""
         return (-self)._member().inject(members)
 
     def __contains__(self, lhs: Any) -> bool:
@@ -129,10 +129,10 @@ class ShadingEngine(ObjectSet):
         (or the whole object) is in exactly this engine."""
         return self._member().contains(lhs)
 
-    # one way only (decision 2026-10-16): an object set's raw verbs are
-    # refused on an engine, naming the membership grammar, which checks its
-    # members (``sets -add`` broke the engine's exclusivity, ``-forceElement``
-    # and ``-remove`` took no check)
+    # one way only: an object set's raw verbs are refused on an engine, naming
+    # the membership grammar, which checks its members (``sets -add`` broke
+    # the engine's exclusivity, ``-forceElement`` and ``-remove`` took no
+    # check)
 
     def add_members(self, *args: Any, **kwargs: Any) -> None:
         """Refused: ``cube.f[0:2] << sg`` (or ``<< red``, the material) assigns."""
@@ -155,8 +155,7 @@ class ShadingEngine(ObjectSet):
             f"<< the material): it moves them from any other engine"
         )
 
-    # --- the scene clean-ups (decision 2026-10-22: the retired shade
-    # module's repair / tidy)
+    # --- the scene clean-ups (repair / tidy)
 
     @classmethod
     @_statement
@@ -366,8 +365,8 @@ class ShadingEngine(ObjectSet):
         return result
 
     def assign(self, *args: Any, **kwargs: Any) -> None:
-        """Refused (one way only, decision 2026-10-17): ``cube.f[0:2] << sg``
-        (or ``<< red``, the material) assigns."""
+        """Refused (one way only): ``cube.f[0:2] << sg`` (or ``<< red``, the
+        material) assigns."""
         raise TypeError(
             f"sg.assign is not rig's form: write cube.f[0:2] << {self!r} (or << the "
             f"material, cube << red); {self!r}.remove(...) takes members out"
@@ -452,7 +451,7 @@ def _long_name(node: str | DAGNode) -> str:
     return found[0]
 
 
-# the public names (decision 2026-10-17: import leaks hidden)
+# the public names (import leaks hidden)
 __all__ = [
     "ShadingEngine",
 ]

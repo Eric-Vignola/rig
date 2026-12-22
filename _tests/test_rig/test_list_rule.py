@@ -1,14 +1,14 @@
-"""The List rule (decisions 1A-4A and 6C, 2026-10-17): a List holds what is in the scene.
+"""The List rule: a List holds what is in the scene.
 
 * `TestEveryRigUseRaises`: while an element is deleted (to the undo queue) or freed, every rig
-  operation on the List raises ONE plain RuntimeError naming the first such element (4A); its
+  operation on the List raises ONE plain RuntimeError naming the first such element; its
   construction from such an element raises with "a List holds what is in the scene".
 * `TestThePythonProtocolAnswers`: Python's len(), integer indexing and iteration never refuse it
   (Maya's normal and String[...] flag readers go through them; a refusal crashes Maya), and
-  print / repr / str / an f-string of it never raise (3A).
+  print / repr / str / an f-string of it never raise.
 * `TestStateBased`: an undo that brings the element back makes the List usable again; a redo
-  raises again; flushUndo and a new scene give "was deleted and freed" (1A).
-* `TestCopies`: List(lst), lst[:], lst.copy(), copy.copy, pickle raise (2A); list(lst) answers.
+  raises again; flushUndo and a new scene give "was deleted and freed".
+* `TestCopies`: List(lst), lst[:], lst.copy(), copy.copy, pickle raise; list(lst) answers.
 * `TestNestedAndKinds`: a nested List names the path ([1][0]); plugs, Components, tokens, bound
   methods and bare predicates count through their node; a List of values is never invalid.
 * `TestNumpy`: np.array(lst) is a checked use; numpy 2's ``copy=False`` is a ValueError.
@@ -17,8 +17,8 @@
 * `TestThePrivateNameReader`: str() of a deleted / freed node, plug, Components and token is the
   marked name for everyone; rig reads names through `_name_of`, which raises "already deleted!";
   no caller is inspected anywhere (``_called_from_rig`` / ``_user_view`` are gone).
-* `TestRawMayaNeverCrashes` (each ran in its own mayapy; skipped since 2026-11-10, the suite
-  runs in the session it was started in): raw maya.cmds given an invalid List as a
+* `TestRawMayaNeverCrashes` (each case in its own mayapy; skipped: the suite runs in the
+  session it was started in): raw maya.cmds given an invalid List as a
   positional argument, as the value of the String[...] / Int[...] flags and of boolean flags, a
   plain list holding a deleted node (Maya's TypeError, nothing deleted), the removal window
   (a user's node-removed callback using the List), a pending Python error inside Maya's parser,
@@ -26,8 +26,6 @@
 * `TestTheSceneEpoch`: the epoch and the doomed handles live on ``sys`` (reload-safe); every
   notification moves the epoch first; a handle that cannot be recorded makes no List trusted
   until the next undo / redo / scene event.
-
-Negative control: every test fails on f545846 (the skip rule): runs/features/final_impl/S1_list.
 """
 
 import copy
@@ -64,7 +62,7 @@ class _Case(MayaTestCase):
 
     def setUp(self):
         super().setUp()
-        self.undo_on()  # puts back the undo state it found (S2_finish: no test leaves undo off)
+        self.undo_on()  # puts back the undo state it found (no test leaves undo off)
         self.c0, self.c1, self.c2 = (Node.create("transform", name=f"c{i}") for i in range(3))
         self.ctls = List([self.c0, self.c1, self.c2])
         self.ctls.tx << [1, 2, 3]
@@ -96,7 +94,7 @@ class TestEveryRigUseRaises(_Case):
             with self.subTest(use=label):
                 with self.assertRaisesRegex(RuntimeError, _used(r"\[1\]")) as ctx:
                     use()
-                self.assertIs(type(ctx.exception), RuntimeError)  # 4A: a plain RuntimeError
+                self.assertIs(type(ctx.exception), RuntimeError)  # a plain RuntimeError
         # nothing was changed or built
         self.assertEqual(len(ctls), 3)
         self.assertEqual([cmds.getAttr(f"c{i}.tx") for i in (0, 2)], [1, 3])
@@ -262,7 +260,7 @@ class TestKeywordArguments(_Case):
         self.assertEqual(cmds.ls(type="container"), [])
 
     def test_skin_influences(self):
-        # the review's case: remove_influence_objects(L) was a silent no-op
+        # remove_influence_objects(L) of a List holding a deleted joint is no silent no-op
         base = cmds.polyCube(name="base", ch=False)[0]
         cmds.select(clear=True)
         j1 = cmds.joint(name="j1")
@@ -322,7 +320,6 @@ class TestThePrivateNameReader(_Case):
         self.assertFalse(hasattr(journal, "forward"))
         cmds.delete("c1")
         # str() called from a frame of rig's own package reads the marked name too
-        # (the robustness run's _called_from_rig raised there)
         rig_frame = {"__name__": "rig._internal.list", "node": self.c1}
         exec(compile("text = str(node)", "<rig frame>", "exec"), rig_frame)
         self.assertEqual(rig_frame["text"], "c1 (deleted)")
@@ -334,7 +331,7 @@ class TestThePrivateNameReader(_Case):
     def test_raw_cmds_given_the_marked_name(self):
         c1, c2 = self.c1, self.c2
         cmds.delete("c1")
-        # a plain list: Maya reads the marked name and raises, deleting nothing (= 5B)
+        # a plain list: Maya reads the marked name and raises, deleting nothing
         with self.assertRaisesRegex(TypeError, "is invalid"):
             cmds.delete([c1, c2])
         self.assertTrue(cmds.objExists("c2"))
@@ -394,15 +391,15 @@ class TestTheSceneEpoch(_Case):
 
 
 # --------------------------------------------------------------------- #
-#  Raw Maya, each case ran in its own mayapy (a crash failed the test, not the run); skipped
-#  since 2026-11-10: the suite runs in the session it was started in
+#  Raw Maya, each case in its own mayapy (a crash would fail the test, not the run); skipped:
+#  the suite runs in the session it was started in
 # --------------------------------------------------------------------- #
 
 
 def _in_own_mayapy(code):
-    """``(exit code, stdout, stderr)`` of the raw Maya case `code`, which ran in a mayapy of its
-    own (a crash failed the test, not the run) until 2026-11-10: the suite runs in this session
-    only now, so the test is skipped (`own_interpreter`); the cases stay as they ran."""
+    """``(exit code, stdout, stderr)`` the raw Maya case `code` would give, run in a mayapy of
+    its own (a crash fails the test, not the run): the suite runs in this session only, so the
+    test is skipped (`own_interpreter`); the cases are kept."""
     own_interpreter("a raw Maya case a crash must not take the suite with")
 
 

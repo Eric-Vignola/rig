@@ -1,9 +1,9 @@
-"""Round 4b follow-up F1: making a material costs the same in any scene.
+"""Making a material costs the same in any scene.
 
 * ``TestShaderListCheck``: ``ShadingEngine.for_material`` lists a shader in
   ``defaultShaderList1`` exactly when no plug of it feeds an element of
-  ``defaultShaderList1.shaders`` -- the answer of the whole-list read it
-  replaced: a shader made listed, a bare one, one listed twice or through
+  ``defaultShaderList1.shaders`` -- the answer of the whole-list read: a
+  shader made listed, a bare one, one listed twice or through
   another plug, one in another defaultShaderList only, namespaced ones, with
   ``namespace -relativeNames`` on, the list emptied, referenced ones, and
   ``create=False``. ``defaultShaderList1`` itself can be neither deleted nor
@@ -87,7 +87,7 @@ class _Case(MayaTestCase):
 
 class TestShaderListCheck(_Case):
     """The listing a new engine adds, case by case (the answers of the
-    whole-list read at b9a263d)."""
+    whole-list read)."""
 
     def test_listed_bare_and_named_twice(self):
         cmds.shadingNode("blinn", asShader=True, name="listed")

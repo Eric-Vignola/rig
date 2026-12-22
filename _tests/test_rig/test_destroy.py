@@ -1,4 +1,4 @@
-"""Tests for ``rig.spec.destroy`` -- attribute removal DSL (v4.S).
+"""Tests for ``rig.spec.destroy`` -- attribute removal DSL.
 
 Covers both syntactic forms:
 
@@ -8,11 +8,10 @@ Covers both syntactic forms:
   * ``node << destroy("foo", silent=True)`` -- silent / idempotent mode
   * ``node << destroy("foo", verbose=True)`` -- per-connection logging
 
-Plus the reported scenarios (Scenario 1 outgoing, Scenario 2
+Plus the two connection scenarios (Scenario 1 outgoing, Scenario 2
 incoming connection on the destroyed plug), and the full edge-case
-matrix from the v4.S plan: locked attrs, compound parents, multi-
-elements, published attrs on containers, idempotency, and bare-
-sentinel-on-Node error.
+matrix: locked attrs, compound parents, multi-elements, published
+attrs on containers, idempotency, and bare-sentinel-on-Node error.
 """
 
 import logging
@@ -73,7 +72,7 @@ class TestDestroyBasic(MayaTestCase):
 
 
 class TestDestroyConnections(MayaTestCase):
-    """The two scenarios from the v4.S design discussion + strict mode."""
+    """The two connection scenarios + strict mode."""
 
     TEST_START_NEW_SCENE = True
 

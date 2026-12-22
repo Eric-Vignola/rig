@@ -83,8 +83,8 @@ class Enum(_AttrSpec):
         or added again with ``overwrite=True``) is read against the default
         fields (``False:True``) first: a wrong name or value raises TypeError
         before the attribute is added (or deleted). The resolved default goes
-        into a copy of the spec: the spec itself keeps the default as given
-        (decision 2026-10-16), so it applies the same way every time."""
+        into a copy of the spec: the spec itself keeps the default as given, so
+        it applies the same way every time."""
         if self._dv_name is not None and (self.overwrite or not wrap_node.has_attr(self.kargs["longName"])):
             key, value = self._dv_name
             resolved       = copy.copy(self)
@@ -210,7 +210,7 @@ def _enum_pair(where: str, pair: Any) -> str:
     return f"{field}={int(value)}"
 
 
-# the public names (decision 2026-10-17: import leaks hidden)
+# the public names (import leaks hidden)
 __all__ = [
     "Enum",
 ]

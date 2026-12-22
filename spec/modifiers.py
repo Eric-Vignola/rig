@@ -12,7 +12,7 @@ Examples::
     plug << skip                 # no-op -- leave this plug exactly as it is
     node << Note("Helper text")  # adds a hidden 'notes' string attr
 
-    # v4.S: attribute removal -- two equivalent forms
+    # attribute removal -- two equivalent forms
     plug << destroy              # delete this specific plug
     node << destroy("foo")       # delete node.foo
     node << destroy("foo", "bar") # delete multiple
@@ -44,10 +44,9 @@ from rig.spec._base import _AttrSpec
 
 class _Modifier(_AttrSpec):
     """A shared modifier singleton (``lock``, ``unlock``, ``hide``,
-    ``unhide``): its ``kargs`` is a read-only mapping (decision
-    2026-10-16), so no statement can change what every later ``x << lock``
-    does (``lock.kargs['lock'] = False`` raises TypeError). A copy or a pickle
-    is a modifier of the same flags."""
+    ``unhide``): its ``kargs`` is a read-only mapping, so no statement can
+    change what every later ``x << lock`` does (``lock.kargs['lock'] = False``
+    raises TypeError). A copy or a pickle is a modifier of the same flags."""
 
     def __init__(self, **flags: Any) -> None:
         super().__init__(**flags)
@@ -90,7 +89,7 @@ skip = _SkipMarker()
 
 
 # --------------------------------------------------------------------- #
-#  destroy -- attribute removal DSL (v4.S)
+#  destroy -- attribute removal DSL
 # --------------------------------------------------------------------- #
 
 
@@ -247,7 +246,7 @@ class Note(_AttrSpec):
             self.notes = text
 
 
-# the public names (decision 2026-10-17: import leaks hidden)
+# the public names (import leaks hidden)
 __all__ = [
     "destroy",
     "hide",

@@ -63,26 +63,25 @@ them -- but :meth:`List.get` DOES, so a query result reads as values.
 Both methods iterate the elements, so an empty ``List`` yields an empty
 result.
 
-A List holds what is in the scene (the List rule, decisions 1A-4A and
-6C, 2026-10-17): while an element it holds -- a node, a plug or components of
-one, a membership token's node, a node's bound method or bare predicate, an
-element of a nested List -- is deleted (to the undo queue) or freed (a new
-scene, a file open, a reference unload, a flushed undo queue), every rig
-operation on the List raises one RuntimeError naming the first such element
-("List element [1] Transform("obj2", deleted) was deleted: this List can no
-longer be used; build a new List"): a broadcast, ``<<`` / ``>>``, ``get()``,
-lock / unlock, membership, ``in`` / ``index`` / ``count`` / ``remove``, every
-operator, truth, a copy (``List(lst)``, ``lst[:]``, ``copy``), a numpy
-conversion, a hash, every change, and rig's functions and wrappers given it.
-Python's own ``len()``, integer indexing and iteration never refuse it: Maya's
-argument readers go through them, and a refusal there crashes Maya. They give
-the elements as they are, and a deleted node's ``str()`` is its marked name
-(``"obj2 (deleted)"``), so raw ``maya.cmds`` given the List raises Maya's own
-clean error. An undo that brings the node back makes the List usable again.
-Its repr never raises (the element's marked repr). A List of values (numbers,
-vectors) is never invalid. Building a List from a deleted node raises too
-(``List([gone])``, ``append``, ``extend``, ``insert``, ``+=``, item
-assignment).
+A List holds what is in the scene (the List rule): while an element it holds
+-- a node, a plug or components of one, a membership token's node, a node's
+bound method or bare predicate, an element of a nested List -- is deleted (to
+the undo queue) or freed (a new scene, a file open, a reference unload, a
+flushed undo queue), every rig operation on the List raises one RuntimeError
+naming the first such element ("List element [1] Transform("obj2", deleted)
+was deleted: this List can no longer be used; build a new List"): a broadcast,
+``<<`` / ``>>``, ``get()``, lock / unlock, membership, ``in`` / ``index`` /
+``count`` / ``remove``, every operator, truth, a copy (``List(lst)``,
+``lst[:]``, ``copy``), a numpy conversion, a hash, every change, and rig's
+functions and wrappers given it. Python's own ``len()``, integer indexing and
+iteration never refuse it: Maya's argument readers go through them, and a
+refusal there crashes Maya. They give the elements as they are, and a deleted
+node's ``str()`` is its marked name (``"obj2 (deleted)"``), so raw
+``maya.cmds`` given the List raises Maya's own clean error. An undo that
+brings the node back makes the List usable again. Its repr never raises (the
+element's marked repr). A List of values (numbers, vectors) is never invalid.
+Building a List from a deleted node raises too (``List([gone])``, ``append``,
+``extend``, ``insert``, ``+=``, item assignment).
 
 ``in``, ``index``, ``count`` and ``remove`` never build a node: two plugs
 match when they are one Maya plug (``Node("|T1|S").v`` and
@@ -153,7 +152,7 @@ from rig.nodetypes.errors import AmbiguousNodeError
 from rig._internal.undo import _undo_chunk
 
 
-# --- the List rule (decisions 1A-4A and 6C, 2026-10-17) ------------------
+# --- the List rule -------------------------------------------------------
 #
 # A List is checked at its first rig use after the scene epoch moved
 # (`rig._internal.journal.EPOCH`: a node about to be removed, a scene replaced, a
@@ -164,11 +163,11 @@ from rig._internal.undo import _undo_chunk
 # (state-based). While a removal is in progress (a node announced removed is still
 # valid: a user's node-removed callback using a List) no epoch is kept.
 
-# Python's len(), integer indexing and iteration are never checked (decision
-# 6C: Maya's normal and String[...] flag argument readers read a List through them,
-# and a refusal in either crashes Maya); rig checks a List where it is given one
-# (`_guard`: the List's own methods, the outermost statement's arguments, rig's
-# wrappers and queries, `journal.check_lists`).
+# Python's len(), integer indexing and iteration are never checked (Maya's normal
+# and String[...] flag argument readers read a List through them, and a refusal in
+# either crashes Maya); rig checks a List where it is given one (`_guard`: the
+# List's own methods, the outermost statement's arguments, rig's wrappers and
+# queries, `journal.check_lists`).
 
 # every List class (List, `_Methods`, a user's subclass): `journal.check_lists` reads
 # an argument's exact type here
@@ -355,19 +354,18 @@ _PAIRED_SEQUENCES = (set, tuple, list, dict)
 
 def _paired(items: list, other: Any, dunder: str, owner: Any = None) -> list:
     """The rows ``(element, value)`` of a List's ``<<``, ``>>`` or operator
-    ``dunder`` with ``other``, rig's one broadcast rule (its functions' rule,
-    decision 3A): a value that is not a sequence goes to every element,
-    and so does a plain sequence that is one value of the shape every element
-    has (``List([a, b]).t << [0, 5, 0]``: `layout.lines_up`; never a range,
-    and not for ``>>``). Another sequence (a List, a list, a tuple, a range,
-    an array's rows, a dict's keys) gives each element its own value, as many
-    as the List holds, or one for all of them; for an operator and ``>>`` a
-    List of one meets every value (``List([a.tx]) + [1, 2, 3]`` is a List of
-    3). Any other
-    pairing is a ValueError, raised before anything is written or built: a
-    shorter side does not repeat its last value, and a longer one is not cut
-    at the List's end. ``owner``, the List ``items`` were read from, is how an
-    operator's error names it."""
+    ``dunder`` with ``other``, rig's one broadcast rule (its functions' rule):
+    a value that is not a sequence goes to every element, and so does a plain
+    sequence that is one value of the shape every element has
+    (``List([a, b]).t << [0, 5, 0]``: `layout.lines_up`; never a range, and
+    not for ``>>``). Another sequence (a List, a list, a tuple, a range, an
+    array's rows, a dict's keys) gives each element its own value, as many as
+    the List holds, or one for all of them; for an operator and ``>>`` a List
+    of one meets every value (``List([a.tx]) + [1, 2, 3]`` is a List of 3).
+    Any other pairing is a ValueError, raised before anything is written or
+    built: a shorter side does not repeat its last value, and a longer one is
+    not cut at the List's end. ``owner``, the List ``items`` were read from,
+    is how an operator's error names it."""
     if not (isinstance(other, _PAIRED_SEQUENCES) or _is_sequence(other)):
         return [(x, other) for x in items]
     if dunder != "__rshift__" and _layout.lines_up(items, other):
@@ -529,7 +527,7 @@ class List(list):
 
     # -- the List rule: every rig use checks the epoch first (`_guard`). Python's
     # len(), integer indexing and iteration are list's own and never check
-    # (decision 6C: Maya's argument readers go through them) -- #
+    # (Maya's argument readers go through them) -- #
 
     def __bool__(self) -> bool:
         # truth is a use (``if lst:``); Maya's argument readers never ask it
@@ -653,7 +651,7 @@ class List(list):
         # copy.copy / deepcopy / pickle rebuild a list subclass through append,
         # which casts: a copy keeps the elements as they are (`_rebuild`), and
         # its state (`_parent_multi`, a `_Methods`' `_method`; not the epoch); a
-        # copy is a use (decision 2A)
+        # copy is a use
         if self._epoch != _EPOCH[0]:
             _check(self)
         state = dict(self.__dict__)
@@ -725,9 +723,9 @@ class List(list):
         some elements have raises AttributeError naming the first that lacks it,
         or its ``already deleted!`` when that one was deleted or freed, in any
         order, and sets nothing. A name no element has raises AttributeError,
-        as on a node (the '_' rule, decision 2026-10-16: ``nodes._tga = 5``;
-        an empty List has no element, so it raises too). A ``List`` subclass
-        keeps private state under a ``_`` name by declaring it in its class body
+        as on a node (the '_' rule: ``nodes._tga = 5``; an empty List has no
+        element, so it raises too). A ``List`` subclass keeps private state
+        under a ``_`` name by declaring it in its class body
         (``_extra = None``), as a node class does.
         """
         if name.startswith("_"):
@@ -748,9 +746,8 @@ class List(list):
             if plugs is None:
                 # the first element lacks it: a later one that has it raises
                 # (no partial broadcast); else Node's rule (`DGNode.__setattr__`,
-                # its ``_`` branch, decision 2026-10-16): a `_` name that
-                # is no List state, no class member and no element's Maya attr
-                # raises
+                # its ``_`` branch): a `_` name that is no List state, no class
+                # member and no element's Maya attr raises
                 _refuse_partial(self, name)
                 raise AttributeError(
                     f"{type(self).__name__}.{name}: a '_' name on a List is its "
@@ -766,8 +763,8 @@ class List(list):
     def __getitem__(self, key: Any) -> Any:
         # Slice / int / list of int -- preserve normal list behaviour but
         # wrap in List where appropriate. An integer index is list's own and
-        # never checks (decision 6C: Maya's argument readers index); a
-        # slice is a copy and a name a broadcast: rig uses, checked.
+        # never checks (Maya's argument readers index); a slice is a copy
+        # and a name a broadcast: rig uses, checked.
         if type(key) is int:
             return list.__getitem__(self, key)
         if self._epoch != _EPOCH[0] and not hasattr(key, "__index__"):
@@ -837,12 +834,12 @@ class List(list):
                     user_call(other._precheck, x)
             return _values_list(user_call(other.apply, x) for x in self)
 
-        # v4.F.b: empty List from ``multi[:]`` slicing on an
-        # unpopulated multi + a sequence source -> route the write
-        # through the parent multi so we can auto-create indices to
-        # match the source length. Without this fallback,
-        # ``empty_multi[:] << values`` would raise (an empty List has no
-        # element to pair: `_yield`'s IndexError).
+        # empty List from ``multi[:]`` slicing on an unpopulated
+        # multi + a sequence source -> route the write through the
+        # parent multi so we can auto-create indices to match the
+        # source length. Without this fallback,
+        # ``empty_multi[:] << values`` would raise (an empty List
+        # has no element to pair: `_yield`'s IndexError).
         parent = getattr(self, "_parent_multi", None)
         if not list.__len__(self) and parent is not None:
             from rig._internal.types import _is_sequence
@@ -1177,20 +1174,20 @@ class List(list):
         Two plugs match when they are one Maya plug (see ``_same_plug``): the
         same node, attribute and logical indices, through any instance path.
         A plain str (not a Plug) given for a plug is read as the Maya plug it
-        names (decision S3 Q4): ``"a.tx"``, ``"a.translateX"``, an alias,
-        another instance path (``"|T1|S.v"`` finds ``Node("|T2|S").v``), a
-        namespaced name and a component name (``"np.cv[1][2]"`` finds its
-        ``controlPoints`` element) all find it. A str that names no single plug
-        matches no plug element: no such node or attribute, a node's name, a
-        pattern or a range, a name more than one object has, a node deleted to
-        the undo queue (see ``_plug_named``). The str is resolved once per call,
-        when the first plug element is reached. A node element matches a str
-        that names it, as ``Node(text) == element`` would (``"|a"`` and ``"a"``
-        find ``Node("a")``; another instance path is another DAG node object),
-        and any other element as ``list`` does. A plug element of a deleted or
-        freed node raises ``already deleted!``, as its name does. The probe is
-        read once per call too (its name, its plug identity), at the first
-        element; an element that is the probe object matches at once.
+        names: ``"a.tx"``, ``"a.translateX"``, an alias, another instance path
+        (``"|T1|S.v"`` finds ``Node("|T2|S").v``), a namespaced name and a
+        component name (``"np.cv[1][2]"`` finds its ``controlPoints`` element)
+        all find it. A str that names no single plug matches no plug element: no
+        such node or attribute, a node's name, a pattern or a range, a name more
+        than one object has, a node deleted to the undo queue (see
+        ``_plug_named``). The str is resolved once per call, when the first plug
+        element is reached. A node element matches a str that names it, as
+        ``Node(text) == element`` would (``"|a"`` and ``"a"`` find
+        ``Node("a")``; another instance path is another DAG node object), and
+        any other element as ``list`` does. A plug element of a deleted or freed
+        node raises ``already deleted!``, as its name does. The probe is read
+        once per call too (its name, its plug identity), at the first element;
+        an element that is the probe object matches at once.
 
         ``index``, ``count`` and ``remove`` match elements the same way.
         """
@@ -1666,7 +1663,7 @@ def _user_items(items: Iterable[Any], start: Any) -> list:
     if _FUSE.alive and type(items) in (list, tuple) and _fuse._has_fused(items):
         items = _fuse.materialized(items)    # rig.fuse(): the plugs, in one node
     if isinstance(items, List):
-        # its elements as they are; giving it is a use (a copy, decision 2A)
+        # its elements as they are; giving it is a use (a copy)
         if items._epoch != _EPOCH[0]:
             _check(items)
         return list(list.__iter__(items))
@@ -1991,9 +1988,9 @@ def _same_entity(item: Any, probe: Any) -> bool:
 class _Tests(List):
     """A List of comparisons (``ctls.tx > 0``, ``List(a) == List(b)``, ``5 >
     ctls.tx``): a List of results, with no truth value of its own, as a numpy
-    array of more than one element has none (decision 9A, 2026-10-17).
-    ``&``, ``|``, ``^``, ``~``, a slice, a list of indices and a copy of it are
-    Lists of comparisons too; arithmetic and ``List(...)`` give a plain List."""
+    array of more than one element has none. ``&``, ``|``, ``^``, ``~``, a
+    slice, a list of indices and a copy of it are Lists of comparisons too;
+    arithmetic and ``List(...)`` give a plain List."""
 
     def __bool__(self) -> bool:
         # the List rule first (an invalid List raises its RuntimeError)

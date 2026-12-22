@@ -68,12 +68,12 @@ class TestTagConstruction(MayaTestCase):
     TEST_START_NEW_SCENE = True
 
     def test_no_name_is_the_purge(self):
-        # re-pinned (round 4b NC6, decision Q4: Spec(None) is refused): the
-        # empty call is the purge, the kind token Tag() (repr "Tag()"); Tag(None)
-        # is a TypeError, so a failed lookup never means every tag
+        # Spec(None) is refused: the empty call is the purge, the kind token
+        # Tag() (repr "Tag()"); Tag(None) is a TypeError, so a failed lookup
+        # never means every tag
         before = set(cmds.ls())
         purge  = Tag()
-        # re-pinned (decision 2026-10-16): purges is private; Tag keeps its name (a value)
+        # purges is private; Tag keeps its name (a value)
         self.assertTrue(purge._purges)
         self.assertIsNone(purge.name)
         self.assertEqual(repr(purge), "Tag()")
@@ -84,10 +84,10 @@ class TestTagConstruction(MayaTestCase):
         self.assertEqual(set(cmds.ls()), before)
 
     def test_name_validation(self):
-        # re-pinned (runs/r5/REBIND, lead decision of 2026-10-15): Tag checks
-        # Maya's rule, the one add_tag checks. 'a.b' is taken and
+        # Tag checks Maya's rule, the one add_tag checks. 'a.b' is taken and
         # 'bad name' is the tag Maya stores, 'bad_name'; 'a:' and 'a::b', which
-        # the old [A-Za-z0-9_:] rule let through, are refused (Maya refuses them)
+        # the old [A-Za-z0-9_:] rule let through, are refused (Maya refuses
+        # them)
         for bad in ("t", "q", "1bad", "bad-name", "a:", "a::b", "a..b", ":a", "a.", " ", "a\tb"):
             with self.subTest(bad=bad), self.assertRaisesRegex(ValueError, "not a component tag name: Maya takes"):
                 Tag(bad)
@@ -126,9 +126,8 @@ class TestTagConstruction(MayaTestCase):
         """Maya maps a non-ASCII name to the system code page first (U+0100
         then 'b' is stored 'Ab' on code page 1252) and Tag finds a tag by the
         name it holds: << Tag of that name made 'Ab' and raised, and every
-        later write found no tag of it (runs/r5/REBIND/review/probe_tag_review_head.txt N1,
-        runs/r5/REBIND/verify/probe_nonascii_head.txt). Tag refuses it, as it
-        did before it took add_tag's rule, which leaves it to Maya."""
+        later write found no tag of it. Tag refuses it, as it did before it
+        took add_tag's rule, which leaves it to Maya."""
         for bad in ("Āb", "éb", "abé", " Āb "):
             with self.subTest(bad=ascii(bad)), self.assertRaisesRegex(
                 ValueError, "not a component tag name for Tag: a non-ASCII"
@@ -146,7 +145,7 @@ class TestTagConstruction(MayaTestCase):
     def test_negation_and_the_rejected_operators(self):
         spec    = Tag("cap", at="pCube1", force=True)
         removal = -spec
-        # re-pinned (decision 2026-10-16): removes is private
+        # removes is private
         self.assertTrue(removal._remove)
         self.assertFalse(spec._remove)
         self.assertEqual(removal._options, {"at": "pCube1", "force": True})
@@ -288,9 +287,8 @@ class TestTagOnSphere(MayaTestCase):
         # removing non-members asserts a state that already holds
         self.sph.vtx[:2] << -Tag("cap")
         np.testing.assert_array_equal(self.sph >> Tag("cap"), [2, 3, 4, 5, 6, 7])
-        # re-pinned (round 4b NC6, decision 2026-09-28: a tag is untyped for
-        # queries): faces are not in a vertex tag, so removing them is a no-op
-        # with nothing written (it used to be a TypeError)
+        # a tag is untyped for queries: faces are not in a vertex tag, so
+        # removing them is a no-op with nothing written (it was a TypeError)
         before = set(cmds.ls())
         with mock.patch.object(cmds, "componentTag", wraps=cmds.componentTag) as tag_cmd:
             faces = self.sph.f[:1]
@@ -320,17 +318,16 @@ class TestTagOnSphere(MayaTestCase):
         result = self.sph << -Tag("cap")
         self.assertIs(result, self.sph)
         self.assertEqual(_tags(self.sph), [])
-        # the deleted tag holds nothing: no ids, not in it (round 4b follow-up
-        # F4; it was a ValueError)
+        # the deleted tag holds nothing: no ids, not in it (it was a
+        # ValueError)
         self.assertEqual((self.sph >> Tag("cap")).shape, (0,))
         self.assertFalse(self.sph in Tag("cap"))
 
     def test_missing_tag_is_a_value_error_never_an_empty_answer(self):
         """Historical id (v2.0.0a2): pinned every spelling on a missing tag as a
-        ValueError; it now pins them but the queries: the ids of a missing tag
-        are an empty array, with components (decision 2026-09-28, the
-        lead's default for '>>', consistent with 'in' answering False) and with
-        the node on the left (round 4b follow-up F4, the same rule)."""
+        ValueError; it pins them but the queries: the ids of a missing tag are
+        an empty array, with components (the default for '>>', consistent with
+        'in' answering False) and with the node on the left (the same rule)."""
         before = set(cmds.ls())
         with self.assertRaisesRegex(ValueError, "no component tag 'nope'"):
             self.sph.vtx[:2] << -Tag("nope")
@@ -382,9 +379,8 @@ class TestTagOnSphere(MayaTestCase):
         np.testing.assert_array_equal(self.sph.vtx[[7, 0, 9]] >> Tag("cap"), [0, 7])
         np.testing.assert_array_equal(self.sph.vtx >> Tag("cap"), np.arange(8))
         np.testing.assert_array_equal(Components(self.sph, "vtx", [1, 30]) >> Tag("cap"), [1])
-        # re-pinned (round 4b NC6, decision 2026-09-28: a tag is untyped for
-        # queries): faces are not in a vertex tag, so their ids are an empty
-        # array (it used to be a TypeError), and 'in' answers False
+        # a tag is untyped for queries: faces are not in a vertex tag, so their
+        # ids are an empty array (it was a TypeError), and 'in' answers False
         for faces in (self.sph.f, self.sph.f[:2]):
             ids = faces >> Tag("cap")
             self.assertIsInstance(ids, np.ndarray)
@@ -410,8 +406,8 @@ class TestTagOnSphere(MayaTestCase):
             self.assertIsInstance(got, list)
             self.assertEqual(_names(got), _names(Tag.of(lhs)))
         self.assertEqual(_names(self.sph >> Tag()), ["cap", "lid"])
-        # re-pinned (round 4b NC6): an attribute plug on the left is refused
-        # (the node is the member), and Tag(None) is no longer the kind token
+        # an attribute plug on the left is refused (the node is the member),
+        # and Tag(None) is not the kind token
         before = set(cmds.ls())
         with self.assertRaisesRegex(TypeError, "is a plug; membership takes the node"):
             self.sph.tx >> Tag()
@@ -439,10 +435,9 @@ class TestTagOnSphere(MayaTestCase):
 
     def test_an_attribute_plug_stands_for_its_node(self):
         """Historical id (v2.0.0a2): pinned an attribute plug standing for its
-        node on '<<', '>>' and Tag.of; it now pins that it stands for its node
-        in 'in' only, and is refused on '<<', '>>' and Tag.of before any write
-        (decision Q4 option A: the node is the member), while component
-        plugs stay members."""
+        node on '<<', '>>' and Tag.of; it pins that it stands for its node in
+        'in' only, and is refused on '<<', '>>' and Tag.of before any write
+        (the node is the member), while component plugs stay members."""
         plug   = self.sph.tx
         before = set(cmds.ls())
         for label, call in (
@@ -480,7 +475,7 @@ class TestTagOnSphere(MayaTestCase):
             joint.tx << Tag("xx")
         with self.assertRaisesRegex(TypeError, "'joint1.translateX' is a plug"):
             joint.tx >> Tag()
-        # a query answers by contents (round 4b FIX): a joint has no tag
+        # a query answers by contents: a joint has no tag
         self.assertNotIn(joint.tx, Tag("xx"))
         with self.assertRaisesRegex(TypeError, "is a plug"):
             self.sph.tx >> Tag("nope")
@@ -538,8 +533,8 @@ class TestTagOnSphere(MayaTestCase):
         self.assertEqual(_tags(self.sph), ["other"])
 
     def test_of_applies_the_same_kind_gate_as_the_enumeration(self):
-        """Pins (round 4b FIX): the enumeration and ``of`` answer by contents
-        alike: UVs, which no tag holds, are in none; ``<<`` still refuses them."""
+        """The enumeration and ``of`` answer by contents alike: UVs, which no
+        tag holds, are in none; ``<<`` still refuses them."""
         before = set(cmds.ls())
         self.assertEqual(Tag.of(self.sph.map[0]),  [])
         self.assertEqual(Tag.of(self.sph.map),     [])
@@ -587,8 +582,7 @@ class TestTagOnSphere(MayaTestCase):
             List([self.sph, 5, None]) << Tag("xx")
         # a raw component string reaches the normaliser only outside a
         # List (whose constructor lifts it to a Plug)
-        # re-pinned (fix round 2026-10-16, one way only): the verb is private
-        # (inject, public again by decision 6B); << calls it
+        # the verb (inject) is public; << calls it
         with self.assertRaisesRegex(TypeError, r"Components\("):
             Tag("xx").inject([self.sph.vtx[0], f"{self.shape}.vtx[1]"])
         with self.assertRaises(ValueError):
@@ -601,8 +595,8 @@ class TestTagOnSphere(MayaTestCase):
     def test_a_string_plug_that_is_not_an_expression_stands_for_its_node(self):
         """Historical id (v2.0.0a2): pinned a string plug that is no deformer
         expression standing for its node (the tag made on it, the string never
-        written); it now pins it refused before any write, the string never
-        written either (decision Q4 option A: the node is the member)."""
+        written); it pins it refused before any write, the string never
+        written either (the node is the member)."""
         # only a deformer's componentTagExpression receives the name (decided
         # by attribute name); any other string plug is an attribute plug
         self.sph << String("label")
@@ -739,8 +733,8 @@ class TestTagOnClusteredMesh(MayaTestCase):
         self.assertEqual(set(cmds.ls()), before)
         self.assertEqual(self.expr >> None, "cap")
         # the sugar is decided by attribute name, before the attribute-plug
-        # refusal (re-pinned, round 4b NC6: any other attribute plug is refused,
-        # where it used to stand for its node, a DG node refused as not geometry)
+        # refusal (any other attribute plug is refused, where it stood for its
+        # node, a DG node refused as not geometry)
         with self.assertRaisesRegex(TypeError, "'cluster1.envelope' is a plug"):
             self.cluster.envelope << Tag("cap")
         self.assertEqual(_tags(self.sph), ["cap"])
@@ -775,8 +769,7 @@ class TestTagOnClusteredMesh(MayaTestCase):
 
     def test_at_refuses_a_mesh_that_drives_this_one_from_the_side(self):
         """at= took any node of listHistory: the driver of a blendShape or a
-        wrap got the tag, which the driven mesh never reads
-        (runs/r5/REBIND/probe_at.txt)."""
+        wrap got the tag, which the driven mesh never reads."""
         for how in ("blendShape", "wrap"):
             with self.subTest(how=how):
                 driver = Node(cmds.polyCube(name=f"driver_{how}", ch=False)[0])
@@ -787,9 +780,9 @@ class TestTagOnClusteredMesh(MayaTestCase):
                     cmds.select(str(driven), str(driver))
                     cmds.CreateWrap()
                 self.assertIn(_shape(driver), cmds.ls(cmds.listHistory(str(driven)), long=True))
-                # re-pinned (runs/r5/TAGLEFT): the message names the geometry
-                # chain, where it said "nor in its history", which listHistory
-                # (which reaches the driver) contradicts
+                # the message names the geometry chain, where it said "nor in
+                # its history", which listHistory (which reaches the driver)
+                # contradicts
                 with self.assertRaisesRegex(TypeError, "is not in the geometry chain of"):
                     driven.vtx[:3] << Tag("cap", at=_shape(driver))
                 self.assertNotIn("cap", _tags(driver))
@@ -803,7 +796,7 @@ class TestTagOnClusteredMesh(MayaTestCase):
         """at= a mesh feeding this one's inMesh was refused once at= took the
         own history only, which stops at a visible mesh, though Maya injects
         this mesh's tags there (tagInjectionNode), a plain << writes them there
-        and this mesh reads them (runs/r5/REBIND/review/probe_at_injection_head.txt)."""
+        and this mesh reads them."""
         for make in ("polyCube", "polySphere"):  # with tags of its own, and with none
             with self.subTest(make=make):
                 src = Node(getattr(cmds, make)(name=f"src_{make}", ch=False)[0])
@@ -823,7 +816,7 @@ class TestTagOnClusteredMesh(MayaTestCase):
         refused for c when b had no tags (it is neither in c's own history,
         which stops at a visible mesh, nor its injection node). Maya writes a
         tag at= any of them on that node, and that node and every mesh
-        downstream of it read it (runs/r5/TAGLEFT/probe_chain.txt)."""
+        downstream of it read it."""
         cases = (
             ("polySphere", "outMesh", False),       # no tags of their own
             ("polyCube", "outMesh", False),         # baked tags on each
@@ -852,8 +845,7 @@ class TestTagOnClusteredMesh(MayaTestCase):
     def test_at_refuses_a_side_input_of_the_chain(self):
         """A mesh that feeds this one through a non-geometry input: polyTransfer's
         other mesh, and a blendShape target fed by the same mesh as this one.
-        Maya writes the tag there, and this mesh never reads it
-        (runs/r5/TAGLEFT/probe_chain.txt, probe_chainq.txt)."""
+        Maya writes the tag there, and this mesh never reads it."""
         dst = Node(cmds.polySphere(name="pt_dst", ch=True)[0])
         oth = Node(cmds.polySphere(name="pt_oth", ch=False)[0])
         cmds.polyTransfer(str(dst), alternateObject=str(oth), uvSets=True)
@@ -885,8 +877,7 @@ class TestTagOnClusteredMesh(MayaTestCase):
         combined mesh read it at other ids (c2's vertices come after c1's), a
         second write of faces made a second tag of that name on the operand,
         and the transfer target read nothing. They are not in Maya's chain
-        (deformableShape -tagInjectionList is the shape alone)
-        (runs/r5/TAGLEFT/review/probe_unite.txt, probe_side_new.txt)."""
+        (deformableShape -tagInjectionList is the shape alone)."""
         cases = []
         for op in ("polyUnite", "polyCBoolOp"):
             c1 = cmds.polyCube(name=f"{op}_c1")[0]
@@ -924,7 +915,7 @@ class TestTagOnClusteredMesh(MayaTestCase):
         changes topology: the ids are stored as they are, in that node's
         own numbering, and the shape downstream reads what Maya makes of
         them: a.outMesh -> deleteComponent(f[0]) -> c.inMesh, c.f[1] at=a is
-        a's face 1, c's face 0 (runs/r5/TAGLEFT/review/probe_at_new.txt)."""
+        a's face 1, c's face 0."""
         a    = Node(cmds.polyCube(name="ren_a", ch=False)[0])
         c    = Node(cmds.polyCube(name="ren_c", ch=False)[0])
         node = cmds.createNode("deleteComponent")
@@ -942,7 +933,7 @@ class TestTagOnClusteredMesh(MayaTestCase):
         returns ''): at= one was taken and failed with an opaque RuntimeError,
         and a referenced shape with no local deformer raised IndexError in
         injection_node (tagInjectionNode is ['']). A local deformer on it
-        makes a local Orig, which holds them (runs/r5/TAGLEFT/fix/probe_injnode.txt)."""
+        makes a local Orig, which holds them."""
         with tempfile.TemporaryDirectory() as temp_dir:
             path = os.path.join(temp_dir, "chain.ma").replace("\\", "/")
             a, b = (cmds.polySphere(name=n, ch=False)[0] for n in "ab")
@@ -1030,9 +1021,9 @@ class TestTagOnClusteredMesh(MayaTestCase):
         self.assertEqual(self.expr >> None, "ca* - lid")
 
     def test_a_dotted_name_is_one_token_of_an_expression(self):
-        """Maya reads 'cap.lid' in an expression as the tag 'cap.lid'
-        (runs/r5/REBIND/probe_dot.txt): it is no reference to 'cap' or 'lid',
-        and the glob 'cap.l*' references 'cap.lid', not 'lid'."""
+        """Maya reads 'cap.lid' in an expression as the tag 'cap.lid': it is no
+        reference to 'cap' or 'lid', and the glob 'cap.l*' references 'cap.lid',
+        not 'lid'."""
         self.sph.vtx[:2]  << Tag("cap")
         self.sph.vtx[2:4] << Tag("lid")
         self.sph.vtx[4:6] << Tag("cap.lid")
@@ -1321,8 +1312,7 @@ class TestTagExports(MayaTestCase):
         self.assertIs(rig.membership, membership)
         for name in ("Tag", "Layer", "Components", "membership"):
             self.assertIn(name, rig.__all__)
-        # re-pinned (decision 2026-10-22, the shade module retired): Default
-        # moved here, beside Tag and Layer
+        # Default moved here, beside Tag and Layer
         self.assertEqual(sorted(membership.__all__), ["Components", "Default", "Layer", "Tag"])
         self.assertIs(rig.Default, membership.Default)
         self.assertIsInstance(Tag("cap"), Tag)

@@ -1,7 +1,6 @@
 """
 Procedural pseudo-random number networks for the rig DSL.
 
-Direct port of Eric Vignola's ``rig/random/random_functions.py``.
 Six functions that build self-feeding cycle networks implementing a
 Linear Congruential Generator (LCG) inside Maya's DG.
 
@@ -44,8 +43,8 @@ two calls with the same args MUST return the same Maya network -- not
 two parallel copies doing identical math.
 
 Auto-seeded calls (``seed=None``) still produce **fresh** independent
-streams every time, which matches the v1 design intent: ``value()``
-without a seed is a stochastic stream generator.
+streams every time: ``value()`` without a seed is a stochastic stream
+generator.
 
 The seed-keyed caches are registered with
 :func:`rig.prune_memoize_caches` so deleted nodes are evicted
@@ -81,7 +80,7 @@ _LCG_MODULUS    = 2**16
 _LCG_MULTIPLIER = 75
 _LCG_INCREMENT  = 74
 
-# Upper bound for auto-generated seeds (matches Eric's choice).
+# Upper bound for auto-generated seeds.
 _SEED_RANGE_MAX = 123456789
 
 
@@ -92,9 +91,9 @@ __all__ = ["value", "uniform", "randint", "value3D", "uniform3D", "randint3D"]
 #  Memoize-on-explicit-seed decorator
 # --------------------------------------------------------------------- #
 #
-# This is NOT the generic ``@memoize`` from ``_memoize.py`` because we
-# need to skip the cache when ``seed=None`` (auto-seeded calls must
-# produce independent streams). The dispatcher below caches only when
+# This is NOT the generic ``@memoize`` from ``_internal/memoize.py``
+# because we need to skip the cache when ``seed=None`` (auto-seeded calls
+# must produce independent streams). The dispatcher below caches only when
 # the kwargs include an explicit ``seed`` argument.
 #
 # Each wrapped function gets its own cache dict, and the dict is

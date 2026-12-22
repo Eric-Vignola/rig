@@ -123,7 +123,7 @@ class TestPublicUndoChunk(UndoWalk, MayaTestCase):
     def test_public_names(self):
         self.assertIn("undo_chunk", rig.__all__)
         self.assertIs(rig.undo_chunk, undo_module.undo_chunk)
-        # rig's own chunks are the same function (one place for round 5's barrier)
+        # rig's own chunks are the same function (one place for the journal's barrier)
         self.assertIs(_undo_chunk, rig.undo_chunk)
 
     # --- the context manager

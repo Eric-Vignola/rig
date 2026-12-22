@@ -6,7 +6,7 @@ point at freed memory, and only its MObjectHandle may be read. Every entry
 point checks that handle (`_ensure_owner_alive`, `DGNode._check_valid`) before
 its first API read. `Plug.get` read the MPlug (``isArray``, then the generic
 slot test's ``attribute()``) before its check, which crashed Maya (2000 held
-plugs: 48 crashes in 48 runs, runs/features/r3b); a membership left-hand side
+plugs: 48 crashes in 48 runs); a membership left-hand side
 (``plug in Tag("x")``, ``Tag.of(plug)``, ``[plug] in Tag("x")``) read the MPlug
 the same way, and the public raw getter ``get_mplug()`` handed it out
 (``Plug(old.get_mplug())`` after a reopen: 24 crashes in 24 runs).
@@ -15,13 +15,12 @@ A freed read only crashes when Maya reused the memory, so these tests make it
 certain instead: once the scene is freed, every API object a held plug or node
 keeps (but its handles) is swapped for a tripwire that fails the test when it
 is read, and every public operation must raise ``"... already deleted!"`` (or
-answer without reading it: a node's str and repr, a plug's repr, decision
-2026-10-16, and the List operations, which skip a freed element).
+answer without reading it: a node's str and repr, a plug's repr, and the List
+operations, which skip a freed element).
 
 `TestNoFreedReadWithArguments` extends the walk to the methods with arguments
-and to rig's module functions with the freed object in every argument
-position (the r3b verifier's audit, runs/features/r3b/verify/tools/audit_args.py),
-in its own mayapy, so a crash failed the test instead of the run; skipped since 2026-11-10,
+and to rig's module functions with the freed object in every argument position,
+in its own mayapy, so a crash fails the test instead of the run; it is skipped:
 the suite runs in the session it was started in.
 """
 
@@ -117,7 +116,7 @@ def _wire(obj, label, reads, seen):
 
 def _held():
     """The plugs and nodes a rigger can hold across a file open: every plug
-    with no owner of round 3b, owned ones, multi (array) roots (`Plug.get`
+    with no owner, owned ones, multi (array) roots (`Plug.get`
     read their MPlug first), and node objects."""
     held = {label: attr for label, (attr, _node) in r3b._unowned("").items()}
     held.update({
@@ -145,8 +144,8 @@ def _held():
 
 
 # the operations of a held plug that must raise "... already deleted!" (its
-# name read as rig reads it, `_name_of`: str() is the marked name, decision
-# 6C 2026-10-17, checked in `_assert_no_freed_read`)
+# name read as rig reads it, `_name_of`: str() is the marked name, checked in
+# `_assert_no_freed_read`)
 _PLUG_OPS = {
     "str":          _name_of,
     "get":          lambda p: p.get(),
@@ -178,9 +177,9 @@ _NODE_OPS = {
     "Tag.of":        lambda n: Tag.of(n),
     "[n] in Tag":    lambda n: [n] in Tag("probe"),
 }
-# the operations that answer, without reading the freed node (decision
-# 2026-10-16): a node's str and repr are its marked last known name, a plug's
-# repr the name it was built with, marked; a List skips a freed element
+# the operations that answer, without reading the freed node: a node's str and
+# repr are its marked last known name, a plug's repr the name it was built with,
+# marked; a List skips a freed element
 _ANSWERS = {
     "repr plug":     repr,
     "List.get":      lambda x: List([x]).get(),
@@ -264,8 +263,8 @@ class TestNoFreedReadAcrossAFileOpen(MayaTestCase):
             for name, op in answers.items():
                 self._check(label, name, op, attr, reads, answers=True)
             if not isinstance(attr, List):
-                # str answers: the name it was built with, marked (decision
-                # 6C, 2026-10-17), read with no API object
+                # str answers: the name it was built with, marked, read with no
+                # API object
                 with self.subTest(held=label, op="marked str"):
                     before = len(reads)
                     self.assertEqual(str(attr), str.__str__(attr) + " (deleted)")
@@ -276,8 +275,8 @@ class TestNoFreedReadAcrossAFileOpen(MayaTestCase):
             for name, op in _ANSWERS.items():
                 if name != "repr plug":
                     self._check(label, name, op, node, reads, answers=True)
-            # str and repr answer: the marked last known name (decision
-            # 2026-10-16), read with no API object
+            # str and repr answer: the marked last known name, read with no API
+            # object
             with self.subTest(held=label, op="str / repr"):
                 before = len(reads)
                 short  = label.split()[-1]
@@ -325,10 +324,10 @@ class TestNoFreedReadAcrossAFileOpen(MayaTestCase):
         self.assertIn("Plug(str) multi: _mplug .isArray", reads[0])
 
     def test_a_freed_list_element_is_skipped_unread(self):
-        # re-pinned (decisions 1A / 6C, 2026-10-17: the List rule): a List
-        # holds what is in the scene, so building one from a freed node or plug
-        # raises, and a List built before the free raises at every rig use;
-        # nothing is read either way (Python's len() and indexing still answer)
+        # the List rule: a List holds what is in the scene, so building one from
+        # a freed node or plug raises, and a List built before the free raises at
+        # every rig use; nothing is read either way (Python's len() and indexing
+        # still answer)
         held, nodes, reads = self._freed("open")
         live = Node(cmds.createNode("transform", name="live"))
         with self.assertRaisesRegex(RuntimeError, r"was deleted and freed: a List holds what is in the scene$"):
@@ -344,13 +343,13 @@ class TestNoFreedReadAcrossAFileOpen(MayaTestCase):
         self.assertEqual(reads, [])
 
 
-# The audit: it ran in its own mayapy (a crash failed the test, not the run), and is
-# skipped since 2026-11-10 (the suite runs in the session it was started in). The
-# held objects of `_held` plus a choice multi, Lists and a memo result are freed
-# by a file open of the same names and wired; then every method is called with
-# arguments, the binary operators with a live operand on either side, and every
-# public function of rig's modules with the freed object in each position. Any
-# tripwire read is a freed-memory read.
+# `_AUDIT`: it runs in its own mayapy (a crash fails the test, not the run), and is
+# skipped (the suite runs in the session it was started in). The held objects of
+# `_held` plus a choice multi, Lists and a memo result are freed by a file open of
+# the same names and wired; then every method is called with arguments, the binary
+# operators with a live operand on either side, and every public function of rig's
+# modules with the freed object in each position. Any tripwire read is a
+# freed-memory read.
 _AUDIT = r"""
 import collections, inspect, json, os, shutil, sys, tempfile
 import maya.standalone
@@ -477,12 +476,12 @@ finally:
 
 
 class TestNoFreedReadWithArguments(MayaTestCase):
-    """The r3b verifier's audit as a deterministic test (see `_AUDIT`)."""
+    """`_AUDIT` as a deterministic test."""
 
     def test_methods_with_arguments_and_module_functions_read_nothing_freed(self):
-        """`_AUDIT` ran in a mayapy of its own (a freed read can crash the interpreter) and
-        reported ``findings == {}`` on this rig's file, until 2026-11-10: the suite runs in this
-        session only now, so the audit is skipped (`own_interpreter`); it stays as it ran."""
+        """`_AUDIT` runs in a mayapy of its own (a freed read can crash the interpreter) and
+        expects ``findings == {}``: the suite runs in this session only, so the test is
+        skipped (`own_interpreter`); it stays as written."""
         own_interpreter("the freed-read audit, which a crash must not take the suite with")
         self.assertEqual(result["counts"].get("read", 0), 0)
         # the walk ran: tens of thousands of calls, most of them refused

@@ -1,16 +1,15 @@
-"""Round U, fixes independent of the undo work.
+"""Lattice ``pt`` keys, and enum attributes set by field name.
 
-Step U5 (decision, round-4a deferred items): a lattice ``pt`` int key that
+A lattice ``pt`` int key that
 leaves two or more axes unspecified raises :class:`IndexError` with a hint,
 before any scene query. ``lat.pt[0]`` would be a flattened slab, and a chained
-``lat.pt[0][1]`` silently read ``pt[0][0][1]`` from it (round-4a repro
-``case_f11_lattice``). The slab is spelled ``pt[0, :, :]`` and one point
-``pt[s, t, u]``. A key leaving one axis (``pt[s, t]``, a line) is unchanged, as
-is any key with a slice, a NURBS-surface ``cv[u]`` / ``cv[u][v]``, a
-``Plug("shape.pt[...]")`` string, ``Components(...)`` and the bool
-``TypeError``.
+``lat.pt[0][1]`` silently read ``pt[0][0][1]`` from it. The slab is spelled
+``pt[0, :, :]`` and one point ``pt[s, t, u]``. A key leaving one axis
+(``pt[s, t]``, a line) is unchanged, as is any key with a slice, a
+NURBS-surface ``cv[u]`` / ``cv[u][v]``, a ``Plug("shape.pt[...]")`` string,
+``Components(...)`` and the bool ``TypeError``.
 
-Step U6 (decision, round-4a deferred items): an enum attribute takes a
+An enum attribute takes a
 field name as well as its int, through ``<<``, ``=``, ``Attribute.set``, a List
 broadcast and the ``rig.bridges.nodes`` factories: the exact name first, then
 the one field that matches once case, spaces, ``_`` and ``-`` are ignored. A
@@ -18,7 +17,7 @@ wrong name is a ``TypeError`` naming the fields, raised before any edit (a List
 sets nothing, a factory creates no node). A str into a string attribute, a str
 into a numeric attribute and the operators' plain-str refusal are unchanged.
 
-The review of U6 (:class:`TestEnumNamesReview`): an exact hit counts only when
+More enum-name cases (:class:`TestEnumNamesReview`): an exact hit counts only when
 Maya names that value back (``fieldValue("")`` is the first value, so ``""``
 set the first field); the loose match is two tiers, case and outer spaces
 first, then spaces, ``_`` and a ``-`` between letters (a leading ``-`` is a
@@ -81,7 +80,7 @@ class TestLatticePartialIndex(MayaTestCase):
                 self.assertEqual(_scene(), before)
 
     def test_chained_partial_raises_with_hint(self):
-        # the round-4a repro: today pt[0][1] read pt[0][0][1]
+        # pt[0][1] would read pt[0][0][1]
         before = _scene()
         with self.assertRaises(IndexError) as caught:
             self.node.pt[0][1]
@@ -168,7 +167,7 @@ class TestLatticePartialIndex(MayaTestCase):
             Plug(f"{self.shape}.pt[0][1][2]").get_name(), self.node.pt[0, 1, 2].get_name()
         )
         points = Components(self.shape, "pt")
-        # re-pinned (decision 2026-10-16, a Components is a scene handle): methods
+        # a Components is a scene handle: methods
         self.assertEqual(points.get_count(), 60)
         long_name = cmds.ls(self.shape, long=True)[0]
         self.assertEqual(points[0].get_names(), [f"{long_name}.pt[0][0][0]"])
@@ -182,7 +181,7 @@ _RO_FIELDS = "xyz=0, yzx=1, zxy=2, xzy=3, yxz=4, zyx=5"
 
 
 class TestEnumFieldNames(UndoWalk, MayaTestCase):
-    """An enum attribute set by field name (U6)."""
+    """An enum attribute set by field name."""
 
     TEST_START_NEW_SCENE = True
 
@@ -442,7 +441,7 @@ class TestEnumFieldNames(UndoWalk, MayaTestCase):
     def test_factory_misspelled_attribute_with_a_str(self):
         # MNodeClass.attribute gives a null MObject for an unknown name (it does not
         # raise, as the Blind mock above does): the str reached MFnAttribute(null) and
-        # raised "(kFailure): Object does not exist" (round U2 FIX review, p_enum2.py)
+        # raised "(kFailure): Object does not exist"
         for value in ("xzy", 3, ["xzy"]):
             with self.subTest(value=value):
                 with self.assertRaisesRegex(AttributeError, r"rotateOrdr"):
@@ -504,7 +503,7 @@ class TestEnumFieldNames(UndoWalk, MayaTestCase):
 
 
 class TestEnumNamesReview(MayaTestCase):
-    """The round-U review of U6: an empty name is no field, a leading ``-`` is a
+    """More enum-name cases: an empty name is no field, a leading ``-`` is a
     sign, every name of a set that reaches several leaves is read before the
     first set, an ``Enum`` spec default takes a field name, and a collection
     spec's enum kwargs are read before its node is made."""
@@ -644,8 +643,7 @@ class TestEnumNamesReview(MayaTestCase):
         self.assertEqual((cmds.getAttr("ru_t.ma"), cmds.getAttr("ru_t.mb")), (1, 0))
 
     def test_a_str_for_a_numeric_leaf_sets_nothing(self):
-        # the leaves ahead of it were set first (round U2 FIX review:
-        # runs\rU2\review_semantics_completeness\p_partial.py, p_enum3.py)
+        # the leaves ahead of it were set first
         cmds.addAttr("ru_t", longName="cpd", attributeType="compound", numberOfChildren=2)
         cmds.addAttr("ru_t", longName="ce", attributeType="enum", enumName="p:q", parent="cpd")
         cmds.addAttr("ru_t", longName="cf", attributeType="double", parent="cpd")
@@ -745,9 +743,9 @@ class TestEnumNamesReview(MayaTestCase):
     # -- collection-spec kwargs -- #
 
     def test_collection_spec_enum_kwargs_are_read_before_the_node_is_made(self):
-        # re-pinned (round 4b NC6, Layer is DisplayLayer): a layer's attributes
-        # go to Layer.define, which reads the enum names before the layer is
-        # made (and, with update=True, before a found layer is edited)
+        # Layer is DisplayLayer: a layer's attributes go to Layer.define, which
+        # reads the enum names before the layer is made (and, with update=True,
+        # before a found layer is edited)
         from rig import Layer
         from rig.nodetypes import Lambert
 
@@ -763,8 +761,8 @@ class TestEnumNamesReview(MayaTestCase):
         with self.assertRaisesRegex(TypeError, r"^displayLayer\.displayType: 'x' is not one of its enum fields"):
             cube << Layer.define("ru_ok", update=True, displayType="x")
         self.assertEqual(cmds.getAttr("ru_ok.displayType"), 2)
-        # re-pinned (round 4b NC7): a material's attributes go to Lambert.define,
-        # which reads the enum names before the network is made
+        # a material's attributes go to Lambert.define, which reads the enum
+        # names before the network is made
         before = _scene()
         with self.assertRaisesRegex(TypeError, r"^lambert\.matteOpacityMode: 'solid mate'"):
             cube << Lambert.define("ru_m2", matteOpacityMode="solid mate")

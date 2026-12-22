@@ -1,7 +1,7 @@
-"""Regression tests for the fixes of the round 3 review (step R3_FIX).
+"""Regression tests of plug keys, comparisons, owners, str buffers, memo keys and operands.
 
-Each class covers one finding of the review of perf/efficiency at 29a4128; the
-docstring of each test says what it pinned before the fix.
+Each class covers one perf/efficiency case; the docstring of each test says what it
+pins and what went wrong without it.
 """
 
 import gc
@@ -20,8 +20,8 @@ from rig._tests._base import MayaTestCase
 
 
 def _hash_code(name):
-    """The MObjectHandle hashCode of the node `name` (re-pinned, round 5 NW6:
-    API 2.0, the same number as API 1.0's)."""
+    """The MObjectHandle hashCode of the node `name` (API 2.0, the same number as
+    API 1.0's)."""
     sel = OpenMaya.MSelectionList()
     sel.add(name)
     return OpenMaya.MObjectHandle(sel.getDependNode(0)).hashCode()
@@ -99,7 +99,7 @@ class TestSmallFixes(MayaTestCase):
 
 class TestPlugKeysOfFreedNodes(MayaTestCase):
     """A plug of a freed node kept as a dict or set key never shares a hash with a
-    plug of a node made later. At 29a4128 the node part of the hash was the API
+    plug of a node made later. The node part of the hash was the API
     1.0 hashCode, which Maya hands to the next node it makes, so the lookup
     compared the two plugs and the freed one raised "... already deleted!"."""
 
@@ -210,15 +210,15 @@ class TestPlugKeysOfFreedNodes(MayaTestCase):
             hash(Node(cmds.createNode("transform", name=f"p{i}")).tx)
         cmds.file(new=True, force=True)
         _base._prune_node_serials()
-        # re-pinned (round 5 NW6): an entry keeps the node's MObject too (an
-        # API 2.0 handle gives none for a node deleted to the undo queue)
+        # an entry keeps the node's MObject too (an API 2.0 handle gives none for
+        # a node deleted to the undo queue)
         for entries in _base._NODE_SERIALS.values():
             self.assertTrue(all(handle.isAlive() for handle, _mobject, _serial in entries))
 
 
 class TestTypedAttributeAndPlugKeys(MayaTestCase):
     """A typed Attribute and a DSL Plug of one Maya plug are one key: they compare
-    equal (``Plug.__eq__`` folds one plug to True, X1) and hash alike, so a dict
+    equal (``Plug.__eq__`` folds one plug to True) and hash alike, so a dict
     or set lookup that mixes them finds the entry and builds nothing, for a
     matrix plug too."""
 
@@ -291,7 +291,7 @@ class TestFindAttrCacheOfInstancedElements(MayaTestCase):
     """find_attr of a per-instance element (``worldMatrix[1]``) is cached under its
     own name. It was cached under the array's name (partialName drops the
     instanced index), so a later find_attr('worldMatrix') or node.worldMatrix
-    returned element 1, now also named and connected as element 1."""
+    returned element 1, also named and connected as element 1."""
 
     TEST_START_NEW_SCENE = True
 
@@ -327,8 +327,8 @@ def _surface(name="ball"):
 
 
 class TestComponentPlugOwner(MayaTestCase):
-    """The owner rule (D-A) reaches ComponentPlugs (NURBS-surface cv, lattice pt).
-    At 29a4128 a Node-read ComponentPlug and its elements had no owner: their
+    """The owner rule reaches ComponentPlugs (NURBS-surface cv, lattice pt).
+    A Node-read ComponentPlug and its elements had no owner: their
     node was cast again (first-path naming), and the freed-node guards missed
     them (garbage names, or a Maya crash, after a new scene)."""
 
@@ -365,7 +365,7 @@ class TestComponentPlugOwner(MayaTestCase):
 
 class TestTypedChildrenShareTheOwner(MayaTestCase):
     """A typed Attribute's children, elements and parent are owned by the node
-    object it holds (D-A in the typed layer). They had no owner: named through
+    object it holds (the owner rule in the typed layer). They had no owner: named through
     the first path, and not guarded once their node was freed."""
 
     TEST_START_NEW_SCENE = True
@@ -389,7 +389,7 @@ class TestTypedChildrenShareTheOwner(MayaTestCase):
             with self.subTest(attr=label):
                 self.assertIs(attr.get_node(), node)
                 self.assertEqual(str(attr), name)
-        # a node with one path, and an attr of another node, as before
+        # a node with one path, and an attr of another node
         cmds.createNode("plusMinusAverage", name="pma")
         element = Node("pma").find_attr("input3D")[1]
         self.assertEqual(str(element.input3Dx), "pma.input3D[1].input3Dx")
@@ -475,7 +475,7 @@ class TestHeldAcrossAFreeRaise(MayaTestCase):
     def _assert_freed(self, held):
         from rig import lift, List
 
-        # (re-pinned, decision 6C 2026-10-17: str() is the marked name; rig's private name reader raises)
+        # (str() is the marked name; rig's private name reader raises)
         common    = {"str": _name_of, "get": lambda p: p.get(), "Plug": Plug}
         plug_ops  = {"plus 1": lambda p: p + 1, "xValue << 5": lambda p: p.xValue << 5}
         typed_ops = {"lift": lift, "List": lambda p: List([p])}
@@ -530,7 +530,7 @@ class TestHeldAcrossAFreeRaise(MayaTestCase):
 
 class TestCmdsReadsTheHeldInstance(MayaTestCase):
     """maya.cmds reads a plug's str buffer, not str(): a plug read through an
-    instanced node's path now carries that path in its buffer, so cmds and rig
+    instanced node's path carries that path in its buffer, so cmds and rig
     act on the same instance. The buffer was built from the MPlug, which names
     the first path: cmds.getAttr(Node('|T2|S').worldMatrix) read T1's."""
 
@@ -576,7 +576,7 @@ class TestCmdsReadsTheHeldInstance(MayaTestCase):
 
 class TestComponentSliceOnAChosenClass(MayaTestCase):
     """A component slice on a shape wrapped in a generic class reads the point
-    count through the node's own class. The owner rule (C2) keeps the class the
+    count through the node's own class. The owner rule keeps the class the
     user chose, which has no get_weight_point_count: slices raised AttributeError
     'Attribute not found: pcShape.num_weight_points'."""
 
@@ -590,8 +590,8 @@ class TestComponentSliceOnAChosenClass(MayaTestCase):
         expected = ["pcShape.controlPoints[0]", "pcShape.controlPoints[1]"]
         for cls in (DAGNode, DGNode):
             with self.subTest(cls=cls.__name__):
-                # re-pinned (round 4b NC2): cls("pcShape") is the reference,
-                # which returns Mesh; the class-chosen wrapper is cls._wrap
+                # cls("pcShape") is the reference, which returns Mesh; the
+                # class-chosen wrapper is cls._wrap
                 node = Node(cls._wrap("pcShape"))
                 self.assertIs(type(node.vtx.get_node()), cls)
                 self.assertEqual([str(p) for p in node.vtx[0:2]], expected)
@@ -683,14 +683,14 @@ class TestMemoOfARebuiltAttribute(MayaTestCase):
             with self.subTest(plug=str(plug)):
                 self.assertEqual(str(functions.abs(plug)), str(functions.abs(plug)))
                 self.assertEqual(str(plug + 1), str(plug + 1))
-        # an alias names the attribute anew: a new key, as before
+        # an alias names the attribute anew: a new key
         cmds.aliasAttr("dial", "n.knob")
         self.assertEqual(str(functions.abs(Node("n").dial)), str(functions.abs(Node("n").dial)))
 
 
 class TestTextOperandsBeyondStr(MayaTestCase):
     """bytes, bytearray and numpy bytes arrays are rejected as DSL operands like a
-    plain str (D-C), before any node is built. They got past the check: the node
+    plain str, before any node is built. They got past the check: the node
     was built and the first byte was injected (b'cube.ty' set 99.0), or the
     node was left behind."""
 
@@ -732,7 +732,7 @@ class TestTextOperandsBeyondStr(MayaTestCase):
 
 
 class TestCheapCommonPaths(MayaTestCase):
-    """The common paths of this step's checks read what the plug already holds."""
+    """The common paths of these checks read what the plug already holds."""
 
     TEST_START_NEW_SCENE = True
 

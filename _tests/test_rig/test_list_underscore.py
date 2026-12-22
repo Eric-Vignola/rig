@@ -1,9 +1,5 @@
-"""A ``List`` broadcasts a Maya attr whose name starts with ``_`` (LU, 2026-10-16).
-
-The bug: ``List.__getattr__`` raised
-AttributeError for every ``_`` name, and ``List.__setattr__`` stored every ``_`` name as Python
-state on the list, so ``nodes.__tag__`` raised and ``nodes.__tag__ = 5`` changed nothing in
-Maya, though ``Node`` and ``Plug`` resolve such a name (``persp.__is_camera__``).
+"""A ``List`` broadcasts a Maya attr whose name starts with ``_``, as ``Node`` and ``Plug``
+resolve such a name (``persp.__is_camera__``).
 
 * `TestRead`: ``nodes.__tag__`` is the List of every element's plug: nodes, plugs (a sibling
   attr, a compound child), a mix, element plugs, a ``multi[:]`` slice.
@@ -11,21 +7,14 @@ Maya, though ``Node`` and ``Plug`` resolve such a name (``persp.__is_camera__``)
   leaves ``vars(nodes)`` as it was; the list's own state stays Python state.
 * `TestNotEveryElement`: a name the first element lacks is AttributeError; a name only some
   elements have raises naming the first that lacks it, in any order, and sets nothing; an
-  assignment of a name no element has raises, as on a node (the '_' rule, decision
-  2026-10-16); a List subclass keeps the private state its class body declares.
+  assignment of a name no element has raises, as on a node (the '_' rule); a List subclass
+  keeps the private state its class body declares.
 * `TestProbes`: Python's probes (``__deepcopy__``, ``copy.copy``, an empty List, numpy, a
-  Python member of the node such as ``_fn_set``) get what they got before, and a probe on a
-  long list costs one lookup.
+  Python member of the node such as ``_fn_set``) get what they would get with no ``_``
+  broadcast, and a probe on a long list costs one lookup.
 * `TestDeleted`: a List holding an element deleted to the undo queue or freed by a new
   scene raises the List error at every ``_`` use, in either place, and an undo makes it
-  usable again (re-pinned, decisions 1A-4A and 6C 2026-10-17, the List rule).
-
-Negative control: on 818c24f (runs\\features\\listunderscore\\negctl3.json) 15 of the 23 tests
-fail; the eight guards (the probes, a Python member of an element, the list's own state, a
-name the first element lacks, a child only one plug has, the public names, an assignment no
-element has, a subclass's declared state) pass there too. On 317d9eb (negctl2.json, the first
-LU commit) the five LU FIX tests fail: an assignment the first element lacks, a deleted first
-element (both), and the two probe costs.
+  usable again (the List rule).
 """
 
 import copy
@@ -130,7 +119,7 @@ class TestRead(_Case):
 class TestWrite(_Case):
     def test_sets_every_element_as_the_public_name_does(self):
         # one undo step on the API route; on the cmds route (API_EDITS False) a List
-        # broadcast takes one step per element for a public name too (818c24f), so the
+        # broadcast takes one step per element for a public name too, so the
         # '_' name is held to the public name's count there
         steps = {}
         for api in (True, False):
@@ -214,11 +203,11 @@ class TestNotEveryElement(_Case):
             with self.subTest(items=items):
                 with self.assertRaises(AttributeError) as caught:
                     List(items).__tag__
-                self.assertEqual(str(caught.exception), "__tag__")  # as before
+                self.assertEqual(str(caught.exception), "__tag__")
                 self.assertEqual(getattr(List(items), "__tag__", "raised"), "raised")
 
     def test_an_assignment_the_first_lacks_raises_when_another_has_it(self):
-        # in any order: [d, a] raises as [a, d] does, and sets nothing (LU FIX)
+        # in any order: [d, a] raises as [a, d] does, and sets nothing
         a, = _tagged("a")
         d = Node.create("transform", name="d")
         for items in ([d, a], [None, a], [3.0, a], [d, d.t, a.t]):
@@ -235,9 +224,8 @@ class TestNotEveryElement(_Case):
                     nodes.__tag__
 
     def test_an_assignment_no_element_has_is_python_state_as_on_a_node(self):
-        # re-pinned (decision 2026-10-16, the '_' rule B): a '_' name that is
-        # no List state, no class member and no element's Maya attr raises, as on
-        # a node (the typo the pending question was about), and stores nothing
+        # the '_' rule: a '_' name that is no List state, no class member and no
+        # element's Maya attr raises, as on a node (a typo), and stores nothing
         a, = _tagged("a")
         d     = Node.create("transform", name="d")
         nodes = List([d, a])
@@ -296,9 +284,8 @@ class TestProbes(_Case):
         a, b = _tagged("a", "b")
         nodes = List([a, b])
         self.assertIsNone(getattr(nodes, "__deepcopy__", None))
-        # re-pinned (decision 6C, 2026-10-17): a List has ``__array__``, so a
-        # numpy conversion is a checked use (numpy read it through len() and
-        # indexing, which never refuse)
+        # a List has ``__array__``, so a numpy conversion is a checked use (numpy
+        # would read it through len() and indexing, which never refuse)
         self.assertTrue(hasattr(nodes, "__array__"))
         self.assertFalse(hasattr(nodes, "__fspath__"))
         self.assertEqual(_names(copy.copy(nodes)), ["a", "b"])
@@ -308,8 +295,8 @@ class TestProbes(_Case):
         with self.assertRaises(AttributeError):
             List([]).__tag__
         empty = List([])
-        # re-pinned (decision 2026-10-16, the '_' rule B): no element has it,
-        # so an assignment raises and stores nothing
+        # the '_' rule: no element has it, so an assignment raises and stores
+        # nothing
         with self.assertRaisesRegex(AttributeError, r"no element has '__tag__'"):
             empty.__tag__ = 3
         self.assertNotIn("__tag__", vars(empty))
@@ -347,7 +334,7 @@ class TestProbes(_Case):
 
     def test_a_probe_on_plugs_never_runs_the_plug_lookup(self):
         # a name the node lacks is refused by its hasAttribute, as on a node: no
-        # child-name table, no node cast (LU FIX); one it has still resolves
+        # child-name table, no node cast; one it has still resolves
         a, b = _tagged("a", "b")
         _pair("a")
         _pair("b")
@@ -371,11 +358,10 @@ class TestProbes(_Case):
 
 
 class TestDeleted(_Case):
-    # re-pinned (decisions 1A-4A and 6C, 2026-10-17, the List rule): a List
-    # holds what is in the scene. A List holding a deleted or freed element raises
-    # the List error at every rig use, a ``_`` broadcast and its assignment too
-    # (it skipped the element with a warning); building one from such an element
-    # raises at construction; Python's len() and indexing still answer
+    # the List rule: a List holds what is in the scene. A List holding a deleted
+    # or freed element raises the List error at every rig use, a ``_`` broadcast
+    # and its assignment too; building one from such an element raises at
+    # construction; Python's len() and indexing still answer
 
     _USED = r"^List element \[{i}\] \S+\(.*, deleted\) (was|belongs to a node that was) deleted{freed}: this List can no longer be used; build a new List$"
 
@@ -411,7 +397,7 @@ class TestDeleted(_Case):
         self.assertEqual(cmds.getAttr("a.__tag__"), 1)
         with self.assertRaisesRegex(RuntimeError, r"was deleted: a List holds what is in the scene$"):
             List([a, b])
-        # an undo brings b back: the same Lists broadcast again (state-based, 1A)
+        # an undo brings b back: the same Lists broadcast again (state-based)
         cmds.undo()
         for label, (nodes, gone) in held.items():
             with self.subTest(undone=label):
@@ -430,4 +416,4 @@ class TestDeleted(_Case):
         with self.assertRaisesRegex(RuntimeError, r"was deleted and freed: a List holds what is in the scene$"):
             List([bt])
         with self.assertRaises(AttributeError):
-            a.__pair__  # (a freed node's '_' probe: AttributeError, as before)
+            a.__pair__  # (a freed node's '_' probe: AttributeError)

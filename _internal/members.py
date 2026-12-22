@@ -11,8 +11,8 @@ NO ``__len__`` / ``__iter__``: ``List`` passes it through untouched and
 the broadcast engine treats it as a scalar. A selection is a set -- indices
 are stored sorted and unique -- and ``get_indices()`` / ``get_count()`` resolve
 live from the shape while the selection is the whole kind (``is_all()``). It
-points into the scene, so every public member is a method (decision
-2026-10-16: a scene handle exposes methods).
+points into the scene, so every public member is a method (a scene handle
+exposes methods).
 
 :func:`normalise` folds any left-hand side of a membership operator -- a
 ``Node``, a component ``Plug`` (``vtx[i]``), a ``ComponentPlug`` (``cv[u, v]``),
@@ -297,10 +297,10 @@ class Components:
     (:meth:`is_all`): nothing is materialised until :meth:`get_indices` /
     :meth:`get_count` are called, which resolve live from the shape.
 
-    It points into the scene, so every public member is a method
-    (decision 2026-10-16): ``get_shape()``, ``get_kind()``, ``is_all()``,
-    ``get_indices()``, ``get_count()``, ``get_names()``; the shape's node type
-    is ``c.get_shape().get_node_type()``.
+    It points into the scene, so every public member is a method:
+    ``get_shape()``, ``get_kind()``, ``is_all()``, ``get_indices()``,
+    ``get_count()``, ``get_names()``; the shape's node type is
+    ``c.get_shape().get_node_type()``.
 
     Indexing is positional and numpy-like -- ``c[2]``, ``c[:8]``, ``c[[0, 4]]``,
     ``c[np.array(...)]`` -- and returns a new :class:`Components`; slices
@@ -317,8 +317,8 @@ class Components:
 
     __slots__ = ("_shape", "_kind", "_indices")
 
-    # the members before the per-object rule (decision 2026-10-16): a miss
-    # names the method now (`_old_handle_name`)
+    # the members before the per-object rule: a miss names the method now
+    # (`_old_handle_name`)
     _OLD_NAMES = {
         "shape":    "c.shape is now c.get_shape()",
         "kind":     "c.kind is now c.get_kind()",
@@ -554,8 +554,8 @@ class Components:
     def __repr__(self) -> str:
         # its shape deleted or freed: the shape's last known name, marked, as a
         # node shows (``Components("c1Shape.f[0:2]", deleted)``). A repr never
-        # raises, and the str is the repr, marked for everyone (decision
-        # 6C, 2026-10-17); rig reads it through `_name_of` (`_rig_name`)
+        # raises, and the str is the repr, marked for everyone; rig reads it
+        # through `_name_of` (`_rig_name`)
         try:
             path = self._path
         except Exception:  # noqa: BLE001
@@ -959,7 +959,7 @@ def _never_held(error: BaseException) -> bool:
 # ``_check_attrs`` / ``_attribute_of`` (the collections' attribute kwargs,
 # checked by type before a create and on the node before an update) live in
 # ``rig.nodetypes._base``, which a typed create's attribute keywords share
-# (D31: nodetypes imports nothing of ``rig._internal``); imported at the top.
+# (nodetypes imports nothing of ``rig._internal``); imported at the top.
 
 
 # ---------- Member-spec protocol base ------------------------------------ #
@@ -988,9 +988,9 @@ def _token_miss(token: Any, name: str, what: str, noun: str, example: str) -> At
     (``-layer``, ``Layer()``, ``-red``, ``Blinn()``): a token is no node, so it
     has no attributes; ``what`` says which token it is, ``noun`` / ``example``
     name the node (``layer``, ``Layer('x')``). The name of a token is
-    ``str(token)`` (decision 2026-10-16). A token whose node is deleted
-    raises the same AttributeError, its repr marked (``-Blinn("red", deleted)``:
-    a repr never raises)."""
+    ``str(token)``. A token whose node is deleted raises the same
+    AttributeError, its repr marked (``-Blinn("red", deleted)``: a repr never
+    raises)."""
     head = f"{token!r} is {what}, not {_article(noun)} {noun}"
     if name == "name":
         return AttributeError(
@@ -1047,12 +1047,12 @@ class _MemberSpec(_Declared, metaclass=_SpecMeta):
     its own member): the ``<<`` / ``>>`` slots run ``other._member()``'s verb.
 
     The verbs ``inject`` / ``query`` / ``contains`` are public: they are the
-    tokens' protocol, which the operators ``<<`` / ``>>`` / ``in`` call
-    (decision 6B, 2026-10-17). They are template methods. :meth:`inject` (``lhs << spec``)
-    normalises the left-hand side, applies :attr:`_ACCEPTS`, hands the
-    selections to :meth:`_plan` -- which validates everything and raises
-    BEFORE any scene write -- then runs :meth:`_apply` inside one undo chunk
-    named ``rig.<kind>`` (``_KIND``) and returns the left-hand side unchanged.
+    tokens' protocol, which the operators ``<<`` / ``>>`` / ``in`` call. They
+    are template methods. :meth:`inject` (``lhs << spec``) normalises the
+    left-hand side, applies :attr:`_ACCEPTS`, hands the selections to
+    :meth:`_plan` -- which validates everything and raises BEFORE any scene
+    write -- then runs :meth:`_apply` inside one undo chunk named
+    ``rig.<kind>`` (``_KIND``) and returns the left-hand side unchanged.
     :meth:`query` (``lhs >> spec``) returns whatever :meth:`_query` reads: a
     plain value (ids), never a :class:`Components`. :meth:`of` enumerates the
     collections holding ``x``; an :attr:`_EXCLUSIVE` kind (a node is in at
@@ -1111,9 +1111,9 @@ class _MemberSpec(_Declared, metaclass=_SpecMeta):
         member)."""
         return cls.__name__
 
-    # the name is ``str(spec)`` (decision 2026-10-16); ``Tag('x').name``
-    # is a value's field (`Tag.name`); a token of a membership node reads its
-    # node's name, so it has no ``name`` (``str(-layer)``, the repr)
+    # the name is ``str(spec)``; ``Tag('x').name`` is a value's field
+    # (`Tag.name`); a token of a membership node reads its node's name, so it
+    # has no ``name`` (``str(-layer)``, the repr)
 
     @property
     def _purges(self) -> bool:
@@ -1150,8 +1150,8 @@ class _MemberSpec(_Declared, metaclass=_SpecMeta):
 
     def __str__(self) -> str:
         # a token whose node (a layer, a shader, an engine) was deleted or freed
-        # is that node's marked name, for everyone (decision 6C); rig reads
-        # it through `_name_of` (`_rig_name`), which raises "... already deleted!"
+        # is that node's marked name, for everyone; rig reads it through
+        # `_name_of` (`_rig_name`), which raises "... already deleted!"
         try:
             return _spec_str(self)
         except RuntimeError:

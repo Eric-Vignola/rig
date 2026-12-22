@@ -1,10 +1,9 @@
-"""The call-site check on this interpreter (decision 2026-10-16: an 18-call-form test
-on each interpreter; fix round 2026-10-16). ``call_site_forms.py`` extracts the check from
-``rig/nodetypes/_base.py`` with no Maya and no rig import, so it also ran on Maya 2027's
-mayapy (Python 3.13, the 3.12+ branch: LOAD_ATTR / LOAD_SUPER_ATTR with the method bit),
-which cannot import rig yet. Each run was a subprocess until 2026-11-10; the suite runs in
-the session it was started in now: the probe runs in this interpreter, and the Maya 2027
-test runs when this is its Python (3.13) and is skipped elsewhere."""
+"""The call-site check on this interpreter (an 18-call-form test on each interpreter).
+``call_site_forms.py`` extracts the check from ``rig/nodetypes/_base.py`` with no Maya and
+no rig import, so it also runs on Maya 2027's mayapy (Python 3.13, the 3.12+ branch:
+LOAD_ATTR / LOAD_SUPER_ATTR with the method bit). The suite runs in the session it was
+started in: the probe runs in this interpreter, and the Maya 2027 test runs when this is its
+Python (3.13) and is skipped elsewhere."""
 
 import contextlib
 import io
@@ -23,7 +22,7 @@ BASE   = os.path.join(os.path.dirname(os.path.abspath(rig.__file__)), "nodetypes
 
 def _run_here():
     """``(exit code, output)`` of ``call_site_forms.py`` over rig's ``_base.py``, run in this
-    interpreter as ``mayapy -I call_site_forms.py <_base.py>`` ran it in a child."""
+    interpreter as ``mayapy -I call_site_forms.py <_base.py>`` would run it in a child."""
     buffer = io.StringIO()
     with mock.patch.object(sys, "argv", [SCRIPT, BASE]), contextlib.redirect_stdout(buffer):
         try:
@@ -40,7 +39,7 @@ class TestCallSiteFormsOnThisInterpreter(unittest.TestCase):
         self.assertIn("all exact: True", out)
         self.assertTrue(out.startswith(version_prefix), out[:200])
         self.assertNotIn("WRONG", out)
-        # every form ran (the 18 of the decision, plus the descriptor kinds)
+        # every form ran (the 18 call forms, plus the descriptor kinds)
         self.assertGreaterEqual(sum(line.endswith(" ok") for line in out.splitlines()), 21, out)
         return out
 

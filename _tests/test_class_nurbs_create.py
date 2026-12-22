@@ -91,7 +91,7 @@ class _CurveCreateCase(UndoWalk, MayaTestCase):
     def tearDown(self):
         try:
             cmds.namespace(set=":")
-            # re-pinned (decision 2026-10-16, the predicate guard): a method
+            # the predicate guard: a method
             self.assertFalse(container.is_active())
         finally:
             super().tearDown()
@@ -416,8 +416,8 @@ class TestNurbsCurveCreateFromData(_CurveCreateCase):
                 self.assertEqual(sorted(cmds.ls()), nodes)
 
     def test_serialize_round_trip(self):
-        # re-pinned (decision 2026-10-29, then 2026-11-09 on cgmath's shape model): object-space
-        # data names the transform its points sit under, and the new transform goes where that one is
+        # object-space data names the transform its points sit under, and the new transform goes
+        # where that one is
         for degree in (1, 2, 3):
             with self.subTest(degree=degree):
                 cmds.file(new=True, force=True)
@@ -506,7 +506,7 @@ class TestNurbsCurveSerialize(_CurveCreateCase):
 
     def test_periodic_curve_holds_its_own_points(self):
         # Maya repeats a periodic curve's first `degree` CVs at its end; NurbsCurveData wraps
-        # its points itself, so they are left out (they used to be wrapped twice)
+        # its points itself, so they are left out (they were wrapped twice)
         ring  = _ring(8)
         cases = [("circle", 3, lambda: cmds.circle(sections=8, degree=3, constructionHistory=False)[0])]
         cases += [
@@ -540,7 +540,7 @@ class TestNurbsCurveSerialize(_CurveCreateCase):
         self.assertEqual(rebuilt["form"], OPEN)  # the same curve; create makes open or periodic ones
 
     def test_world_space(self):
-        # re-pinned (decision 2026-10-29): world space by keyword
+        # world space by keyword
         source = cmds.curve(point=POINTS, name="src")
         cmds.xform(source, translation=(1, 2, 3), rotation=(10, 20, 30))
         data     = NurbsCurve(source).serialize(world_space=True)
@@ -710,7 +710,7 @@ class TestNurbsCurveCreateErrors(_CurveCreateCase):
 
     # label, (points, kwargs), the error, a word of its message
     CASES = (
-        # re-pinned (decision 2026-10-22, "create() call shape"): the refusal says what to write
+        # the refusal says what to write
         ("a name", ("grp", {}), TypeError, r"^NurbsCurve\.create\('grp'\): the name is a keyword: "
                                            r"NurbsCurve\.create\(points, name='grp'\) makes one; a positional "
                                            r"argument is the points or NurbsCurveData a curve is built from$"),
@@ -719,8 +719,8 @@ class TestNurbsCurveCreateErrors(_CurveCreateCase):
         ("ragged points", ([(0, 0, 0), (1, 0), (2, 0, 0), (3, 0, 0)], {}), TypeError, r"takes \(N, 3\) points"),
         ("no points", ([], {}), ValueError, r"must be \(N, 3\), got \(0,\)"),
         ("2-D points", ([(0, 0), (1, 1), (2, 0), (3, 1)], {}), ValueError, r"must be \(N, 3\), got \(4, 2\)"),
-        # re-pinned (weights round, 2026-11-11): an (N, 4) point's w is its CV's weight, and a weight
-        # other than 1 makes a rational curve (test_fv_weights); one no curve holds is refused
+        # an (N, 4) point's w is its CV's weight, and a weight other than 1 makes a rational curve
+        # (test_fv_weights); one no curve holds is refused
         ("a zero weight", ([(0, 0, 0, 1), (1, 0, 0, 0), (2, 1, 0, 1), (3, 0, 0, 1)], {}), ValueError,
          r"\(N, 4\) points hold each CV's weight in w, which must be finite and above zero$"),
         ("a negative weight", ([(0, 0, 0, 1), (1, 0, 0, -2), (2, 1, 0, 1), (3, 0, 0, 1)], {}), ValueError,
@@ -828,7 +828,7 @@ if __name__ == "__main__":
 
 
 # ---------------------------------------------------------------------------------------------
-#  NurbsSurface.create (round features s7, F4), its serialize (F3, F5)
+#  NurbsSurface.create, its serialize
 # ---------------------------------------------------------------------------------------------
 
 SURFACE_CHUNK = "rig.NurbsSurface.create"
@@ -917,7 +917,7 @@ class TestNurbsSurfaceCreate(_CurveCreateCase):
 
     def test_names_and_attributes(self):
         data = NurbsSurface(self.sources()["plane"]).serialize()
-        # a NurbsSurfaceData holds no name: Maya's surface<N> (re-pinned on cgmath's shape model)
+        # a NurbsSurfaceData holds no name: Maya's surface<N>
         self.assertEqual(str(NurbsSurface.create(data, uuids=False).get_parent()), "surface1")
         self.assertEqual(str(NurbsSurface.create(data, name="patch", uuids=False)), "patchShape")
         self.assertEqual(str(NurbsSurface.create(data, name="patchShape3", uuids=False).get_parent()), "patch3")
@@ -982,8 +982,8 @@ class TestNurbsSurfaceCreate(_CurveCreateCase):
 
 
 class TestNurbsSurfaceSerialize(_CurveCreateCase):
-    """F3: a direction is periodic only in Maya's kPeriodic form (a kClosed one is open and
-    keeps every CV; v2.0.0a5 read it periodic and trimmed its CVs). F5: uneven knots warn."""
+    """A direction is periodic only in Maya's kPeriodic form (a kClosed one is open and keeps
+    every CV; v2.0.0a5 read it periodic and trimmed its CVs). Uneven knots warn."""
 
     def test_a_closed_direction_is_open(self):
         shape = _closed_surface()
@@ -1006,7 +1006,7 @@ class TestNurbsSurfaceSerialize(_CurveCreateCase):
         self.assertEqual(tuple(data.points.shape[:2]), (fn.numCVsInU - wraps[0], fn.numCVsInV - wraps[1]))
 
     def test_uneven_knots_are_kept(self):
-        # re-pinned on cgmath's shape model: the knots travel as they are, nothing is said
+        # the knots travel as they are, nothing is said
         rows  = [cmds.curve(point=[(0, y, 0), (1, y, 0), (2, y, 0), (3, y, 0)]) for y in (0, 1, 5)]
         shape = _surface_shape(cmds.loft(*rows, constructionHistory=False, uniform=False, name="uneven")[0])
         with self.assertNoLogs("rig.nodetypes.nurbs", level="WARNING"):

@@ -1,5 +1,4 @@
-"""Round 4b, step NC8: re-declaring an attribute (decision, "apply settings,
-keep value").
+"""Re-declaring an attribute: apply settings, keep value.
 
 ``node << Float("w", ...)`` on a node that has ``w`` already keeps the attribute,
 its value and its connections, and applies the settings the spec was given: the
@@ -10,11 +9,11 @@ defaults (``keyable=True``). A default is the attribute's default, not its value
 out means the default. Refused with a TypeError before any edit: another kind of
 attribute (attributeType / dataType, multi, a compound's children), a setting
 ``addAttr`` cannot edit that differs, a min above the max, a default outside the
-range, and a static attribute (round 4b FIX: with or without settings).
+range, and a static attribute (with or without settings).
 
 Maya's own limit, not rig's: an undone ``addAttr -edit -defaultValue`` leaves the
-default at 0 (``runs\\r4b\\NC8\\probe_addattr.txt``); since the FIX step a
-default goes through rig's undoable command, which ``test_r4b_fix`` undoes.
+default at 0; a default goes through rig's undoable command, which
+``test_r4b_fix`` undoes.
 """
 
 import os
@@ -62,7 +61,7 @@ class TestRedeclare(MayaTestCase):
         self.drv  = Node.create("transform", name="drv")
         cmds.setAttr("drv.tx", 7)
 
-    # -- the reported example, verbatim -- #
+    # -- an example -- #
 
     def test_decision_example(self):
         node, drv = self.node, self.drv
@@ -149,7 +148,7 @@ class TestRedeclare(MayaTestCase):
         self.assertEqual(cmds.getAttr("rd.w"), 1.5)
 
     def test_has_min_and_max_apply_only_when_they_differ(self):
-        """Pins (round 4b FIX): hasMinValue / hasMaxValue are fixed settings.
+        """Pins: hasMinValue / hasMaxValue are fixed settings.
         Maya's addAttr -edit toggles them whatever the value, and its undo /
         redo are not inverses (redo gives the opposite state): the same state
         passes, another raises naming overwrite=True, nothing changed; a max
@@ -172,7 +171,7 @@ class TestRedeclare(MayaTestCase):
     def test_a_default_is_not_the_value(self):
         # a plug never set reads its default: re-declaring a default (or a range
         # with the default in it) leaves the value it had, saved and reopened
-        # too (round 4b FIX: a range that excludes the default takes dv=)
+        # too (a range that excludes the default takes dv=)
         self.node << Float("w", dv=5)
         self.node << Float("rr", dv=5, min=0, max=10)
         self.node << Float("w", dv=3)
@@ -205,8 +204,8 @@ class TestRedeclare(MayaTestCase):
                 with self.assertRaisesRegex(TypeError, text):
                     self.node << Float("w", **kwargs)
                 self.assertEqual(_state("rd.w"), before)
-        # both moved together, with a default inside, it holds (round 4b FIX:
-        # the attribute's own default 5 outside the new range is refused)
+        # both moved together, with a default inside, it holds (the attribute's
+        # own default 5 outside the new range is refused)
         with self.assertRaisesRegex(TypeError, r"'rd\.w': the default 5\.0 is below min=20; pass dv="):
             self.node << Float("w", min=20, max=30)
         self.assertEqual(_state("rd.w"), before)
@@ -325,10 +324,8 @@ class TestRedeclare(MayaTestCase):
     # -- static, another kind, overwrite -- #
 
     def test_static_attribute(self):
-        """Pins (round 4b FIX): a declaration that names a static attribute,
-        by its long or short name, is refused before any edit, with settings
-        or without (it returned the static plug, so Float('s') << 2 set the
-        scale; BASE raised Maya's 'Found no valid items')."""
+        """Pins: a declaration that names a static attribute, by its long or
+        short name, is refused before any edit, with settings or without."""
         before = set(cmds.ls())
         for spec in (
             Float("tx"), Float("tx", min=0), Float("translateX", k=False), Float("visibility", nn="V"),
@@ -486,10 +483,9 @@ class TestRedeclare(MayaTestCase):
 
 
 class TestVectorDefaults(MayaTestCase):
-    """``Vector("v", dv=[1, 2, 3])`` gives each child its value on creation (the
-    TODO: the child ``addAttr`` used to get the whole list next to its own
-    value and raise, leaving a half-built parent); ``dv`` and ``defaultValue``
-    are one setting. A scalar default on a compound stays ignored."""
+    """``Vector("v", dv=[1, 2, 3])`` gives each child its value on creation;
+    ``dv`` and ``defaultValue`` are one setting. A scalar default on a compound
+    stays ignored."""
 
     TEST_START_NEW_SCENE = True
 

@@ -202,9 +202,9 @@ def _close_chunks():
     their text inside one undo chunk named by that text. While it is open nothing
     done is an undo step of its own and nothing leaves the undo queue, so a test
     that undoes, or that needs an edit to leave the queue, cannot pass. Measured
-    2026-11-12 in Maya 2025: ``undoInfo(query=True, chunkName=True)`` is the name
-    of the outermost named chunk, ``''`` when none is open or the open one has no
-    name; a nested chunk shows the outer name until every level is closed; each
+    in Maya 2025: ``undoInfo(query=True, chunkName=True)`` is the name of the
+    outermost named chunk, ``''`` when none is open or the open one has no name;
+    a nested chunk shows the outer name until every level is closed; each
     ``closeChunk`` closes one level, undo on or off. An unnamed chunk cannot be
     seen, so it stays open. ``mayapy`` opens none: this does nothing there.
 
@@ -457,7 +457,7 @@ def run_tests(
         standalone; inside GUI Maya it is left alone. The suite runs in the
         session it was started in and starts no interpreter of its own: a
         test that needs one (a fresh import, a crash it must survive) or
-        another Maya version is skipped, naming why (2026-11-10).
+        another Maya version is skipped, naming why.
 
         Inside ``maya.exe`` the Script Editor, and ``python("...")`` from
         MEL, run their text inside one named undo chunk, in which nothing is
@@ -465,7 +465,7 @@ def run_tests(
         that undo fail there.  ``run_tests`` closes the named chunks it is
         called in for the run and opens them again when it ends, so the
         whole run is not one undo step.  A chunk with no name cannot be seen
-        and stays open (2026-11-12).
+        and stays open.
 
         With a log, Python's fault handler writes to it for the run and is
         put back afterwards (on ``sys.__stderr__`` when it was on, as under
@@ -509,7 +509,7 @@ if __name__ == "__main__":
     sys.exit(0 if run_tests(*sys.argv[1:2]).wasSuccessful() else 1)
 
 
-# the public names (decision 2026-10-17: import leaks hidden)
+# the public names (import leaks hidden)
 __all__ = [
     "run_tests",
 ]

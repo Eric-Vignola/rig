@@ -23,17 +23,17 @@ from rig._tests._base import MayaTestCase
 
 
 # Tests in this file verify INTERNAL node creation. Under the leaf-frame-
-# realness publishing rule (v4.P), top-level calls to module-factory functions
+# realness publishing rule, top-level calls to module-factory functions
 # create a published container whose ``output`` is the user-facing result. To
 # keep these tests focused on the internal-node contract, each affected class
 # disables publishing in its setUp / tearDown. The published interface for the
 # same functions is covered by the ``TestVectorPublishedInterface`` class.
 #
 # The vector->orientation constructor (old ``vector.to_matrix`` / ``to_euler`` /
-# ``to_quaternion``) moved to ``matrix.aim`` in the Model-A rescope; its tests
-# live in ``test_matrix.py``. The cross-type ops (``dist`` / ``lerp`` /
-# ``slerp`` / ``elerp`` / ``normalize`` / ``angle`` / ``angle_degrees``) are now
-# reached through the top-level dispatch verbs imported above.
+# ``to_quaternion``) moved to ``matrix.aim``; its tests live in
+# ``test_matrix.py``. The cross-type ops (``dist`` / ``lerp`` / ``slerp`` /
+# ``elerp`` / ``normalize`` / ``angle`` / ``angle_degrees``) are reached
+# through the top-level dispatch verbs imported above.
 
 
 class TestVectorTripleProduct(MayaTestCase):
@@ -72,7 +72,7 @@ class TestVectorAngle(MayaTestCase):
 
 
 class TestVectorLerp(MayaTestCase):
-    """``lerp`` relocated from :mod:`rig.interpolate` (Model-A P3)."""
+    """``lerp`` relocated from :mod:`rig.interpolate`."""
 
     TEST_START_NEW_SCENE = True
 
@@ -185,9 +185,9 @@ class TestVectorLengthNormalizeDist(MayaTestCase):
 
     def test_length_of_a_scalar_is_refused(self):
         # A scalar is no vector: its layout, "(n)|(4,4)->()", refuses it on every
-        # call (vectorize decision 1A). It used to fall through to a
-        # ``distanceBetween`` fed via ``point1``, which spread it over three
-        # channels: length(a.tx) with tx = 2 was 3.464 (2 * sqrt(3)), not 2.
+        # call. It fell through to a ``distanceBetween`` fed via ``point1``,
+        # which spread it over three channels: length(a.tx) with tx = 2 was
+        # 3.464 (2 * sqrt(3)), not 2.
         a      = Node.create("transform", name="a")
         before = set(cmds.ls())
         with self.assertRaisesRegex(TypeError, r"vector_in takes a vector \(n\) or a matrix \(4,4\).*got a scalar plug"):
@@ -196,7 +196,7 @@ class TestVectorLengthNormalizeDist(MayaTestCase):
 
     def test_normalize_creates_normalize_or_divide_network(self):
         # Disable publishing so the result is the internal node plug, not the
-        # published container output (v4.P leaf-frame rule): pre-2024
+        # published container output (leaf-frame rule): pre-2024
         # ``normalize`` is a multi-node ``v / length(v)`` network and therefore
         # gets a real container, unlike the single native ``normalize`` node.
         set_options(publish_attributes=False)
@@ -496,8 +496,8 @@ class TestVectorLerpValue(MayaTestCase):
     TEST_START_NEW_SCENE = True
 
     def test_lerp_3cube_example(self):
-        # Eric's flagship example: 3 cubes, lerp the third 0.25 between
-        # the other two; verify position matches the math.
+        # The 3-cube lerp example: lerp the third 0.25 between the other
+        # two; verify position matches the math.
         a = Node.create("transform", name="cubeA")
         a.t << (0, 0, 0)
         b = Node.create("transform", name="cubeB")
@@ -545,7 +545,7 @@ class TestVectorSlerpValue(MayaTestCase):
     TEST_START_NEW_SCENE = True
 
     def test_slerp_90deg_unequal_magnitude(self):
-        # The reported working baseline: perpendicular, mags 5 and 10, t=0.5.
+        # The working baseline: perpendicular, mags 5 and 10, t=0.5.
         # (sin45*(0,0,-5) + sin45*(10,0,0)) / sin90 = (7.071, 0, -3.536).
         a = Node.create("transform", name="a")
         a.t << (0, 0, -5)
@@ -571,8 +571,8 @@ class TestVectorSlerpValue(MayaTestCase):
             self.assertAlmostEqual(actual, expected, places=3)
 
     def test_slerp_nudge_does_not_flip_quadrant(self):
-        # The exact reported repro: nudging the 90-deg boundary just past 90 must NOT
-        # teleport the result to the opposite quadrant. Stays ~ the 90-deg
+        # Nudging the 90-deg boundary just past 90 must NOT teleport the
+        # result to the opposite quadrant. Stays ~ the 90-deg
         # answer (7.071, 0, -3.536): X positive, Z negative.
         a = Node.create("transform", name="a")
         a.t << (-0.0001, 0, -5)
@@ -671,7 +671,7 @@ class TestVectorSlerpValue(MayaTestCase):
 
 
 # --------------------------------------------------------------------- #
-#  v3.A -- vector.rotate
+#  vector.rotate
 # --------------------------------------------------------------------- #
 
 
@@ -693,7 +693,7 @@ class TestRotateValue(MayaTestCase):
 
 
 # --------------------------------------------------------------------- #
-#  v4.L -- container + published-attribute wrap (third_party.rig style)
+#  container + published-attribute wrap
 # --------------------------------------------------------------------- #
 
 
@@ -811,19 +811,19 @@ class TestVectorPublishedInterface(MayaTestCase):
 
 
 # --------------------------------------------------------------------- #
-#  Public API surface (__all__) -- P2 rescope
+#  Public API surface (__all__)
 # --------------------------------------------------------------------- #
 
 
 class TestVectorAll(MayaTestCase):
     """``vector``'s public surface is the vector-SPECIFIC ops plus the
-    cross-type ops, now exposed as public per-type functions (also reachable
+    cross-type ops, exposed as public per-type functions (also reachable
     through the top-level dispatch verbs). The old MEL names are gone -- no
     shims."""
 
     def test_public_surface(self):
         # Vector-specific ops (products + triple_product + rotate + the X/Y/Z
-        # axis constants) PLUS the now-public cross-type per-type ops.
+        # axis constants) PLUS the public cross-type per-type ops.
         self.assertEqual(
             set(v.__all__),
             {
@@ -848,7 +848,7 @@ class TestVectorAll(MayaTestCase):
             self.assertTrue(hasattr(v, name), f"vector.{name} missing")
 
     def test_cross_type_ops_public(self):
-        # dist/lerp/slerp/elerp/normalize/angle/angle_degrees are now PUBLIC
+        # dist/lerp/slerp/elerp/normalize/angle/angle_degrees are PUBLIC
         # per-type funcs on vector (callable directly), in addition to the
         # top-level dispatch verbs (``from rig import lerp``). The old
         # ``_``-prefixed impl names are gone.

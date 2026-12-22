@@ -1,28 +1,24 @@
-"""Follow-up of the default-normals round (the decisions of 2026-11-11): a mesh whose
-points give its normals stores none.
+"""A mesh whose points give its normals stores none.
 
 ``Mesh.serialize`` and ``save`` write the fewest fields that say a mesh's shading, of the three
 forms a cgmath MeshData takes:
 
 * nothing, with no hard edge between two faces: the normals are the ones the points give;
 * ``hard_edges`` alone: the two vertices of each hard edge that two or more faces share. A
-  border's flag shades nothing and is left out (decision 7);
-* ``normals`` / ``normal_indices`` alone (decision 5), where the points do not give them: a
-  locked normal, also one at the value Maya computes (decision 2), a ``vertexNormalMethod``
-  other than Maya's default, ``world_space=True`` through more than a rotation and one scale.
+  border's flag shades nothing and is left out;
+* ``normals`` / ``normal_indices`` alone, where the points do not give them: a locked
+  normal, also one at the value Maya computes, a ``vertexNormalMethod`` other than Maya's
+  default, ``world_space=True`` through more than a rotation and one scale.
 
 ``Mesh.create`` and ``load`` bring the first two back as edges: nothing is locked, the normals
-are Maya's own. Stored normals win over a ``hard_edges`` beside them, which is then not read
-(decision 6); a pair that is no edge of the faces is a RuntimeError before anything is made. In
-place (``Mesh('x').load``) the data's edges replace the mesh's own, its locks released
-(decision 3). ``normals=False`` writes no shading and reads none.
+are Maya's own. Stored normals win over a ``hard_edges`` beside them, which is then not read;
+a pair that is no edge of the faces is a RuntimeError before anything is made. In place
+(``Mesh('x').load``) the data's edges replace the mesh's own, its locks released.
+``normals=False`` writes no shading and reads none.
 
 Through a matrix (``world_space=True``) data that stores no normals locks nothing, but through
 a mirror: Maya's normals of mirrored points face the other way, so the ones the points give
 are set.
-
-Each of the 26 tests fails at 3bd78fd (negative control, the module run on that tree: every
-mesh stored its normals, and ``hard_edges`` was not read).
 """
 
 import json
@@ -143,7 +139,7 @@ class TestSerializeWritesTheLeast(_Case):
         self.assertEqual(len(Mesh("cube").serialize(uvs=False).hard_edges), 12)
 
     def test_a_border_is_left_out(self):
-        """Decision 7. Maya flags the 16 border edges of a stock plane hard, which shades nothing:
+        """Maya flags the 16 border edges of a stock plane hard, which shades nothing:
         none is written. A hard edge between two faces of one plane is, though it splits no
         normal: it is the mesh's."""
         t     = cmds.polyPlane(name="plane", sx=4, sy=4, constructionHistory=False)[0]
@@ -159,7 +155,7 @@ class TestSerializeWritesTheLeast(_Case):
         self.assertEqual((pair, data.hard_edges.tolist()), ([5, 6], [[5, 6]]))
 
     def test_a_locked_normal_stores_them(self):
-        """Decision 2: a lock means stored, also one at the value Maya computes."""
+        """A lock means stored, also one at the value Maya computes."""
         t      = _cube()
         shape  = _shape(t)
         before = _fv_normals(shape)
@@ -168,7 +164,7 @@ class TestSerializeWritesTheLeast(_Case):
         self.assertEqual(_locks(shape), (3, 24))
         np.testing.assert_array_equal(_fv_normals(shape), before)
         data = Mesh(t).serialize(uvs=False)
-        # decision 5: the normals only, no hard edges beside them
+        # the normals only, no hard edges beside them
         self.assertEqual(_form(data), ((24, 3), (24,), None))
         np.testing.assert_allclose(_stored_normals(data), before, atol=1e-6)
         cmds.polyNormalPerVertex(f"{t}.vtx[0]", unFreezeNormal=True)
@@ -335,7 +331,7 @@ class TestCreateFromHardEdges(_Case):
         self.assertEqual(_form(made.serialize(uvs=False)), (None, None, None))
 
     def test_stored_normals_win(self):
-        """Decision 6: beside stored normals the hard edges are not read, whatever they name."""
+        """Beside stored normals the hard edges are not read, whatever they name."""
         t = _edged()
         with _stored():
             data = Mesh(t).serialize(uvs=False)
@@ -521,7 +517,7 @@ class TestThroughAMatrix(_Case):
 
 
 class TestInPlace(_Case):
-    """``Mesh('x').load``: the data's shading replaces the mesh's own (decision 3)."""
+    """``Mesh('x').load``: the data's shading replaces the mesh's own."""
 
     def box(self):
         """``(shape, data)``: a cube with a locked normal (12 hard edges, 3 locked face-vertices),

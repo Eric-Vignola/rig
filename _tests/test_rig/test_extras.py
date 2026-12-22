@@ -1,6 +1,5 @@
-"""Removal methods, ``Transform.create(data)`` and three small fixes (decisions
-2026-10-16, "Membership direction", "List casting details + Transform.create(data)" and
-"Objects outside nodes and plugs": fix regardless).
+"""Removal methods, ``Transform.create(data)``, 3D random networks without a seed and
+``mirror_map``'s axes.
 
 * `TestRemovalMethods`: ``red.remove(x)``, ``sg.remove(x)``, ``layer.remove(x)``,
   ``Tag('cap').remove(x)`` do exactly what ``x << -c`` does: the same writes, the same
@@ -12,12 +11,11 @@
   anything is made; one undo step; the selection kept; inside ``with container()`` as a
   typed create; ``create_hierarchy`` shares the per-node code.
 * `TestRandom3DWithoutSeed`: ``value3D()`` / ``uniform3D()`` / ``randint3D()`` with no
-  ``seed=`` build three fresh streams (they raised IndexError mid-build); a seed that is
+  ``seed=`` build three fresh streams; a seed that is
   not three seeds is a TypeError before anything is made; seeded networks are unchanged.
 * `TestMirrorMapTakesBothAxes`: ``mirror_map`` takes rig's ``Axis`` and cgmath's.
 
-Everything new is reached by name inside the tests, so on a tree without the step each
-test fails on its own (the negative control).
+The names under test are reached by name inside the tests, so each test fails on its own.
 """
 
 from unittest import mock
@@ -92,8 +90,7 @@ class TestRemovalMethods(MayaTestCase):
                 self.assertEqual(read(self.a), read(self.b))
         self.assertEqual((self.a >> self.red).tolist(), [4, 5])
         self.assertIs(self.a in self.lay, False)
-        # a tag: components leave it. Re-pinned (decision 2026-10-16,
-        # "Removal methods details": Tag.remove takes members only): a node is a
+        # a tag: components leave it. Tag.remove takes members only: a node is a
         # TypeError naming Tag('cap').delete(node), with nothing written; the
         # operator node << -Tag('cap') still deletes the tag
         Tag("cap").remove(self.sph.vtx[:2])
@@ -157,9 +154,8 @@ class TestRemovalMethods(MayaTestCase):
         cluster = Node(cmds.cluster(str(sph))[0])   # the injection node is now the Orig shape
         sph.vtx[:4]                             << Tag("lid")
         cluster.input[0].componentTagExpression << Tag("lid")
-        # re-pinned (decision 2026-10-16, "Removal methods details":
         # Tag.remove takes members only, so a node is refused there, naming
-        # delete): Tag('lid').delete(node) refuses as the operator does
+        # delete: Tag('lid').delete(node) refuses as the operator does
         self.assertIs(_refusal(lambda: Tag("lid").remove(sph))[0], TypeError)
         got, want = _refusal(lambda: Tag("lid").delete(sph)), _refusal(lambda: sph << -Tag("lid"))
         self.assertEqual(got[0], want[0])
@@ -289,7 +285,7 @@ class TestCreateFromData(MayaTestCase):
         jdata  = Joint.create(name="j").serialize()
         before = _scene()
         rows = (
-            # re-pinned (decision 2026-10-22, "create() call shape"): the refusal says what to write
+            # the refusal says what to write
             (TypeError, r"^Transform\.create\('src'\): the name is a keyword: Transform\.create\(name='src'\) makes one, "
                         r"Transform\.define\('src'\) finds or makes it; a positional argument is the "
                         r"TransformData a node is built from$", lambda: Transform.create("src")),

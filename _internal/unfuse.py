@@ -562,7 +562,7 @@ class _Rebuild:
                 return (lambda q, w: Q.pow(q, w)), (a[1], a[2])
             return (lambda p, q, w: Q.slerp(p, q, w)), a
         # rig.random fused (RAND): rig's random network for this seed and trigger, its LCG stream
-        # (other numbers than the fused hash: rig_fuse_design.md)
+        # (other numbers than the fused hash)
         if op == "rand":
             return (lambda seed, t: self.R.RND.value(trigger=t, seed=int(round(seed)) if _numbers(seed) else seed)), a
         # a turn of one vector onto another (Q_ARC): an angleBetween, its outputs read off it

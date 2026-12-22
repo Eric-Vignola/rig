@@ -1,4 +1,4 @@
-"""Round 4b, step NC6: membership on nodes I (the machinery, layers, Tag).
+"""Membership on nodes: the machinery, layers, Tag.
 
 * ``TestLayerNode``: ``Layer is DisplayLayer``; a layer node on the right of
   ``<<`` assigns (a ``List`` in one ``editDisplayLayerMembers``), ``-layer``
@@ -19,11 +19,11 @@
   string plug is never written; a mixed ``List`` is refused before any element
   is written or cloned); component plugs stay members; the deformer
   expression sugar runs first; ``plug >> node`` still clones for other nodes.
-* ``TestTagRules``: ``Tag(None)`` refused; the decision of 2026-09-28
-  (a tag is untyped for queries: components of another kind are not in it,
-  ``>>`` answers an empty id array, removing them is a no-op; adding them to a
-  non-empty tag is refused, naming why); queries follow what Maya reads of a
-  tag whose stored contents mix kinds.
+* ``TestTagRules``: ``Tag(None)`` refused; a tag is untyped for queries
+  (components of another kind are not in it, ``>>`` answers an empty id array,
+  removing them is a no-op; adding them to a non-empty tag is refused, naming
+  why); queries follow what Maya reads of a tag whose stored contents mix
+  kinds.
 
 Every refusal asserts a zero ``cmds.ls()`` delta.
 """
@@ -322,7 +322,7 @@ class TestTokens(_Case):
         self.assertEqual(repr(Tag()),          "Tag()")
         self.assertEqual(str(Tag()),           "Tag()")
         self.assertEqual(repr(-Tag("cap")),    "-Tag('cap')")
-        # re-pinned (decision 2026-10-16): removes / purges are private; a token's name is str(token), it has no .name
+        # removes / purges are private; a token's name is str(token), it has no .name
         self.assertTrue(DisplayLayer()._purges)
         self.assertFalse((-self.L)._purges)
         self.assertTrue((-self.L)._remove)
@@ -366,8 +366,8 @@ class TestTokens(_Case):
                         getattr(token, name)
 
     def test_the_membership_slot_is_one_bound_tuple(self):
-        # re-pinned (round 4b NC7): the shader classes and ShadingEngine joined
-        # the tuple; a material is a node (Blinn("red") refers to one that exists)
+        # the shader classes and ShadingEngine are in the tuple; a material is a
+        # node (Blinn("red") refers to one that exists)
         self.assertEqual(_types._MEMBERSHIP, (_MemberSpec, DisplayLayer, Material, ShadingEngine))
         cube = _cube("cube")
         cube << Float("w")
@@ -412,7 +412,7 @@ class TestIn(_Case):
         self.assertFalse(List([self.sph, self.cube]) in self.L)
         self.assertFalse([self.sph, self.cube.tx] in self.L)
         self.assertEqual(_scene(), before)
-        # a query answers by contents (round 4b FIX): components and DG nodes
+        # a query answers by contents: components and DG nodes
         # are in no layer
         self.assertNotIn(self.sph.f[0], self.L)
         self.assertNotIn(Node("lambert1"), self.L)
@@ -425,7 +425,7 @@ class TestIn(_Case):
         self.assertFalse(self.cube in Tag("cap"))
         self.assertFalse(List([self.sph, self.cube]) in Tag("cap"))
         joint = Node.create("joint", name="j")
-        # a query answers by contents (round 4b FIX): a joint has no tag
+        # a query answers by contents: a joint has no tag
         self.assertNotIn(joint, Tag("cap"))
         self.assertNotIn(joint.tx, Tag("cap"))
         self.assertEqual(Tag.of(joint), [])
@@ -507,8 +507,8 @@ class TestPlugLeftRefused(_Case):
         self.assertEqual(after[3], before[3])
 
     def test_every_kind_and_verb(self):
-        # re-pinned (round 4b NC7): a material is a node, made before the
-        # refusals; the refusals leave cube where it was (initialShadingGroup)
+        # a material is a node, made before the refusals; the refusals leave
+        # cube where it was (initialShadingGroup)
         red = Blinn.create(name="red")
         for spec in (self.L, -self.L, DisplayLayer(), Tag("cap"), -Tag("cap"), Tag(), red, -red, Material()):
             for plug in (self.cube.tx, self.cube.t, self.cube.w, self.cube.note, self.cube.visibility):
@@ -516,7 +516,7 @@ class TestPlugLeftRefused(_Case):
                 with self.subTest(spec=repr(spec), plug=str(plug), verb="<<"):
                     with self.assertRaisesRegex(TypeError, f"^'{plug}' {PLUG}"):
                         plug << spec
-                # re-pinned (decision 2026-10-16): removes is private
+                # removes is private
                 if not getattr(spec, "_remove", False):
                     with self.subTest(spec=repr(spec), plug=str(plug), verb=">>"):
                         with self.assertRaisesRegex(TypeError, f"^'{plug}' {PLUG}"):
@@ -606,7 +606,7 @@ class TestPlugLeftRefused(_Case):
 
 
 # --------------------------------------------------------------------- #
-#  Tag: None refused; untyped for queries (decision 2026-09-28)
+#  Tag: None refused; untyped for queries
 # --------------------------------------------------------------------- #
 
 
@@ -670,8 +670,8 @@ class TestTagRules(_Case):
         self.assertEqual((srf.cv >> Tag("ghost")).shape, (0, 2))
         self.assertEqual((lattice.pt[0, 0, :] >> Tag("ghost")).shape, (0, 3))
         self.assertEqual((lattice.pt >> Tag("ghost")).shape, (0, 3))
-        # the node on the left reads the same empty answer (round 4b follow-up
-        # F4; it was a ValueError): a missing tag holds nothing
+        # the node on the left reads the same empty answer: a missing tag holds
+        # nothing
         self.assertEqual((self.sph >> Tag("ghost")).shape, (0,))
         self.assertEqual((srf >> Tag("ghost")).shape, (0, 2))
         self.assertEqual((lattice >> Tag("ghost")).shape, (0, 3))

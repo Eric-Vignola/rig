@@ -407,7 +407,7 @@ class DAGNode(DGNode):
 _PLAIN_CREATES.add(DAGNode._create.__func__)
 
 
-# the public names (decision 2026-10-17: import leaks hidden)
+# the public names (import leaks hidden)
 __all__ = [
     "DAGNode",
 ]

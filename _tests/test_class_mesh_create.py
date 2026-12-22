@@ -1,18 +1,17 @@
-"""``Mesh.create`` rides a recorded ``createNode`` (round U, step U1).
+"""``Mesh.create`` rides a recorded ``createNode``.
 
 The whole create is one undo step named ``rig.Mesh.create``: a
 ``cmds.createNode`` transform, the shape made under it through the API
 (``MFnMesh.create(parent=)``), the UV sets through the API, then ``sets`` /
-``rename`` / ``xform``. Undoing a named create used to segfault Maya (the old
-``runUndoableAPICommand`` wrapper); redo used to make a new node. A holed face
+``rename`` / ``xform``. Undoing a named create segfaulted Maya (the old
+``runUndoableAPICommand`` wrapper); redo made a new node. A holed face
 is built as its outer loop, its holes added through the API (``addHoles``),
 before the UVs: it comes back as its source lists it, each UV on its vertex.
 (It was rebuilt from a triangulation by one ``polyDelEdge``, whose result
 followed the triangulation: cgmath 2.0.0's merged the grid's two holes.)
 
 The names, the selection and the topology are pinned to what the create made
-before the ride (runs\\rU\\U0\\mesh_reference.json), the holed faces to their
-source (runs\\r5\\CG2). Undo tests check the scene
+before the ride, the holed faces to their source. Undo tests check the scene
 (``rig._tests._undo``), never ``cmds.undo()``'s return value.
 """
 
@@ -130,7 +129,7 @@ class _MeshCreateCase(UndoWalk, MayaTestCase):
     def tearDown(self):
         try:
             cmds.namespace(set=":")
-            # re-pinned (decision 2026-10-16, the predicate guard): a method
+            # the predicate guard: a method
             self.assertFalse(container.is_active())
         finally:
             super().tearDown()
@@ -155,8 +154,8 @@ class _MeshCreateCase(UndoWalk, MayaTestCase):
 
 # ---------------------------------------------------------------------------------------------
 class TestMeshCreateNames(_MeshCreateCase):
-    """Names, selection, shading, history and placement equal today's create (U0 reference). The
-    data's source is deleted, so the data sits at identity (its transform is gone)."""
+    """Names, selection, shading, history and placement equal what the create made before the
+    ride. The data's source is deleted, so the data sits at identity (its transform is gone)."""
 
     def _check(self, mesh, xform, shape, data):
         self.assertEqual(str(mesh), shape)
@@ -247,7 +246,7 @@ class TestMeshCreateNames(_MeshCreateCase):
 
     def test_world_space_data_leaves_the_transform_at_rest(self):
         # world-space data names no transform: it sits at identity, no xform, the points are world
-        # points (re-pinned, decision 2026-10-29: object space by default, world by keyword)
+        # points (object space by default, world by keyword)
         t = cmds.polyCube(name="src", constructionHistory=False)[0]
         cmds.xform(t, translation=(1, 2, 3), rotation=(10, 20, 30))
         data, uvs = Mesh(t).serialize(world_space=True)
@@ -536,8 +535,8 @@ class TestMeshCreateErrors(_MeshCreateCase):
                 self.assertTrue(cmds.undoInfo(query=True, undoQueueEmpty=True))
 
     def test_error_after_the_transform_leaves_no_node(self):
-        # a UV write failing after the transform is made (duplicate UV set names, the
-        # case this test first used, are refused before it since round U2's FIX)
+        # a UV write failing after the transform is made (duplicate UV set names are
+        # refused before it)
         from rig.nodetypes import mesh as mesh_module
 
         data, (map1,) = _cube_data()
@@ -562,7 +561,7 @@ class TestMeshCreateErrors(_MeshCreateCase):
 
     def test_duplicate_uv_set_names_raise_before_anything_is_made(self):
         # they raised after the transform was made: the error left an empty create step
-        # and flushed the redo queue (runs\rU2\review_undo\p_empty.py)
+        # and flushed the redo queue
         data, (map1,) = _cube_data()
         for names in (("map1", "map1"), ("a", "b", "a")):
             with self.subTest(names):
@@ -659,7 +658,7 @@ class TestMeshCreateHoles(_MeshCreateCase):
     def test_hole_corners_on_the_points_of_other_vertices(self):
         # an unwelded face fills the facet's hole with four vertices of its own (0-3) at the
         # hole's corners: addHoles merges a corner into the lowest-numbered vertex at its point,
-        # so each corner is parked away while the holes are added (runs\r5\CG2)
+        # so each corner is parked away while the holes are added
         from cgmath.geometry import MeshData
 
         t = _facet()
@@ -687,7 +686,7 @@ class TestMeshCreateHoles(_MeshCreateCase):
     def test_uv_sets_that_map_only_some_faces(self):
         # uv2 leaves the holed face 4 unmapped, uv3 maps it but not the faces before it: a set's
         # UVs are not parallel to the mesh's face-vertices (serialize raised IndexError on uv2,
-        # and gave uv3 the wrong hole UVs: runs\r5\CG2\verify)
+        # and gave uv3 the wrong hole UVs)
         t = _grid()
         for uv_set, faces in (("uv2", "f[0:3]"), ("uv3", "f[4:8]")):
             cmds.polyUVSet(t, create=True, uvSet=uv_set)
@@ -732,14 +731,13 @@ class TestMeshCreateHoles(_MeshCreateCase):
 
 
 # ---------------------------------------------------------------------------------------------
-#  The data's shading (round features s7, F1, and addition A of 2026-10-15): the
-#  normals bring back the hard edges and locked normals. On v2.0.0a5 a created cube was all
-#  smooth (runs\features\saveload\probes P2).
+#  The data's shading: the normals bring back the hard edges and locked normals. On
+#  v2.0.0a5 a created cube was all smooth.
 #
-#  Since the decisions of 2026-11-11 `serialize` stores a mesh's normals only when its
-#  points do not give them (a locked normal): a cube's data holds its 12 hard edges
-#  (``hard_edges``) and no normals, a smooth sphere's neither. The tests of what stored normals
-#  bring back take them under `_stored`; the data as it is written is test_fu_hard_edges's.
+#  `serialize` stores a mesh's normals only when its points do not give them (a locked
+#  normal): a cube's data holds its 12 hard edges (``hard_edges``) and no normals, a smooth
+#  sphere's neither. The tests of what stored normals bring back take them under `_stored`;
+#  the data as it is written is test_fu_hard_edges's.
 # ---------------------------------------------------------------------------------------------
 
 
@@ -937,8 +935,7 @@ class TestMeshCreateShading(_MeshCreateCase):
 class TestMeshCreateShadingCost(MayaTestCase):
     """The budget of the shading restore: at most 1.5x the create of the same data without
     its shading (v2.0.0a5's create, which used no normals), on a mostly smooth 20k-face mesh
-    (runs\\features\\saveload\\probes\\p7_perf.py's: 800 hard edges of 39,800), from its
-    stored normals and from the hard edges it names."""
+    (800 hard edges of 39,800), from its stored normals and from the hard edges it names."""
 
     TEST_START_NEW_SCENE = True
 

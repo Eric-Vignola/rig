@@ -113,7 +113,7 @@ class TestFourByFour(MayaTestCase):
 
 class TestFourByFourValue(MayaTestCase):
     """Lock the fourByFourMatrix row wiring (which input vec3 lands in
-    which matrix row) so the C901 restructure can't silently scramble it.
+    which matrix row) so a restructure can't silently scramble it.
     """
 
     TEST_START_NEW_SCENE = True
@@ -148,8 +148,7 @@ class TestFourByFourValue(MayaTestCase):
 class TestAim(MayaTestCase):
     """``matrix.aim`` -- build an orthonormal orientation matrix from an aim +
     up vector via an ``aimMatrix`` node. This is the lone vector->orientation
-    constructor (migrated from the old ``vector.to_matrix`` in the Model-A
-    rescope); euler / quaternion forms are ``to_euler(aim(...))`` /
+    constructor; euler / quaternion forms are ``to_euler(aim(...))`` /
     ``to_quaternion(aim(...))``."""
 
     TEST_START_NEW_SCENE = True
@@ -219,8 +218,8 @@ class TestAdd(MayaTestCase):
         self.assertEqual(cmds.nodeType(str(result).split(".")[0]), "wtAddMatrix")
 
     def test_add_weights_are_one_for_all_or_one_each(self):
-        # rig's one broadcast rule (decision 3A): a shorter list held its last weight,
-        # and a longer one added the last matrix again with each weight left over
+        # rig's one broadcast rule: a shorter list does not hold its last weight, nor
+        # does a longer one add the last matrix again with each weight left over
         import rig
 
         a, b, c = (Node.create("transform", name=n) for n in "abc")
@@ -513,7 +512,6 @@ class TestBlendValue(MayaTestCase):
         # rotateY: quaternion-slerp(0deg, 90deg, 0.3) = 27deg (constant angular velocity)
         self.assertAlmostEqual(rot[1], 27.0, places=2)
         # scaleX: ``blendMatrix`` uses LINEAR scale => lerp(1, 3, 0.3) = 1.6
-        # (the old ``slerp`` used exponential lerp = ``3 ** 0.3``).
         self.assertAlmostEqual(scale[0], 1.6, places=3)
         self.assertAlmostEqual(scale[1], 1.0, places=3)
 
@@ -549,7 +547,7 @@ class TestNormalizeValue(MayaTestCase):
 
 
 # --------------------------------------------------------------------- #
-#  v3.A -- matrix decomposition / extraction helpers
+#  matrix decomposition / extraction helpers
 # --------------------------------------------------------------------- #
 
 
@@ -740,7 +738,7 @@ class TestMatrixDistValue(MayaTestCase):
 
 
 # --------------------------------------------------------------------- #
-#  v4.J -- container + published-attribute wrap (third_party.rig style)
+#  container + published-attribute wrap
 # --------------------------------------------------------------------- #
 
 
@@ -894,7 +892,7 @@ class TestMatrixOneNode(MayaTestCase):
 
 class TestMatrixAll(MayaTestCase):
     """``matrix``'s public surface is the matrix-specific construction /
-    decomposition / arithmetic / extraction ops PLUS the cross-type ops, now
+    decomposition / arithmetic / extraction ops PLUS the cross-type ops,
     exposed as public per-type functions (also reachable through the
     top-level dispatch verbs)."""
 
@@ -933,9 +931,9 @@ class TestMatrixAll(MayaTestCase):
             self.assertTrue(hasattr(m, name), f"matrix.{name} missing")
 
     def test_cross_type_ops_public(self):
-        # The cross-type ops are now PUBLIC per-type funcs on matrix
+        # The cross-type ops are PUBLIC per-type funcs on matrix
         # (callable directly), in addition to the top-level dispatch verbs.
-        # The old ``_``-prefixed impl names are gone.
+        # The ``_``-prefixed impl names are gone.
         for name in (
             "inverse",
             "lerp",
@@ -1047,8 +1045,8 @@ class TestMatrixPow(MayaTestCase):
 
 class TestMatrixInterpExtrapolation(MayaTestCase):
     """``matrix.blend`` / ``matrix.pow`` extrapolate past the [0, 1]
-    weight range -- no clamp on ``blendMatrix.envelope``. Pins the
-    coverage gap flagged in review: linear translate ``lerp(0, 10, 1.5) = 15``.
+    weight range -- no clamp on ``blendMatrix.envelope``. Pins linear
+    translate ``lerp(0, 10, 1.5) = 15``.
     """
 
     TEST_START_NEW_SCENE = True
@@ -1081,8 +1079,8 @@ class TestMatrixInterpExtrapolation(MayaTestCase):
 
 
 class TestSpineExampleRegression(MayaTestCase):
-    """End-to-end regression for the slerp(orientation-only) / blend(TRS)
-    refactor: the ``rail_spine_simple`` example must still build cleanly.
+    """End-to-end regression for slerp(orientation-only) / blend(TRS): the
+    ``rail_spine_simple`` example must build cleanly.
     It turns each rider's up vector by its share of one quaternion
     (``quaternion.pow``, a ``quatSlerp``), so this proves the public surface
     is intact for downstream rigs. The other tests pin the two rails' end

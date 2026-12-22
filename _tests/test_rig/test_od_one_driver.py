@@ -1,4 +1,4 @@
-"""One driver per channel (the decision, 2026-10-16).
+"""One driver per channel.
 
 Maya takes a compound connected whole and an input on one of its children at once (``c.t``
 into ``g.t`` and ``d.ty`` into ``g.tx``: Maya's setKeyframe on ``g.tx`` makes it, so do older
@@ -6,21 +6,17 @@ scenes and raw cmds), and resolves such a double drive by the reader's pull path
 and the evaluation manager read the leaf, getAttr, MPlug, rig's get() and bakeResults read the
 compound. rig keeps one driver per channel, so the leaf supersedes in the graph itself:
 
-* a child write over a compound connected whole splits the whole input first (as before);
+* a child write over a compound connected whole splits the whole input first;
 * ``compound << plug`` and ``compound << None`` also remove the inputs its children have of
-  their own (as ``compound << [values]`` already did), logged at INFO;
+  their own (as ``compound << [values]`` does), logged at INFO;
 * an existing double is normalised by any write to a leaf, a value included: the whole input
   is split, the written leaf's own input replaced, and a sibling with an input of its own
-  keeps it (the leaf one) and takes no part of the whole wire. On 3e34727 a value over such a
-  leaf removed its own input and then raised "locked or connected" (a half edit). Re-pinned
-  by the kept-driver rule (2026-12-17): a value over a leaf whose own input is one Maya's
-  setAttr takes a value over (a key, `TestMayasSetKeyframe`) follows Maya, the set is taken
-  and nothing is removed; over a plain connection it normalises as above;
+  keeps it (the leaf one) and takes no part of the whole wire. Under the kept-driver rule, a
+  value over a leaf whose own input is one Maya's setAttr takes a value over (a key,
+  `TestMayasSetKeyframe`) follows Maya, the set is taken and nothing is removed; over a plain
+  connection it normalises as above;
 * every such statement is one undo step, and its undo gives back the original state, the
   double included.
-
-Negative control: on 3e34727 (runs\\features\\onedriver\\negctl.txt) 14 of the 15 tests fail; the
-guard ``test_a_list_into_the_compound_is_unchanged`` passes there too.
 """
 
 import logging
@@ -138,7 +134,7 @@ class TestACompoundWrite(_OneDriver):
         self.each_route(body)
 
     def test_none_after_a_split(self):
-        """``g.t << None`` frees every channel (it left the per-child wires)."""
+        """``g.t << None`` frees every channel."""
         def body():
             c, g, d = _wired()
             g.tx << d.tz
@@ -195,7 +191,7 @@ class TestACompoundWrite(_OneDriver):
         self.each_route(body)
 
     def test_a_list_into_the_compound_is_unchanged(self):
-        """guard: ``g.t << [1, 2, 3]`` replaced each channel's input already (3e34727 too)."""
+        """guard: ``g.t << [1, 2, 3]`` replaces each channel's input."""
         def body():
             c, g, d = _wired(double=(("tx", "d.ty"),))
             g.t << [1, 2, 3]
@@ -296,9 +292,8 @@ class TestAnExistingDouble(_OneDriver):
 
     def test_a_split_that_cannot_be_made_changes_nothing(self):
         """``c.r`` into ``g.t`` (a unitConversion) and a double on g.tx: a value or a plug on
-        g.tx raises naming ``g.t << None`` before any edit (3e34727 removed d.ty first, then
-        raised for a value, and left the double for a plug). ``g.tx << None`` removes d.ty
-        only: the whole wire is then g.tx's one driver (OD_FIX: 773641c refused it too)."""
+        g.tx raises naming ``g.t << None`` before any edit. ``g.tx << None`` removes d.ty
+        only: the whole wire is then g.tx's one driver."""
         def body():
             c, g, d = _cube("c"), _cube("g"), _cube("d")
             cmds.connectAttr("c.r", "g.t")
@@ -335,12 +330,10 @@ class TestMayasSetKeyframe(_OneDriver):
         return c, g, d, curve
 
     def test_a_value(self):
-        """Re-pinned by the kept-driver rule (2026-12-17; it split the whole wire and removed
-        the curve before; 3e34727 removed the curve and raised "locked or connected"): Maya's
-        setAttr takes ``g.tx << 5`` over the key, under the whole wire too, so the set
-        follows Maya and removes nothing (two drivers, as Maya's setKeyframe left them). g.tx
-        reads 5 until the next evaluation, then the whole wire's 4: getAttr reads the
-        compound (see the module's note). One undo step."""
+        """The kept-driver rule: Maya's setAttr takes ``g.tx << 5`` over the key, under the
+        whole wire too, so the set follows Maya and removes nothing (two drivers, as Maya's
+        setKeyframe left them). g.tx reads 5 until the next evaluation, then the whole wire's
+        4: getAttr reads the compound (see the module's note). One undo step."""
         def body():
             c, g, d, curve = self.keyed()
             wiring = _connections("g")
@@ -357,7 +350,7 @@ class TestMayasSetKeyframe(_OneDriver):
 
     def test_the_same_keys(self):
         """``g.tx << AnimCurve`` with the keys the curve holds keeps the curve and splits the
-        whole wire (3e34727 replaced the curve with c.tx: the keys were lost)."""
+        whole wire."""
         def body():
             c, g, d, curve = self.keyed()
             state0 = self.scene_state()

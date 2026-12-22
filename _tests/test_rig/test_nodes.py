@@ -9,7 +9,7 @@ from rig._tests._base import MayaTestCase
 
 
 class TestNodesFactories(MayaTestCase):
-    """v4.D: PEP 562 lazy factories for every Maya node type."""
+    """PEP 562 lazy factories for every Maya node type."""
 
     TEST_START_NEW_SCENE = True
 
@@ -26,8 +26,7 @@ class TestNodesFactories(MayaTestCase):
         self.assertEqual(cmds.getAttr(f"{n}.operation"), 2)
 
     def test_create_with_compound_attr_via_dsl_inject(self):
-        # DSL << handles compound vectors -- Eric's raw setAttr version
-        # would have to handle this manually.
+        # DSL << handles compound vectors.
         n = nodes.transform(name="cube1", translate=[1, 2, 3])
         self.assertIsInstance(n, Node)
         self.assertAlmostEqual(cmds.getAttr("cube1.tx"), 1.0)
@@ -36,7 +35,7 @@ class TestNodesFactories(MayaTestCase):
 
     def test_create_kwargs_are_consumed_not_setattr(self):
         # name / parent / skipSelect / container should NOT be interpreted as
-        # attribute setters -- they're createNode kwargs. (NC3: shared= is
+        # attribute setters -- they're createNode kwargs. (shared= is
         # refused, so s= is the scale attribute; test_r4b_create pins both.)
         n = nodes.transform(name="foo")
         self.assertEqual(str(n), "foo")

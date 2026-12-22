@@ -21,7 +21,7 @@ from rig.nodetypes.dg_node import DGNode
 
 
 # a tag-name token carrying at least one glob wildcard ('to*', '*top', 'a*b', 'ab.c*'):
-# Maya reads '.' and ':' as part of a name in an expression (runs/r5/REBIND/probe_dot.txt)
+# Maya reads '.' and ':' as part of a name in an expression
 _GLOB_TOKEN_RE = re.compile(r"[A-Za-z0-9_.:*]*\*[A-Za-z0-9_.:*]*")
 
 
@@ -92,7 +92,7 @@ class Deformer(DGNode):
         return [_cast(x.split(".", 1)[0]) for x in geom]
 
 
-# the public names (decision 2026-10-17: import leaks hidden)
+# the public names (import leaks hidden)
 __all__ = [
     "Deformer",
     "tag_references",

@@ -461,7 +461,6 @@ class TestLists(_Case):
         super().setUp()
         # the reference is rig's network (fuse off, even under the option), built without
         # containers: rig's own network of a List in one can fail to connect
-        # (rig_network_fixes_todo.md, item 8)
         set_options(fuse=False, create_containers=False)
 
     def inputs(self):
@@ -1174,7 +1173,7 @@ class TestEveryFunction(_MatrixCase):
 
     def test_a_list_selector_is_one_choice_per_row(self):
         """rail_spine's per-control up axis: one choice per selector, the tokens shared (rig's
-        network makes one node per row, feat/network-fixes)"""
+        network makes one node per row)"""
         tokens    = [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
         selectors = lambda: [self.a.k, self.a.w * 4, self.b.tx - 0.5]        # 2, 1, 0
         network, fused, made = self.both(
@@ -1989,7 +1988,7 @@ class TestReuse(_Case):
 
 
 class TestRigFunctions(_Case):
-    """rig's own functions fuse inside (decision 5): their bodies run on fused values"""
+    """rig's own functions fuse inside: their bodies run on fused values"""
 
     def setUp(self):
         super().setUp()
@@ -2364,8 +2363,8 @@ class TestScopes(_Case):
 
     def test_rail_spines_riders_keep_their_names_under_the_option(self):
         """the example's rider blocks are named unlike its joints: a block's node takes the
-        block's name, numbered as Maya numbers any name (``rider``, ``rider2`` ... took the
-        joints' numbers, which became ``rider1``, ``rider3``, ``rider6`` ...)"""
+        block's name, numbered as Maya numbers any name (``rider``, ``rider2`` ... would take
+        the joints' numbers, which would become ``rider1``, ``rider3``, ``rider6`` ...)"""
         from rig.examples import rail_spine
         joints = []
         for fused in (False, True):
@@ -2602,7 +2601,7 @@ class TestGuards(_Case):
     def test_between_fused_nodes_nothing_is_altered(self):
         """a fused node reads another's value off its raw twin (``scalarRaw[]`` ...), which is
         not guarded: an inf one node computes is an inf for the next, and a clamp of it its
-        bound, whichever node rig placed it in (the guarded output gave the next node 0)"""
+        bound, whichever node rig placed it in (the guarded output would give the next node 0)"""
         self.linked()
         self.assertEqual(sorted(self.fused_nodes()), ["first", "later"])
         self.assertEqual(cmds.listConnections("later.scalarIn", source=True, plugs=True),

@@ -3,8 +3,8 @@ from rig import Node
 from rig.nodetypes import Mesh, ObjectSet, ShadingEngine
 from rig._tests._base import MayaTestCase, default_shader
 
-# ShadingEngine.assign is private (_assign) since the decision of 2026-10-17
-# (one way only: x << sg / x << material); these tests drive the private helper.
+# ShadingEngine.assign is private (_assign; one way only: x << sg / x << material);
+# these tests drive the private helper.
 
 
 def _cube(name: str) -> tuple[str, str]:
@@ -85,9 +85,9 @@ class TestShadingEngine(MayaTestCase):
         self.assertIs(type(Node(ShadingEngine.DEFAULT) >> None), ShadingEngine)
         self.assertIs(type(Node.create("shadingEngine", name="viaFactorySG")), ShadingEngine)
 
-        # re-pinned (round 4b NC2): ObjectSet(sg) refers to the engine, the
-        # most derived class (an engine is an objectSet), so it equals
-        # ShadingEngine(sg) and Node(sg) (it was an ObjectSet wrapper, unequal)
+        # ObjectSet(sg) refers to the engine, the most derived class (an engine
+        # is an objectSet), so it equals ShadingEngine(sg) and Node(sg) (it was
+        # an ObjectSet wrapper, unequal)
         name = self.sg_a.get_name()
         self.assertEqual(ShadingEngine(name), Node(name))
         self.assertIs(type(ObjectSet(name)), ShadingEngine)
@@ -266,9 +266,8 @@ class TestShadingEngine(MayaTestCase):
 
     def test_get_or_create_guard(self):
         """Historical id (v2.0.0a2): pinned ObjectSet / ShadingEngine.get_or_create's
-        type guard; it now pins their define (get_or_create's replacement, round 4b
-        NC4): a node of another type at the key is a NodeTypeError (a TypeError),
-        nothing made."""
+        type guard; it pins their define (get_or_create's replacement): a node of
+        another type at the key is a NodeTypeError (a TypeError), nothing made."""
         plain  = cmds.sets(empty=True, name="plain")
         before = cmds.ls()
         with self.assertRaisesRegex(TypeError, "transform"):
@@ -285,7 +284,7 @@ class TestShadingEngine(MayaTestCase):
 
     def test_get_or_create_namespace(self):
         """Historical id (v2.0.0a2): pinned ObjectSet.get_or_create in the current
-        namespace; it now pins ObjectSet.define there (round 4b NC4)."""
+        namespace; it pins ObjectSet.define there."""
         cmds.namespace(add="ns")
         cmds.namespace(set="ns")
         try:

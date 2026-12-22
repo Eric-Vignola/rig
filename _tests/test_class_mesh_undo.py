@@ -1,20 +1,20 @@
-"""Undo of rig's mesh edits (round U2, step S3).
+"""Undo of rig's mesh edits.
 
 Every mesh edit is one undo step through rig's plug-in command
 (``rig.plugins._run_undoable``): ``Mesh.set_points``, the UV set edits
 (``add_uv_set``, ``rename_uv_set``, ``delete_uv_set``, ``set_uv_data``) and the colour
 set edits (``add_color_set``, ``ColorSet.set_data``, ``ColorSet.delete``). Each
 is API only, sets included (never ``polyUVSet`` / ``polyColorSet``, whose undo beside
-API data edits and a later vertex edit restores broken sets: runs\\rU2\\S3\\probe).
-The user's own polyUVSet / polyColorSet beside them: TestNativeSetEditsBesideRig and
-TestSetElementsAndLinks (round U2, FIX: runs\\rU2\\FIX).
+API data edits and a later vertex edit restores broken sets). The user's own
+polyUVSet / polyColorSet beside them: TestNativeSetEditsBesideRig and
+TestSetElementsAndLinks.
 
 Undo tests check the scene (``rig._tests._undo``), never ``cmds.undo()``'s return
 value. The walks run on a history-free cube, one with vertex tweaks, one with
 construction history and a skinned one where the edit is exact there.
 """
 
-# re-pinned throughout (decision 2026-10-16, a ColorSet is a scene handle: get_data() / set_data(colours) / get_name() replace the data property and name)
+# a ColorSet is a scene handle: get_data() / set_data(colours) / get_name() replace the data property and name
 
 import ast
 import inspect
@@ -513,10 +513,9 @@ class TestUVSetUndo(_UndoCase):
 
 
 class TestUVSetEditsThenVertexEdits(_UndoCase):
-    """The round-U review's blockers 24 / 25 (runs\\rU\\review_undo\\repro_sets_points.py):
-    a UV set rename or delete after rig's UV data, then a vertex edit (rig's or the
-    user's), undoes and redoes exactly (history-free meshes; with polyUVSet the undo
-    left the set unassigned, or crashed Maya on a later API write)."""
+    """A UV set rename or delete after rig's UV data, then a vertex edit (rig's or
+    the user's), undoes and redoes exactly (history-free meshes; with polyUVSet the
+    undo left the set unassigned, or crashed Maya on a later API write)."""
 
     def test_set_uv_data_rename_path_then_vertex_edits(self):
         for kind in HISTORY_FREE:
@@ -657,8 +656,8 @@ class TestColorSetUndo(_UndoCase):
                 self.assertEqual(mesh.get_fn_set().currentColorSetName(), "pre")
 
     def test_add_data_delete_then_vertex_edits(self):
-        # the round-U review's blocker 25, colour half (with polyColorSet -delete the
-        # undo lost the colours, then crashed Maya in the colour data's undo)
+        # the colour half of TestUVSetEditsThenVertexEdits (with polyColorSet -delete
+        # the undo lost the colours, then crashed Maya in the colour data's undo)
         for kind in MESH_KINDS:
             with self.subTest(kind):
                 cmds.file(new=True, force=True)
@@ -691,7 +690,7 @@ class TestColorSetUndo(_UndoCase):
                     self.assertEqual(self.redo_all(), 6)
                     self.assertEqual(self.state(mesh), after, f"{kind}: redo_all {cycle}")
                 # the held Mesh and ColorSet still answer
-                # re-pinned (decision 2026-10-16, the predicate guard): a method
+                # the predicate guard: a method
                 self.assertTrue(cs.is_valid())
                 self.assertTrue(np.allclose(cs.get_data(), blue))
                 self.assertEqual([c.get_name() for c in mesh.get_color_sets()], ["cs1", "cs2"])
@@ -757,10 +756,9 @@ def link_uv_set(mesh, uv_set):
 
 class TestNativeSetEditsBesideRig(_UndoCase):
     """The user's polyUVSet / polyColorSet (the UV / Color Set Editors) beside rig's
-    set edits on a history-free mesh (the round-U2 FIX review's blockers,
-    runs\\rU2\\review_undo). Maya undoes its own set commands by element and by
-    swapping the mesh's sets, but not those of the mesh's cached input (made by a
-    vertex edit): rig's set edits sync that input first (an API write crashed
+    set edits on a history-free mesh. Maya undoes its own set commands by element
+    and by swapping the mesh's sets, but not those of the mesh's cached input (made
+    by a vertex edit): rig's set edits sync that input first (an API write crashed
     Maya), and keep each set's uvSet[] / colorSet[] element."""
 
     def test_a_native_uv_set_delete_then_a_vertex_edit(self):
@@ -869,9 +867,9 @@ class TestNativeSetEditsBesideRig(_UndoCase):
 
 class TestSetElementsAndLinks(_UndoCase):
     """A set keeps its uvSet[] / colorSet[] element through rig's undo and redo, and
-    the element its connections (a uvLink to a texture). The round-U2 FIX review's
-    blocker: delete_uv_set's undo dropped the links of the set and of every later
-    set, and each cycle moved the sets to new elements."""
+    the element its connections (a uvLink to a texture). delete_uv_set's undo
+    dropped the links of the set and of every later set, and each cycle moved the
+    sets to new elements."""
 
     def build(self):
         cube = make_mesh()

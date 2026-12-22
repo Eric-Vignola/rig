@@ -1,5 +1,5 @@
-"""Round 6 S7 (rig_round6_plan item 10): the memo key of a plug of a DG node object reads
-its node identity (``(uuid, hashCode)``) once per statement.
+"""The memo key of a plug of a DG node object reads its node identity (``(uuid, hashCode)``)
+once per statement.
 
 `rig._internal.memoize._named_dg_identity` keeps the identity it read in
 ``journal.NODE_IDS`` while a statement is open, keyed by the node object (the object is
@@ -17,8 +17,8 @@ with the identity read afresh (`_fresh`): the two must always be equal, or raise
   (``user_call``), through ``cmds_edit.rename`` inside the statement; a plain rename.
 * ``TestDeleteAndRecreate``: a node deleted and a new node made in one statement (with
   Maya's hashCode reuse forced), and a node deleted to the undo queue.
-* ``TestReference``: a referenced node unloaded and reloaded inside one statement
-  (the D1 case): the old node object's key raises as the fresh one does.
+* ``TestReference``: a referenced node unloaded and reloaded inside one statement:
+  the old node object's key raises as the fresh one does.
 * ``TestClearPoints``: the Undo / Redo and scene callbacks, ``outside``.
 * ``TestMemoHit``: ``@memoize`` across a uuid change inside a user callback.
 """
@@ -230,7 +230,7 @@ class TestDeleteAndRecreate(_Case):
 
 class TestReference(_Case):
     def test_unload_and_reload_inside_a_statement(self):
-        """The D1 case: a referenced node keyed, its reference unloaded and reloaded in
+        """A referenced node keyed, its reference unloaded and reloaded in
         the same statement. The old node object's key raises as its fresh one does; a new
         node object of the reloaded node is keyed afresh."""
         folder = tempfile.mkdtemp(prefix="rig_s7_")

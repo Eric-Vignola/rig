@@ -1,8 +1,8 @@
 """
 Shader conversion: the engine behind ``mat.astype(Phong)`` (or
-``mat.astype("phong")``), which converts the node object IN PLACE
-(decision 2026-10-22, option A) and returns it. Its report, :class:`Conversion`,
-lives in ``rig.nodetypes.material_node`` (exported from ``rig.nodetypes``).
+``mat.astype("phong")``), which converts the node object IN PLACE and
+returns it. Its report, :class:`Conversion`, lives in
+``rig.nodetypes.material_node`` (exported from ``rig.nodetypes``).
 
 Maya has no node-type mutation. Its own Attribute Editor "Type" dropdown is
 ``createNode`` + MEL ``replaceNode`` + ``delete``: a brand-new node, the
@@ -933,11 +933,10 @@ def _run(scan: _Scan, park: bool, attrs: dict, node: Any) -> str:
 # ---------- The in-place re-point ---------------------------------------- #
 #
 # Maya cannot change a node's type, so a conversion builds a new node; the
-# object it was called on is then re-pointed to that node (decision
-# 2026-10-22, option A): its node state and its class. The swap is an edit of
-# rig's undo command (``rigUndoableAPICommand``), inside the conversion's
-# chunk, so the one undo step of the conversion swaps the object back and its
-# redo forward again.
+# object it was called on is then re-pointed to that node: its node state and
+# its class. The swap is an edit of rig's undo command
+# (``rigUndoableAPICommand``), inside the conversion's chunk, so the one undo
+# step of the conversion swaps the object back and its redo forward again.
 #
 # Each incarnation (the old node, the new one) keeps a stand-in object of its
 # class that holds its state while the object holds the other one. A plug

@@ -1,7 +1,7 @@
-"""Round 5, step A6: small items.
+"""The Choice hook's selector read, and lazy child caches.
 
-* CR-12: the Choice node class's data type hook reads the selector's value from
-  its plug (``MPlug.asInt``) where it called ``selector.get()``, whose
+* The Choice node class's data type hook reads the selector's value from
+  its plug (``MPlug.asInt``) instead of calling ``selector.get()``, whose
   ``getAttr -type`` probe (a long is never geometry) and ``getAttr`` read the
   same int: ``MPlug.asInt`` evaluates the plug at the current time as getAttr
   does, connected or not. The node is valid when ``data_type`` calls the hook
@@ -12,8 +12,7 @@
   (``Attribute.child``, a child by name) are made on first use instead of with
   every attr, two dicts fewer per plug (about 50,000 per rail_spine build).
   They are read through ``__dict__``, so an absent one never reaches
-  ``__getattr__``; a name lookup fills both, over earlier ``child(i)`` entries,
-  as before.
+  ``__getattr__``; a name lookup fills both, over earlier ``child(i)`` entries.
 
 Tests:
 
@@ -21,15 +20,15 @@ Tests:
   range; driven by a long, a double with fractions and halves, an angle through
   a unitConversion, time1, an anim curve between and beyond its keys, an
   expression; locked; muted) the hook's answer and ``output.data_type`` equal
-  the ``get()`` route's (ee03336's hook, copied here), and the plug's int is
-  ``get()``'s; the hook makes no ``getAttr`` call on the selector (ee03336: a
-  type and a value query); a direct call on a deleted and on a freed node raises
+  the ``get()`` route's (the hook through ``get()``, copied here), and the
+  plug's int is ``get()``'s; the hook makes no ``getAttr`` call on the
+  selector; a direct call on a deleted and on a freed node raises
   what the ``get()`` route raises, and the undo answers again.
 * ``TestLazyChildCaches``: no constructor makes the caches; ``child`` makes the
   index cache and a name lookup both, each attr its own; a name lookup fills
   the index cache over an earlier ``child(i)`` entry; a cached child is
   returned again; a non-compound, a missing name and an unhashable index raise
-  as before and make no name cache; the copy ``_full_name_buffer`` makes of a
+  and make no name cache; the copy ``_full_name_buffer`` makes of a
   fresh attr (an instanced owner) holds no cache and is the attr kept; a
   ``copy.copy`` of a plug made before any child lookup makes its own caches.
 * ``TestTheChildLookupsOfEe03336``: child lookups (by name, by index, twice,
@@ -37,10 +36,9 @@ Tests:
   indices) on DG, DAG, instanced, dynamic, element, array, message and generic
   plugs, through a node's ``Plug``, ``find_attr``'s Attribute and owner-less
   plugs, and on held plugs across a delete, its undo and a new scene, give
-  what ee03336 gave (``r5_small_oracle_ee03336.json`` beside this file, written
-  by ``runs\\r5\\A6\\gen_oracle.py`` running ``_child_outcomes`` on the snapshot
-  of ee03336): the result (type, str buffer, name, owner, handles, MPlug name)
-  or the error with its whole chain, and which results are the same object.
+  what ``r5_small_oracle_ee03336.json`` beside this file holds: the
+  result (type, str buffer, name, owner, handles, MPlug name) or the error
+  with its whole chain, and which results are the same object.
 """
 
 import copy
@@ -87,19 +85,18 @@ def _outcome(func):
 
 
 # --------------------------------------------------------------------------- #
-#  CR-12: the Choice hook
+#  the Choice hook
 # --------------------------------------------------------------------------- #
 
 
 def _old_hook(self, attr):
-    """Choice's hook as ee03336 wrote it: the selector through ``get()``."""
+    """Choice's hook with the selector read through ``get()``."""
     if attr.get_name() == "output":
         sel_id  = self.find_attr("selector").get()
         in_attr = self.find_attr(f"input[{sel_id}]", quiet=True)
         if in_attr is not None:
             src_attr = _base._connected_attrs(in_attr, src=True, dst=False, first_only=True)
-            # (re-pinned, decision 8A, 2026-10-17: a plug has no truth value;
-            # the hook tests `is not None`, as here)
+            # (a plug has no truth value; the hook tests `is not None`, as here)
             if src_attr is not None:
                 return src_attr.get_data_type()
     elif attr.get_name().startswith("input"):
@@ -198,7 +195,7 @@ class TestTheChoiceHook(UndoWalk, MayaTestCase):
                     _outcome(lambda: Choice._attr_data_type_fallback(node, output)),
                     _outcome(lambda: _old_hook(node, output)),
                 )
-                # through data_type, from a fresh plug, against the old hook in
+                # through data_type, from a fresh plug, against `_old_hook` in
                 # its place
                 new = _outcome(lambda: Node("ch").output.get_data_type())
                 with mock.patch.object(Choice, "_attr_data_type_fallback", _old_hook):
@@ -218,19 +215,18 @@ class TestTheChoiceHook(UndoWalk, MayaTestCase):
     def test_the_hook_reads_the_selector_without_getattr(self):
         _choice_scene()
         cmds.setAttr("ch.selector", 1)
-        # re-pinned in place (round 6 S4): the hook path is measured with the
-        # rule that answers a choice output from its source's static entry off
+        # the hook path is measured with the rule that answers a choice output
+        # from its source's static entry off
         with mock.patch.object(_base, "_CHOICE", None), \
                 mock.patch.object(cmds, "getAttr", wraps=cmds.getAttr) as probe:
             typ = Node("ch").output.get_data_type()
         self.assertEqual(typ, "doubleLinear")
-        # only data_type's own query (ee03336: then a type and a value query of
-        # ch.selector, get()'s); its answer, "typed", is what runs the hook
+        # only data_type's own query; its answer, "typed", is what runs the hook
         self.assertEqual(
             [(call.args, call.kwargs) for call in probe.call_args_list],
             [(("ch.output",), {"type": True})],
         )
-        # with the rule (S4), the source's static entry the hook filled answers
+        # with the rule, the source's static entry the hook filled answers
         with mock.patch.object(cmds, "getAttr", wraps=cmds.getAttr) as probe:
             self.assertEqual(Node("ch").output.get_data_type(), "doubleLinear")
         self.assertEqual(probe.call_args_list, [])
@@ -352,7 +348,7 @@ class TestLazyChildCaches(MayaTestCase):
         self.assertIs(attr.child(0), early)
         by_name = attr.input1X
         # the name lookup built every child again and filled the index cache
-        # over the earlier entry (as ee03336 did)
+        # over the earlier entry
         self.assertIsNot(by_name, early)
         self.assertIs(attr.child(0), by_name)
         self.assertIs(attr.input1X, by_name)
@@ -366,8 +362,7 @@ class TestLazyChildCaches(MayaTestCase):
     def test_errors_and_non_compounds_as_before(self):
         self._scene()
         scalar = Attribute("md.input1X")
-        # re-pinned (decision 2026-10-16, the property ban): AttributeError,
-        # so hasattr answers (it was TypeError 'Plug is not a compound parent')
+        # AttributeError, so hasattr answers
         with self.assertRaisesRegex(
             AttributeError, r"^md\.input1X is not a compound: it has no child 'input1Y'\.$"
         ):
@@ -423,8 +418,8 @@ class TestLazyChildCaches(MayaTestCase):
             self.assertNotIn(IDS, vars(each))
 
     def test_a_copy_of_a_fresh_plug_makes_its_own(self):
-        # ee03336's copy shared the original's (then empty) caches; both are made
-        # on first use now, so each makes its own. The lookups answer alike
+        # the caches of the plug and of its copy are made on first use, so each
+        # makes its own. The lookups answer alike
         self._scene()
         plug = Node("md").input1
         dup  = copy.copy(plug)
@@ -432,14 +427,14 @@ class TestLazyChildCaches(MayaTestCase):
         self.assertEqual(str(dup.input1X), str(plug.input1X))
         self.assertEqual(dup.input1X.get_mplug(), plug.input1X.get_mplug())
         self.assertIsNot(vars(dup)[NAMES], vars(plug)[NAMES])
-        # a copy made once the caches exist shares them, as before
+        # a copy made once the caches exist shares them
         again = copy.copy(plug)
         self.assertIs(vars(again)[NAMES], vars(plug)[NAMES])
 
 
 # --------------------------------------------------------------------------- #
-#  The child lookups, against ee03336 (`_child_outcomes` runs there too: public
-#  API, and the plug state both sides keep)
+#  The child lookups, against the oracle (`_child_outcomes`: the public API, and
+#  the plug state the oracle keeps)
 # --------------------------------------------------------------------------- #
 
 # (node, path, its first and last child's long names) of the plugs looked up
@@ -527,8 +522,8 @@ def _result(value, node):
     mplug = None
     try:
         # rig's private name reader: it raises "... already deleted!" for a plug
-        # of a deleted or freed node, as str() did at ee03336 (decision 6C,
-        # 2026-10-17: str() is the marked name now), so the MPlug is never read then
+        # of a deleted or freed node, as str() does in the oracle (str() is the
+        # marked name), so the MPlug is never read then
         name  = _name_of(value)
         mplug = state.get("_mplug")
     except Exception as error:  # noqa: BLE001 - the error is the thing compared
@@ -661,18 +656,17 @@ def _child_outcomes():
     return table
 
 
-# ee03336's outcomes (runs\r5\A6\gen_oracle.py on its snapshot)
+# the recorded outcomes
 _ORACLE_PATH = os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "r5_small_oracle_ee03336.json"
 )
 
 
 def _non_compound_repinned(expected, got):
-    """`expected` (an ee03336 outcome) with its non-compound lookup error re-pinned
-    (decision 2026-10-16, the property ban): a bare Attribute's name lookup
-    on a non-compound raises AttributeError, so ``hasattr`` answers, where it
-    raised TypeError 'Plug is not a compound parent'; the message is `got`'s
-    when it says so."""
+    """`expected` (an outcome of the oracle) with its non-compound lookup error
+    adjusted: a bare Attribute's name lookup on a non-compound raises
+    AttributeError, so ``hasattr`` answers, where the oracle raises TypeError
+    'Plug is not a compound parent'; the message is `got`'s when it says so."""
     if not (expected[0] == "raises" and got[0] == "raises" and len(expected[1]) == len(got[1])):
         return expected
     chain = []
@@ -688,11 +682,11 @@ def _non_compound_repinned(expected, got):
 
 
 def _underscore_probe_repinned(case, expected, got):
-    """`expected` (an ee03336 outcome) re-pinned for a '_' name looked up on a
-    plug of a deleted or freed node (decision 2026-10-16, must-fix: a '_'
-    probe raises AttributeError, never RuntimeError, so ``hasattr`` and numpy's
-    probes answer; fix round 2026-10-16): ee03336's "already deleted!" becomes
-    `got`'s AttributeError. Any other case is `expected` as it is."""
+    """`expected` (an outcome of the oracle) adjusted for a '_' name looked up on
+    a plug of a deleted or freed node (a '_' probe raises AttributeError, never
+    RuntimeError, so ``hasattr`` and numpy's probes answer): the oracle's
+    "already deleted!" becomes `got`'s AttributeError. Any other case is
+    `expected` as it is."""
     if (
         case.endswith(": private name")
         and (" deleted:" in case or " freed:" in case)
@@ -705,7 +699,7 @@ def _underscore_probe_repinned(case, expected, got):
 
 
 class TestTheChildLookupsOfEe03336(MayaTestCase):
-    """Every child lookup of `_child_outcomes` gives what ee03336 gave."""
+    """Every child lookup of `_child_outcomes` gives what the oracle holds."""
 
     def test_every_child_lookup_as_ee03336(self):
         with open(_ORACLE_PATH) as fh:
@@ -714,11 +708,10 @@ class TestTheChildLookupsOfEe03336(MayaTestCase):
         self.assertEqual(sorted(table), sorted(oracle))
         for case in sorted(oracle):
             with self.subTest(case=case):
-                # re-pinned (decision 2026-10-16, the property ban): the
-                # non-compound lookup error (`_non_compound_repinned`)
+                # adjusted: the non-compound lookup error (`_non_compound_repinned`)
                 expected = _non_compound_repinned(oracle[case], table[case])
-                # re-pinned (decision 2026-10-16, must-fix: a '_' probe on a
-                # deleted or freed node's plug is an AttributeError)
+                # adjusted: a '_' probe on a deleted or freed node's plug is an
+                # AttributeError
                 expected = _underscore_probe_repinned(case, expected, table[case])
                 self.assertEqual(table[case], expected)
 

@@ -37,10 +37,10 @@ if TYPE_CHECKING:
 
 # a bare component tag name, as opposed to an expression ('top + side', '!top');
 # '.' is a name character, as ':' is: Maya reads 'ab.cd' as one name, also inside
-# an expression (runs/r5/REBIND/probe_dot.txt)
+# an expression
 _TAG_NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_:.]*$")
 
-# The names Maya stores as a component tag name (Maya 2025.3, runs/r5/SKIN/probe_tags*.py).
+# The names Maya stores as a component tag name (Maya 2025.3).
 # Maya trims the whitespace at the ends of the name and makes a space inside, with
 # any whitespace after it, one '_'. What is left must match this rule.
 _TAG_NAME_STORED_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(?:[.:][A-Za-z0-9_]+)*")
@@ -478,7 +478,7 @@ class Geometry(DAGNode):
         Raises:
             RuntimeError: for a referenced shape with no local deformer: Maya
                 answers no node (``['']``), as it stores no tag on a referenced
-                node (runs/r5/TAGLEFT/fix/probe_injnode.txt).
+                node.
         """
         _ensure_valid(self)
         nodes = cmds.deformableShape(type(self).get_long_name(self), tagInjectionNode=True)
@@ -1009,7 +1009,7 @@ def deformed_refusal(
     )
 
 
-# the public names (decision 2026-10-17: import leaks hidden)
+# the public names (import leaks hidden)
 __all__ = [
     "deformed_refusal",
     "Geometry",

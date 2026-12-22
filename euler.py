@@ -1,7 +1,6 @@
 """
 Euler-angle operations for the rig DSL.
 
-Direct port of Eric Vignola's ``rig/euler/euler_functions.py``.
 The one public, euler-specific operation is ``reorder`` (change an
 euler's rotate order).
 

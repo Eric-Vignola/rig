@@ -6,7 +6,7 @@ Animation curve node classes: ``AnimCurve`` (any curve) and ``AnimCurveTL`` / ``
 node on the right of ``<<`` assigns:
 
 * ``AnimCurve("pCube1_translateX")`` refers to any curve (the class of every curve type that
-  has no class of its own: the driven-key ``animCurveU*`` types for now), ``AnimCurveTL("x")``
+  has no class of its own: the driven-key ``animCurveU*`` types), ``AnimCurveTL("x")``
   to exactly that type;
 * ``AnimCurve([0, 1, 0], times=[0, 12, 24], ...)``, a call whose first argument is a sequence,
   returns KEYS, a value that writes nothing until ``plug << keys`` keys a plug (see
@@ -317,8 +317,8 @@ class AnimCurve(DGNode):
         return curve_type
 
     def _refuse_locked_plugs(self, driven: Any) -> None:
-        """D3: InjectionError, nothing changed, when this curve keys a locked plug (``driven``,
-        the MPlugs its output drives): new keys are a write to that plug, refused as
+        """InjectionError, nothing changed, when this curve keys a locked plug (``driven``, the
+        MPlugs its output drives): new keys are a write to that plug, refused as
         ``plug << AnimCurve(...)`` refuses it, even when the curve holds those keys."""
         if not driven:
             return
@@ -337,7 +337,7 @@ class AnimCurve(DGNode):
 
     def _plan_set(self, value: Any, call: str) -> Any:
         """The checked write of ``value`` into this curve (``entry.same``: it holds them).
-        A curve that keys a locked plug refuses (D3, `_refuse_locked_plugs`); the default out
+        A curve that keys a locked plug refuses (`_refuse_locked_plugs`); the default out
         tangent is a step when every plug it keys is a bool or an enum."""
         anim_keys  = _anim_keys()
         curve_type = self._timed_type(call)
@@ -445,7 +445,7 @@ class AnimCurveTT(AnimCurve):
 assert "animCurve" in _ABSTRACT_TYPES
 
 
-# the public names (decision 2026-10-17: import leaks hidden)
+# the public names (import leaks hidden)
 __all__ = [
     "AnimCurve",
     "AnimCurveTA",

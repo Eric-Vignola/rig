@@ -1,28 +1,26 @@
-"""Python ``if`` / ``else`` and DSL comparisons (decisions 7A-11A, 2026-10-17).
+"""Python ``if`` / ``else`` and DSL comparisons.
 
 Python asks a truth value once and runs one branch; a DSL comparison is only known when Maya
 evaluates it. So only the result of ``==`` / ``!=`` between two plugs has a truth value (are they
 the same Maya plug?); everything else raises a TypeError naming the way to an answer. rig never
 rewrites user code (no folding): the Script Editor and a sourced script behave the same.
 
-* `TestAComparisonWithAValue` (7A): ``plug == value`` / ``plug != value`` in ``if``, ``not``,
+* `TestAComparisonWithAValue`: ``plug == value`` / ``plug != value`` in ``if``, ``not``,
   ``and`` / ``or``, ``assert``, ``while`` and a plain-list ``in`` raises, naming ``.get()``,
   ``rig.condition(...)``, ``.equals()`` and, for a Maya attr named like a method, the method.
-* `TestTwoPlugsKeepTheirIdentity` (7A): a comparison of two plugs answers "the same plug?", so a
-  plain list's ``in`` / ``index`` / ``remove``, a dict and a set work as before.
-* `TestAPlugHasNoTruthValue` (8A): a plain plug, a typed Attribute (a `find_attr` result) and
+* `TestTwoPlugsKeepTheirIdentity`: a comparison of two plugs answers "the same plug?", so a
+  plain list's ``in`` / ``index`` / ``remove``, a dict and a set work.
+* `TestAPlugHasNoTruthValue`: a plain plug, a typed Attribute (a `find_attr` result) and
   every other DSL result raise ("test for a missing plug with `is None`").
-* `TestAListOfComparisons` (9A): a comparison broadcast is a List with no truth value; ``&``,
+* `TestAListOfComparisons`: a comparison broadcast is a List with no truth value; ``&``,
   ``|``, ``^``, ``~``, slices, index lists and copies keep it one; the message claims no Maya
   evaluation; the List rule's guard runs first.
-* `TestTheNodeStays` (10A): a refused comparison leaves its node, as an ordering always did.
-* `TestPlugEqualsNone` (11A): ``plug == None`` / ``!= None`` raise at once and build nothing.
+* `TestTheNodeStays`: a refused comparison leaves its node, as an ordering does.
+* `TestPlugEqualsNone`: ``plug == None`` / ``!= None`` raise at once and build nothing.
 * `TestRigTestsWithIsNone`: rig's own code tests a plug with ``is None`` (a lint over its modules).
-* `TestRawMayaNeverAsksATruth` (ran in its own mayapy; skipped since 2026-11-10, the suite
-  runs in the session it was started in): Maya's boolean flags, OpenMaya's bool arguments and
-  Python callbacks given these objects raise cleanly; the session keeps working.
-
-Negative control: every test fails on 5ff3d86 (runs/features/final_impl/S2_truth).
+* `TestRawMayaNeverAsksATruth` (skipped: the suite runs in the session it was started in):
+  Maya's boolean flags, OpenMaya's bool arguments and Python callbacks given these objects
+  raise cleanly; the session keeps working.
 """
 
 import ast
@@ -94,7 +92,7 @@ class TestAComparisonWithAValue(_Case):
     def test_a_maya_attr_named_like_a_method_names_the_method(self):
         ctl = self.ctl
         with self.assertRaises(TypeError) as caught:
-            if ctl.is_locked == True:  # noqa: E712 (the reported case)
+            if ctl.is_locked == True:  # noqa: E712
                 pass
         self.assertEqual(
             str(caught.exception),
@@ -368,9 +366,9 @@ class TestRigTestsWithIsNone(MayaTestCase):
 
 
 def _in_own_mayapy(code):
-    """``(exit code, stdout, stderr)`` of the raw Maya case `code`, which ran in a mayapy of its
-    own until 2026-11-10: the suite runs in this session only now, so the test is skipped
-    (`own_interpreter`); the cases stay as they ran."""
+    """``(exit code, stdout, stderr)`` of the raw Maya case `code`, for a mayapy of its own:
+    the suite runs in this session only, so the test is skipped (`own_interpreter`); the cases
+    stay."""
     own_interpreter("a raw Maya case a crash must not take the suite with")
 
 

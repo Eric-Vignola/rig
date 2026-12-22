@@ -55,11 +55,11 @@ class Choice(DGNode):
 # the hook above only reads the scene before it calls DGNode's
 _QUERY_KEEPING_HOOKS[Choice] = Choice._attr_data_type_fallback
 # `Attribute.get_data_type` answers this class's output from its selected
-# source's static type before it queries (`_base._choice_output_type`, round 6 S4)
+# source's static type before it queries (`_base._choice_output_type`)
 _base._CHOICE = Choice
 
 
-# the public names (decision 2026-10-17: import leaks hidden)
+# the public names (import leaks hidden)
 __all__ = [
     "Choice",
 ]

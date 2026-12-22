@@ -1,14 +1,14 @@
 """Tests for ``rig.Layer`` -- display layers through the membership grammar.
 
-Round 4b NC6 re-spelled every test (the ids are kept): ``Layer`` is the
-display layer node class itself (``rig.Layer is DisplayLayer``). ``Layer('x')``
-refers to a layer that exists and never creates it; ``Layer.define('x', ...)``
-finds or makes it (its keywords are the layer's attributes, set when it is
-made); ``cube << layer`` assigns, ``cube << -layer`` removes, ``Layer()`` is
-the kind token (defaultLayer on ``<<``, the enumeration on ``>>``);
-``cube in layer`` asks yes or no (a layer has no ids: ``cube >> layer``
-raises); an attribute plug on the left of ``<<`` / ``>>`` / ``Layer.of`` is
-refused (the node is the member) and stands for its node in ``in``.
+``Layer`` is the display layer node class itself
+(``rig.Layer is DisplayLayer``). ``Layer('x')`` refers to a layer that exists
+and never creates it; ``Layer.define('x', ...)`` finds or makes it (its
+keywords are the layer's attributes, set when it is made); ``cube << layer``
+assigns, ``cube << -layer`` removes, ``Layer()`` is the kind token
+(defaultLayer on ``<<``, the enumeration on ``>>``); ``cube in layer`` asks yes
+or no (a layer has no ids: ``cube >> layer`` raises); an attribute plug on the
+left of ``<<`` / ``>>`` / ``Layer.of`` is refused (the node is the member) and
+stands for its node in ``in``.
 
 Every error test asserts a zero ``cmds.ls()`` delta: a refused spelling
 writes nothing. Lists are never compared with ``assertEqual``.
@@ -69,10 +69,8 @@ class TestLayerConstruction(MayaTestCase):
     TEST_START_NEW_SCENE = True
 
     def test_construction_makes_no_maya_calls(self):
-        """Historical id (v2.0.0a2): pinned that building a Layer spec made zero
-        Maya calls; it now pins that the kind and removal tokens make no layer
-        call and that a reference (Layer('x'): Layer is DisplayLayer, the lazy
-        spec retired in round 4b NC6) writes nothing."""
+        """Pins that the kind and removal tokens make no layer call and that a
+        reference (Layer('x'): Layer is DisplayLayer) writes nothing."""
         layer   = Layer.define("x")
         before  = set(cmds.ls())
         refused = AssertionError("a token called a layer command")
@@ -84,7 +82,7 @@ class TestLayerConstruction(MayaTestCase):
         self.assertEqual(repr(tokens[0]), "DisplayLayer()")
         self.assertEqual(repr(tokens[1]), '-DisplayLayer("x")')
         self.assertEqual(repr(tokens[2]), '-DisplayLayer("x")')
-        # re-pinned (decision 2026-10-16): removes / purges are private; a token's name is str(token), it has no .name
+        # removes / purges are private; a token's name is str(token), it has no .name
         self.assertTrue(tokens[0]._purges)
         self.assertFalse(hasattr(tokens[0], "name"))
         self.assertTrue(tokens[1]._remove)
@@ -135,8 +133,8 @@ class TestLayerConstruction(MayaTestCase):
             self.assertEqual(str(Layer(good)), good)
 
     def test_methods_refuse_removal_and_purge_copies(self):
-        # re-pinned (round 4b NC6): the tokens are no layer; the methods and
-        # plugs are the layer node's (an AttributeError naming it)
+        # the tokens are no layer; the methods and plugs are the layer node's
+        # (an AttributeError naming it)
         layer  = Layer.define("x")
         before = set(cmds.ls())
         for token in (-layer, Layer()):
@@ -161,10 +159,9 @@ class TestLayerAdd(MayaTestCase):
         self.shape = _shape(self.cube)
 
     def test_find_or_create_and_return_the_lhs(self):
-        """Historical id (v2.0.0a2): pinned cube << Layer('x') finding or
-        creating the layer; it now pins Layer.define('x') finding or making it
-        (never the current layer, the selection untouched) and cube << layer
-        returning the left-hand side."""
+        """Pins Layer.define('x') finding or making the layer (never the current
+        layer, the selection untouched) and cube << layer returning the
+        left-hand side."""
         cmds.select(str(self.cube))
         selection = cmds.ls(selection=True)
         before    = set(cmds.ls())
@@ -209,7 +206,7 @@ class TestLayerAdd(MayaTestCase):
         self.assertEqual(_layer("|cube"), "c")
 
     def test_kwargs_are_the_layers_attributes_on_create(self):
-        # re-spelled (round 4b NC6): the attributes go to Layer.define
+        # the attributes go to Layer.define
         self.cube << Layer.define("ref", displayType=2, visibility=False)
         self.assertEqual(cmds.getAttr("ref.displayType"), 2)
         self.assertFalse(cmds.getAttr("ref.visibility"))
@@ -276,7 +273,7 @@ class TestLayerAdd(MayaTestCase):
         before = set(cmds.ls())
         with self.assertRaisesRegex(TypeError, "layers hold DAG objects"):
             Node("lambert1") << layer
-        # a query answers by contents (round 4b FIX): a DG node is in no layer
+        # a query answers by contents: a DG node is in no layer
         self.assertNotIn(Node("lambert1"), layer)
         self.assertEqual(Layer.of(Node("time1")), [])
         with self.assertRaisesRegex(TypeError, "layers hold DAG objects"):
@@ -309,8 +306,8 @@ class TestLayerAdd(MayaTestCase):
         self.assertEqual(_layer("|cube"), "x")
 
     def test_pluglist_broadcast_pairs_each_node_with_its_spec(self):
-        # re-spelled (round 4b NC6): layer nodes pair with the nodes; the
-        # yes / no answer is 'in' (a layer has no ids for '>>')
+        # layer nodes pair with the nodes; the yes / no answer is 'in' (a layer
+        # has no ids for '>>')
         other = _cube("other")
         lhs   = List([self.cube, other])
         a, b  = Layer.define("a"), Layer.define("b")
@@ -325,10 +322,9 @@ class TestLayerAdd(MayaTestCase):
             lhs >> [a, b]
 
     def test_an_attribute_plug_stands_for_its_node(self):
-        """Historical id (v2.0.0a2): pinned an attribute plug standing for its
-        node on '<<', '>>' and Layer.of; it now pins that it does so for 'in',
-        and that '<<', '>>' and Layer.of refuse it before any write
-        (decision Q4 option A: the node is the member)."""
+        """Pins that an attribute plug stands for its node in 'in', and that
+        '<<', '>>' and Layer.of refuse it before any write (the node is the
+        member)."""
         x, y   = Layer.define("x"), Layer.define("y")
         before = set(cmds.ls())
         for label, call in (
@@ -392,7 +388,7 @@ class TestLayerAdd(MayaTestCase):
         self.assertEqual(_members("look:x"), [])
 
     def test_a_non_layer_node_of_that_name_refuses(self):
-        # re-pinned (round 4b NC6): the reference's NodeTypeError (a TypeError)
+        # the reference's NodeTypeError (a TypeError)
         before = set(cmds.ls())
         with self.assertRaisesRegex(NodeTypeError, "'cube' is a transform, not a displayLayer"):
             self.cube << Layer("cube")
@@ -464,7 +460,7 @@ class TestLayerRemove(MayaTestCase):
         self.cube << Layer()
         self.assertEqual(set(cmds.ls()), before)
         self.assertIsNone(_layer("|cube"))
-        # re-pinned (round 4b NC6): Layer(None) is refused, not the purge
+        # Layer(None) is refused, not the purge
         with self.assertRaisesRegex(TypeError, "None is not a layer name"):
             self.cube << Layer(None)
 
@@ -492,8 +488,8 @@ class TestLayerRemove(MayaTestCase):
         self.assertTrue(cmds.objExists(DEFAULT))
 
     def test_missing_layer_is_a_value_error(self):
-        # re-pinned (round 4b NC6): the strict reference raises NodeNotFoundError
-        # (a ValueError) before any verb runs, so nothing is ever created
+        # the strict reference raises NodeNotFoundError (a ValueError) before
+        # any verb runs, so nothing is ever created
         before = set(cmds.ls())
         for label, call in (
             ("Layer('nope')",          lambda: Layer("nope")),
@@ -529,10 +525,8 @@ class TestLayerQuery(MayaTestCase):
         self.cube << Layer.define("x")
 
     def test_query_is_a_bool(self):
-        """Historical id (v2.0.0a2): pinned node >> Layer('x') answering a
-        bool; it now pins 'in' / 'not in' answering it (decision Q4 option
-        A, all-members) and '>>' with a named layer refused (a layer holds
-        whole objects and has no ids)."""
+        """Pins 'in' / 'not in' answering a bool (all-members) and '>>' with a
+        named layer refused (a layer holds whole objects and has no ids)."""
         self.assertIs(self.cube in Layer("x"),      True)
         self.assertIs(self.other in Layer("x"),     False)
         self.assertIs(self.other not in Layer("x"), True)
@@ -552,7 +546,7 @@ class TestLayerQuery(MayaTestCase):
         self.assertEqual(set(cmds.ls()), before)
 
     def test_purge_enumerates_the_one_layer_or_none(self):
-        # re-pinned (round 4b NC6): the answers are the layer nodes
+        # the answers are the layer nodes
         found = self.cube >> Layer()
         self.assertIsInstance(found, DisplayLayer)
         self.assertEqual(found,       Layer("x"))
@@ -588,7 +582,7 @@ class TestLayerQuery(MayaTestCase):
                 with self.subTest(lhs=repr(lhs), call=label):
                     with self.assertRaisesRegex(TypeError, "layers hold objects"):
                         call()
-            # a query answers by contents (round 4b FIX): components are in no layer
+            # a query answers by contents: components are in no layer
             with self.subTest(lhs=repr(lhs), call="queries"):
                 self.assertNotIn(lhs, Layer("x"))
                 self.assertIsNone(lhs >> Layer())
@@ -614,11 +608,9 @@ class TestLayerMethods(MayaTestCase):
         self.other = _cube("other")
 
     def test_handle_is_find_only(self):
-        """Historical id (v2.0.0a2): pinned the Layer spec as a find-only handle
-        (ValueError until the layer existed, then forwarding to it); it now pins
-        the reference as find-only: Layer('bg') raises before the layer exists
-        and writes nothing, and once defined it is the node itself (its plugs
-        are native)."""
+        """Pins the reference as find-only: Layer('bg') raises before the layer
+        exists and writes nothing, and once defined it is the node itself (its
+        plugs are native)."""
         before = set(cmds.ls())
         with self.assertRaisesRegex(NodeNotFoundError, "no displayLayer named 'bg'"):
             Layer("bg")
@@ -657,9 +649,8 @@ class TestLayerMethods(MayaTestCase):
         self.assertEqual(cmds.ls(type="displayLayer"), [DEFAULT])
 
     def test_rename_follows_the_spec(self):
-        """Historical id (v2.0.0a2): pinned the spec following its layer's
-        rename; it now pins the layer node following it (the object held is
-        the node), with the spec's refusals before any write."""
+        """Pins the layer node following its rename (the object held is the
+        node), with the spec's refusals before any write."""
         bg = Layer.define("bg")
         self.cube << bg
         self.assertIsNone(bg.rename("back"))
@@ -704,8 +695,8 @@ class TestLayerUndo(MayaTestCase):
     TEST_START_NEW_SCENE = True
 
     def test_one_undo_reverts_a_whole_lshift(self):
-        # re-spelled (round 4b NC6): define is its own undo step (rig.define),
-        # each '<<' one more (rig.layer)
+        # define is its own undo step (rig.define), each '<<' one more
+        # (rig.layer)
         cmds.undoInfo(state=True, infinity=True)
         cube   = _cube("cube")
         other  = _cube("other")
@@ -758,10 +749,8 @@ class TestLayerExports(MayaTestCase):
     TEST_START_NEW_SCENE = True
 
     def test_top_level_names(self):
-        """Historical id (v2.0.0a2): pinned rig.Layer as membership.Layer, the
-        spec with its KIND / EXCLUSIVE / ACCEPTS; it now pins that rig.Layer,
-        membership.Layer and rig.nodetypes.DisplayLayer are one class (Layer
-        is DisplayLayer, round 4b NC6)."""
+        """Pins that rig.Layer, membership.Layer and rig.nodetypes.DisplayLayer
+        are one class (Layer is DisplayLayer)."""
         import rig
         from rig import membership, nodetypes
 

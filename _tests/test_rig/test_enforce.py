@@ -1,4 +1,4 @@
-"""Enforcement of the one rule on node and plug classes (decisions 2026-10-16).
+"""Enforcement of the one rule on node and plug classes.
 
 On a node or a plug, a bare name is the Maya attr (a plug's child) if one exists,
 otherwise the method; with brackets it is the method. So a class declares, under a
@@ -17,7 +17,7 @@ public name, methods only.
   is kept, and ``mock.patch.object`` restores what it patched.
 * `TestNoShadowingLeft`: ``spec._warn_shadowed``, ``_SHADOWED`` and
   ``is_plug_method`` are gone, and nothing hides a new attribute.
-* `TestUnderscoreRuleOnNodes` / `...OnLists` / `...OnPlugs`: the '_' rule B. A
+* `TestUnderscoreRuleOnNodes` / `...OnLists` / `...OnPlugs`: the '_' rule. A
   ``_`` name is Python state only if it is rig's own state or its class body
   declares it; otherwise it is a Maya attr (a plug's child), else it raises.
 * `TestScenePredicates`: the predicate guard on the scene handles
@@ -43,8 +43,8 @@ from rig.nodetypes.dg_node import DGNode
 from rig.nodetypes.transform import Transform
 from rig._tests._base import MayaTestCase
 
-# read by name, so that on a tree without the step each test fails on its own
-# (the negative control) instead of the module failing to import
+# read by name, so that each test fails on its own instead of the module failing
+# to import
 _ABSENT    = type("_Absent", (), {})
 _ClassData = getattr(_base, "_ClassData", _ABSENT)
 
@@ -364,9 +364,9 @@ class TestNoShadowingLeft(MayaTestCase):
 
 
 class TestUnderscoreRuleOnNodes(MayaTestCase):
-    """The '_' rule B (decision 2026-10-16): on a node a '_' name is Python
-    state only if it is rig's node state or its class body (MRO) declares it;
-    otherwise it is the node's Maya attr, else it raises."""
+    """The '_' rule: on a node a '_' name is Python state only if it is rig's
+    node state or its class body (MRO) declares it; otherwise it is the node's
+    Maya attr, else it raises."""
 
     TEST_START_NEW_SCENE = True
 
@@ -462,7 +462,7 @@ class TestUnderscoreRuleOnNodes(MayaTestCase):
 
 
 class TestUnderscoreRuleOnLists(MayaTestCase):
-    """A List mirrors the node rule (decision 2026-10-16)."""
+    """A List mirrors the node rule."""
 
     TEST_START_NEW_SCENE = True
 
@@ -499,9 +499,8 @@ class TestUnderscoreRuleOnLists(MayaTestCase):
 
 
 class TestUnderscoreRuleOnPlugs(MayaTestCase):
-    """Plugs follow the same rule (lead extension of the decision): a '_'
-    name is plug state if rig's or declared, else a child / Maya attr of that
-    name, else it raises."""
+    """Plugs follow the same rule: a '_' name is plug state if rig's or
+    declared, else a child / Maya attr of that name, else it raises."""
 
     TEST_START_NEW_SCENE = True
 
@@ -571,8 +570,8 @@ class TestUnderscoreRuleOnPlugs(MayaTestCase):
 
 
 class TestScenePredicates(MayaTestCase):
-    """The predicate guard (decision 2026-10-16) on the scene handles: a
-    bare ``is_x`` has no truth value, a call runs the method."""
+    """The predicate guard on the scene handles: a bare ``is_x`` has no
+    truth value, a call runs the method."""
 
     TEST_START_NEW_SCENE = True
 
@@ -616,7 +615,7 @@ class TestScenePredicates(MayaTestCase):
                 self.assertTrue(inspect.isfunction(getattr(cls, name)))
 
     def test_nodes_and_plugs_too(self):
-        """guard: the node and plug sides (the property ban steps)."""
+        """guard: the node and plug sides (the property ban)."""
         t = Transform.create(name="t")
         for owner, name in ((t, "is_locked"), (t.tx, "is_locked"), (t.tx, "has_category")):
             with self.subTest(owner=str(owner), name=name):
@@ -624,13 +623,12 @@ class TestScenePredicates(MayaTestCase):
         self.assertIs(t.tx.is_locked(), False)
 
 
-# value objects keep their data as attributes (decision 2026-10-16): the
-# bare ``is_x`` reads of rig's own code that are no predicate method. Keyed by
-# (file, receiver, name)
+# value objects keep their data as attributes: the bare ``is_x`` reads of
+# rig's own code that are no predicate method. Keyed by (file, receiver, name)
 _VALUE_DATA = {
     # membership's selection groups (members._Selection / _Group), plain values
     ("membership.py", "selection", "is_all"),
-    ("_internal/materials.py", "selection", "is_all"),   # re-pinned (decision 2026-10-22, the shade module retired)
+    ("_internal/materials.py", "selection", "is_all"),
     ("_internal/members.py", "self", "is_all"),
     # an operand's facts (shorthand._Facts), plain values
     ("_internal/plug.py", "dst_facts", "is_compound"),
@@ -646,16 +644,15 @@ _VALUE_DATA = {
     ("_internal/fuse.py", "dst_facts", "is_matrix"),
     ("_internal/fuse.py", "dst_facts", "is_quaternion"),
     ("_internal/fuse.py", "dst_facts", "is_vector"),
-    # (re-pinned, fix round 2026-10-16: the cast's identity check of a class's
-    # is_type reads its class-route mirror, cls_obj._raw_is_type, no bare
-    # predicate, so its allowance is gone)
+    # (the cast's identity check of a class's is_type reads its class-route
+    # mirror, cls_obj._raw_is_type, no bare predicate, so it has no allowance)
 }
 
 
 class TestPredicateLint(MayaTestCase):
     """rig's own code (outside ``_tests``), read with ``ast``: no bare ``.is_x`` /
-    ``.has_x`` read but the value objects' data (decision 2026-10-16: the
-    lint goes with the guard)."""
+    ``.has_x`` read but the value objects' data (the lint goes with the
+    guard)."""
 
     def test_no_bare_predicate_in_rig_source(self):
         import ast

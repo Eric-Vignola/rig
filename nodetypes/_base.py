@@ -75,9 +75,9 @@ def _class_attr(cls: type, name: str) -> Any:
 
 # --- plug methods: a method whose name is also a Maya attribute ---------------
 #
-# THE RULE (decision 2026-10-16), on a node or a plug: a bare name is the
-# Maya attribute if one exists, otherwise the method; with brackets it is the
-# method. ``node.serialize`` is the plug when the node has a Maya attribute
+# THE RULE, on a node or a plug: a bare name is the Maya attribute if one
+# exists, otherwise the method; with brackets it is the method.
+# ``node.serialize`` is the plug when the node has a Maya attribute
 # ``serialize`` (a ``_MethodPlug``: a real Plug, whose call runs the method),
 # else the bound method; ``node.serialize()`` is the method either way.
 #
@@ -88,13 +88,13 @@ def _class_attr(cls: type, name: str) -> Any:
 # compound child of that name). Class access (``Transform.serialize``) gives
 # what the plain member gives.
 #
-# THE CALL-SITE CHECK (decision): ``x.m(...)`` compiles the load of ``m``
-# to a method load (3.11: LOAD_METHOD; 3.12+: LOAD_ATTR with its oparg's
-# method bit, or LOAD_SUPER_ATTR for ``super().m()``). A descriptor reached by
-# one returns the bound method without asking Maya, since a call is always the
-# method. Any other access (``x.m``, ``getattr(x, "m")``, ``x.m(*a)``, which
-# 3.11 loads by LOAD_ATTR) runs the full check, and so does every access on a
-# Python version whose encoding is not known here (`_METHOD_LOAD` all 0).
+# THE CALL-SITE CHECK: ``x.m(...)`` compiles the load of ``m`` to a method
+# load (3.11: LOAD_METHOD; 3.12+: LOAD_ATTR with its oparg's method bit, or
+# LOAD_SUPER_ATTR for ``super().m()``). A descriptor reached by one returns
+# the bound method without asking Maya, since a call is always the method. Any
+# other access (``x.m``, ``getattr(x, "m")``, ``x.m(*a)``, which 3.11 loads by
+# LOAD_ATTR) runs the full check, and so does every access on a Python version
+# whose encoding is not known here (`_METHOD_LOAD` all 0).
 #
 # Rig's own code reaches public methods by calls (the cheap path) or through
 # the class (``type(x).m(x)``, no check at all; ``type(x)._raw_m(x)`` for the
@@ -180,9 +180,8 @@ def _node_has_attr(d: dict, name: str) -> bool:
     attribute `name` (its held fn set's ``hasAttribute``, after its handle's
     ``isValid``: a node a new scene freed is never asked; a deleted or
     half-built node is False), or an alias `name` (``aliasAttr``, a blendShape
-    target: an alias counts as an attribute for the name rule, decision
-    2026-10-16). The alias list is read only after a miss, and is empty on most
-    nodes (~0.1 us)."""
+    target: an alias counts as an attribute for the name rule). The alias list
+    is read only after a miss, and is empty on most nodes (~0.1 us)."""
     if d.get("_attr_dict") is None or not d["_objhandle"].isValid():
         return False
     fn = d["_fn_set"]
@@ -363,7 +362,7 @@ def _plug_member(name: str, value: Any) -> Any:
     return value
 
 
-# --- class data and the class-body rule (decisions 2026-10-16) ----------
+# --- class data and the class-body rule ---------------------------------
 #
 # On a node or a plug every public member is a method, so that a bare name is
 # the Maya attr of that name (a plug's child) or the method. A class body (and
@@ -502,7 +501,7 @@ def _raw_function(value: Any) -> Any:
     return getattr(value, "__func__", value)
 
 
-# --- the class-route mirrors (fix round 2026-10-16) ---------------------------
+# --- the class-route mirrors --------------------------------------------------
 #
 # rig's internals call a public method through the class, so that a patched or
 # overridden method is seen. On a node or plug class, ``type(x).m`` runs the
@@ -739,9 +738,9 @@ class NodeMeta(type):
             _write_mirror(cls, name)
 
 def _cast(obj: Any, build: bool = True) -> Any:
-    """The typed cast, the one cast core (D12). Private: the public doors are
-    ``Node(x)`` (always a node; it calls this) and ``Attribute(x)`` /
-    ``Plug(x)`` (an attribute).
+    """The typed cast, the one cast core. Private: the public doors
+    are ``Node(x)`` (always a node; it calls this) and
+    ``Attribute(x)`` / ``Plug(x)`` (an attribute).
 
     A node object or an Attribute is returned as is, an MPlug or a dotted name
     gives an Attribute, and a node name, uuid, MObject or MDagPath gives the
@@ -847,9 +846,9 @@ def _cast(obj: Any, build: bool = True) -> Any:
     return inst
 
 
-# The cast rule's fallback for a DG type no class is registered for (D31:
-# ``rig.nodetypes.material_node`` sets it when it loads): type name -> the
-# generic ``Material`` for a type Maya classifies a surface shader
+# The cast rule's fallback for a DG type no class is registered for
+# (``rig.nodetypes.material_node`` sets it when it loads): type name ->
+# the generic ``Material`` for a type Maya classifies a surface shader
 # (``anisotropic``, a plug-in shader), else None; memoised per type.
 _CLASSIFY = None
 
@@ -1010,8 +1009,8 @@ _BASE_CLASSES = None
 
 def _keeps_base_constructor(cls_obj) -> bool:
     """Whether node class ``cls_obj`` is built by the DGNode or DAGNode
-    constructor (the one those classes hold now), which builds any live node
-    of a type the cast gives the class. A class with its own constructor may
+    constructor (the one those classes hold), which builds any live node of
+    a type the cast gives the class. A class with its own constructor may
     refuse one: a geometry shape's function set refuses an empty shape."""
     global _BASE_CLASSES
     if _BASE_CLASSES is None:
@@ -1218,7 +1217,7 @@ _STATIC_DATA_API_TYPES = _NON_MATRIX_ATTR_API_TYPES | {
 # so a plug under an element (``multiply.input[3]``, ``plusMinusAverage.
 # input3D[0].input3Dx``) answers as any other element of it, made or new:
 # numeric, unit, enum, their compounds, compound and light data. Message is left
-# out with matrix, typed and generic (round 6, S1).
+# out with matrix, typed and generic.
 _ELEMENT_STATIC_API_TYPES = _NON_MATRIX_ATTR_API_TYPES - {
     OpenMaya.MFn.kMessageAttribute,
 }
@@ -1288,7 +1287,7 @@ def _handle_valid(d: dict) -> bool:
 
 # --- lock / unlock (lockNode on a node, setAttr -lock on a plug)
 
-# ``rig._internal.container`` sets it when it loads (the D31 pattern, as
+# ``rig._internal.container`` sets it when it loads (as
 # ``errors._SCOPE_HINT_HOOK``): ``uuid -> bool``, True while the container of
 # that uuid has its ``with container(...)`` block open (a locked container
 # takes no new member, so it is locked after its block)
@@ -1432,7 +1431,7 @@ def _plug_lock_refusal(attr: Any, state: bool, node: bool = True) -> "str | None
 
 
 # --------------------------------------------------------------------------- #
-# Names of deleted things (decision 6C, 2026-10-17)
+# Names of deleted things
 #
 # ``str()`` of a node deleted to the undo queue or freed (a new scene, a file
 # open, a reference unload, a flushed undo queue) is its last known name,
@@ -1664,9 +1663,9 @@ def _mplug_handle(mplug: OpenMaya.MPlug) -> Any:
     the one a plug with no owner keeps (`_handle`, see `_ensure_owner_alive`),
     built from the plug's node while that node is alive.
 
-    A node deleted to the undo queue raises the round-3 ``"<node> already
-    deleted!"`` here: a plug of it takes no handle (built by name, it would read
-    the node that later took the name, or another one once the deleted node was
+    A node deleted to the undo queue raises the ``"<node> already deleted!"``
+    here: a plug of it takes no handle (built by name, it would read the node
+    that later took the name, or another one once the deleted node was
     freed)."""
     try:
         if mplug.isNull:
@@ -1712,10 +1711,10 @@ def _unnetworked(mplug: OpenMaya.MPlug) -> OpenMaya.MPlug:
     `elementByPhysicalIndex` of a connected element. Maya frees it when the
     connection goes (a disconnect, a delete of the attribute, an undo), and a
     read of that MPlug is then an access violation in ``MPlug::node``, which no
-    ``except`` catches. Measured 2026-11-12 in Maya 2025 on a dynamic attribute
-    (a top-level source, a source element, a destination element, a destination
-    child; after a disconnect, a delete to the undo queue, an undo): the
-    networked plug crashes 12 times of 12, this one 0 of 16. A plug found by name
+    ``except`` catches. Measured in Maya 2025 on a dynamic attribute (a top-level
+    source, a source element, a destination element, a destination child; after a
+    disconnect, a delete to the undo queue, an undo): the networked plug crashes
+    12 times of 12, this one 0 of 16. A plug found by name
     (`MSelectionList.getPlug`, `findPlug(name, False)`) is not networked.
 
     So no MPlug rig keeps is a networked one: `_attr_state` and `_new_attr`, the
@@ -2417,12 +2416,12 @@ def _choice_output_type(attr: Any, node: Any) -> str | None:
     `Choice` exactly whose hook is rig's own (no instance hook, no class patch),
     and the selected input has a source whose data type is a static cache hit:
     the answer the Choice hook gives (`Choice._attr_data_type_fallback`),
-    computed before the getAttr query instead of after it (round 6, S4). A
-    source with a static key but no entry yet is queried itself, once, and
-    stored (`_source_static_type`, S4b). None in every other case (no source,
-    a selector below 0, an unmade input, a dynamic, generic, matrix, typed or
-    message source, a chained choice, a user hook), which queries as before.
-    Reads only the scene; never raises."""
+    computed before the getAttr query instead of after it. A source with a
+    static key but no entry yet is queried itself, once, and stored
+    (`_source_static_type`). None in every other case (no source, a selector
+    below 0, an unmade input, a dynamic, generic, matrix, typed or message
+    source, a chained choice, a user hook), which queries as before. Reads only
+    the scene; never raises."""
     cls = type(node)
     if cls is not _CHOICE:
         return None
@@ -2461,16 +2460,16 @@ def _source_static_type(src: OpenMaya.MPlug, key: tuple) -> str | None:
     static key `key` has no `_STATIC_DATA_TYPE` entry yet, queried once as
     `Attribute.get_data_type` queries it (``getAttr -type``, ``TdataCompound``
     read as ``compound``, what the query does to missing elements recorded) and
-    stored under `key` (round 6, S4b). Only for a kind whose type string its
-    definition fixes (`_ELEMENT_STATIC_API_TYPES`: numeric, unit, enum, their
-    compounds, compound, light data): a matrix, typed or message source, or
-    one whose query says typed or Tdata (its hook would run), gives None, and
-    the choice output queries as before. The query reads only the type: it
-    evaluates nothing (the output query evaluates the source) and makes
-    nothing (a connected source exists). The source is named as the hook names
-    it (its node cast, as `Attribute.get_full_name` casts it): a node rig
-    cannot cast raises here, and the output query raises it as before. Raises
-    what the naming or the query raises (the caller reads it as None)."""
+    stored under `key`. Only for a kind whose type string its definition fixes
+    (`_ELEMENT_STATIC_API_TYPES`: numeric, unit, enum, their compounds,
+    compound, light data): a matrix, typed or message source, or one whose
+    query says typed or Tdata (its hook would run), gives None, and the choice
+    output queries as before. The query reads only the type: it evaluates
+    nothing (the output query evaluates the source) and makes nothing (a
+    connected source exists). The source is named as the hook names it (its
+    node cast, as `Attribute.get_full_name` casts it): a node rig cannot cast
+    raises here, and the output query raises it as before. Raises what the
+    naming or the query raises (the caller reads it as None)."""
     if src.attribute().apiType() not in _ELEMENT_STATIC_API_TYPES:
         return None
     if not (_PLUGIN_CALLBACKS_READY or _ensure_plugin_callbacks()):
@@ -2494,11 +2493,10 @@ def _replay_elements(key: tuple, mplug: OpenMaya.MPlug) -> bool:
     create a missing element, and the element stays after an undo), as
     recorded in `_ELEMENT_MADE` for `key` and the elements that exist now. A
     query that made them is repeated by reading the plug's first leaf from the
-    API, which makes the same elements (round 6, S1;
-    runs/r6/impl/s1s4/out/probe_phantom.txt); a query that made none is
-    repeated by doing nothing. True if the hit may answer; False (the caller
-    queries, which records the state) for a state not seen yet, or one a read
-    cannot repeat. Never raises."""
+    API, which makes the same elements; a query that made none is repeated by
+    doing nothing. True if the hit may answer; False (the caller queries, which
+    records the state) for a state not seen yet, or one a read cannot repeat.
+    Never raises."""
     try:
         state = _element_state(mplug)
         if all(state):
@@ -2554,7 +2552,7 @@ def _mplug_static_key(mplug: OpenMaya.MPlug, mobject: OpenMaya.MObject) -> tuple
     under = _plug_under_element(mplug)
     # under an element, only a kind whose type string its definition fixes
     # (numeric, unit, enum, their compounds, compound, light data): a matrix,
-    # typed, generic or message one still queries (round 6, S1)
+    # typed, generic or message one still queries
     if (
         api in _ELEMENT_STATIC_API_TYPES
         if under
@@ -3274,8 +3272,8 @@ def _attribute_of(attr: str, *, node_type: str | None, node: str | None):
 
 # The plug state rig keeps on an Attribute / Plug instance (`_attr_state`, the
 # child caches, a method plug's method): a ``_`` name a plug stores as Python
-# state (the '_' rule, decision 2026-10-16); any other ``_`` name must be
-# a member of the plug's class or, on a Plug, a child / Maya attr of that name
+# state (the '_' rule); any other ``_`` name must be a member of the plug's
+# class or, on a Plug, a child / Maya attr of that name
 _PLUG_STATE = frozenset(
     {
         "_mplug",
@@ -3300,7 +3298,7 @@ _PLUG_STATE = frozenset(
 def _undeclared_plug_state(plug: Any, name: str) -> AttributeError:
     """The AttributeError of ``plug.<name> = value`` for a ``_`` name that is no
     plug state, no member of its class and (on a Plug) no child or Maya attr of
-    that name (the '_' rule, decision 2026-10-16)."""
+    that name (the '_' rule)."""
     cls  = type(plug).__name__
     what = "a child or Maya attr" if isinstance(plug, _PLUG_FOR_METHODS or ()) else "no '=' sugar"
     return AttributeError(
@@ -3312,7 +3310,7 @@ def _undeclared_plug_state(plug: Any, name: str) -> AttributeError:
 
 def _no_truth_value(plug: Any) -> TypeError:
     """The TypeError of the truth value of a plug (an Attribute or a Plug that
-    is no comparison of two plugs; decision 8A): ``if ctl.is_locked:``,
+    is no comparison of two plugs): ``if ctl.is_locked:``,
     ``if node.find_attr("speed", quiet=True):``, ``plug or 0``."""
     return TypeError(
         f"a plug has no truth value ({_name_of(plug)!r}): read its value with .get(), "
@@ -3348,8 +3346,7 @@ _PLUG_RULE_READY = False
 # ``type(x) in _PLUG_TYPES`` is ``isinstance(x, Attribute)`` on rig's hot paths.
 # Attribute has a metaclass (`_PlugMeta`), so ``isinstance`` takes Python's slow
 # path (``__instancecheck__``, ~70 ns, ~150k per rail_spine build); the set read
-# is the exact-type fast path (~30 ns), with the same answer (fix round
-# 2026-10-16).
+# is the exact-type fast path (~30 ns), with the same answer.
 _PLUG_TYPES: set = set()
 
 
@@ -3394,10 +3391,10 @@ class Attribute(str, metaclass=_PlugMeta):
 
     """
 
-    # the class of the elements `get_element` builds (D29): a Plug's elements
-    # are Plugs, built once. The child caches (`child`, child by name) hold
+    # the class of the elements `get_element` builds: a Plug's elements are
+    # Plugs, built once. The child caches (`child`, child by name) hold
     # Attributes, which a Plug's lookups turn into new Plugs (plugs are never
-    # cached, D30), and `get_parent` returns an Attribute
+    # cached), and `get_parent` returns an Attribute
     _CHILD_CLASS = None  # set to Attribute below the class
 
     def __init__(self, name_or_mplug: str | OpenMaya.MPlug) -> None:
@@ -3421,10 +3418,10 @@ class Attribute(str, metaclass=_PlugMeta):
         _hold_if_element(self)
 
     def __setattr__(self, name: str, value: Any) -> None:
-        # assignment is strict (decisions 2026-10-16): a method is never
-        # replaced on one plug, a bare Attribute has no ``=`` sugar, and a plug
-        # has no settable members (the property ban: ``set_alias(x)``,
-        # ``set_keyable(b)``, ``lock()``); a ``_`` name is its state (the '_' rule)
+        # assignment is strict: a method is never replaced on one plug, a bare
+        # Attribute has no ``=`` sugar, and a plug has no settable members (the
+        # property ban: ``set_alias(x)``, ``set_keyable(b)``, ``lock()``); a ``_``
+        # name is its state (the '_' rule)
         if name[:1] != "_":
             hint = _OLD_PLUG_SETTERS.get(name)
             if hint is None and name in _OLD_PLUG_NAMES:
@@ -3439,8 +3436,8 @@ class Attribute(str, metaclass=_PlugMeta):
                 f"sugar (Plug({str.__str__(self)!r}).{name} << value sets the plug "
                 f"of that name)" + (f"; {hint}" if hint else "")
             )
-        # the '_' rule (decision 2026-10-16): the attribute's own state or a
-        # member of its class; a bare Attribute has no '=' sugar for the rest
+        # the '_' rule: the attribute's own state or a member of its class; a
+        # bare Attribute has no '=' sugar for the rest
         if (
             name in _PLUG_STATE
             or name in self.__dict__
@@ -3475,8 +3472,8 @@ class Attribute(str, metaclass=_PlugMeta):
     def __str__(self) -> str:
         # the name `get_full_name` gives (a subclass's own, ComponentPlug's); a
         # plug of a node deleted or freed is the name it was built with, marked,
-        # for everyone (``"obj1.translateX (deleted)"``, decision 6C); rig
-        # reads names through `_name_of` (`_rig_name`), which raises
+        # for everyone (``"obj1.translateX (deleted)"``); rig reads names
+        # through `_name_of` (`_rig_name`), which raises
         try:
             return type(self)._raw_get_full_name(self)
         except RuntimeError:
@@ -3491,9 +3488,9 @@ class Attribute(str, metaclass=_PlugMeta):
 
     def __bool__(self) -> bool:
         # a plug has no truth value, a typed Attribute (a `find_attr` result) as
-        # a DSL Plug (decision 8A, one rule): ``if node.find_attr("x",
-        # quiet=True):`` is ``... is not None``, ``if ctl.is_locked:`` reads
-        # ``.get()``. Only a Plug comparison of two plugs answers (`Plug.__bool__`)
+        # a DSL Plug (one rule): ``if node.find_attr("x", quiet=True):`` is
+        # ``... is not None``, ``if ctl.is_locked:`` reads ``.get()``. Only a Plug
+        # comparison of two plugs answers (`Plug.__bool__`)
         raise _no_truth_value(self)
 
     def __hash__(self) -> int:
@@ -3590,11 +3587,9 @@ class Attribute(str, metaclass=_PlugMeta):
                 # resolve the negative stop relative to a positive
                 # length (``slice.indices()`` raises ``ValueError`` on a
                 # negative length argument). On an empty multi this
-                # returns ``[]`` instead of raising ``IndexError`` (the
-                # original behaviour which broke ``plug[:6]`` on
-                # freshly-created multi attrs) or ``ValueError`` (a
-                # regression of the original fix which broke
-                # ``plug[:-2]``).
+                # returns ``[]`` instead of raising ``IndexError`` (which
+                # breaks ``plug[:6]`` on freshly-created multi attrs)
+                # or ``ValueError`` (which breaks ``plug[:-2]``).
                 if key.stop is not None and key.stop >= 0:
                     upper = key.stop
                 else:
@@ -3693,18 +3688,18 @@ class Attribute(str, metaclass=_PlugMeta):
                 raise
             # a node deleted to the undo queue cannot be named: a '_' probe
             # (``hasattr``, numpy's ``__array__``) still gets the AttributeError
-            # it expects (decision 2026-10-16, must-fix), named by the str
-            # the attribute was built with; any other name raises the node's
-            # "already deleted!", as every read of a deleted node does
+            # it expects, named by the str the attribute was built with; any
+            # other name raises the node's "already deleted!", as every read of
+            # a deleted node does
             name = str.__str__(self)
         raise AttributeError(f"{name}.{attr_name} not found" + _old_name_hint(attr_name))
 
-    # --- queries: every public member is a method (the property ban,
-    # decision 2026-10-16). Bare, a name is the compound child of that name when
-    # the plug has one, else the method; with brackets it is the method (see
-    # `_ChildOrMethod`). rig's own code reads them through the class
-    # (``type(plug)._raw_get_node(plug)``, the mirror `_MIRRORED` keeps, or
-    # ``type(plug).m(plug)``) or private state (``plug._mplug``).
+    # --- queries: every public member is a method (the property ban). Bare, a
+    # name is the compound child of that name when the plug has one, else the
+    # method; with brackets it is the method (see `_ChildOrMethod`). rig's own
+    # code reads them through the class (``type(plug)._raw_get_node(plug)``, the
+    # mirror `_MIRRORED` keeps, or ``type(plug).m(plug)``) or private state
+    # (``plug._mplug``).
 
     def get_mplug(self) -> OpenMaya.MPlug:
         """Returns the OpenMaya.MPlug this attribute wraps. Raises ``"...
@@ -3835,7 +3830,7 @@ class Attribute(str, metaclass=_PlugMeta):
                 return typ
         elif owner is not None and _CHOICE is not None:
             # a choice output: its selected input's source type, when that is
-            # a static cache hit (round 6, S4)
+            # a static cache hit
             typ = _choice_output_type(self, owner)
             if typ is not None:
                 return typ
@@ -4327,9 +4322,9 @@ class Attribute(str, metaclass=_PlugMeta):
             and _attr_mobject(self).hasFn(OpenMaya.MFn.kEnumAttribute)
         ):
             args = (_enum_value(_attr_mobject(self), args[0], _name_of(self)),)
-        # one numeric value into a plug of a fixed kind outside any array (today's route
-        # makes no type query there): through the API and journaled when its guards hold
-        # (`rig._internal.api_edits.api_set`), else the cmds route below
+        # one numeric value into a plug of a fixed kind outside any array (the cmds
+        # route makes no type query there): through the API and journaled when its
+        # guards hold (`rig._internal.api_edits.api_set`), else the cmds route below
         fixed = None
         if len(args) == 1 and not kwargs and _journal.API_EDITS:
             fixed = self._is_fixed_kind_outside_array()
@@ -4756,16 +4751,15 @@ Attribute._CHILD_CLASS = Attribute
 # whose call runs the method it shadows. Every public function of Attribute and
 # of each subclass (Plug, ComponentPlug, a user's) is a `_ChildOrMethod`
 # (`_PlugMeta.__init__`); a plug has no public properties (the
-# property ban, decision 2026-10-16: ``plug.get_node()``,
-# ``plug.is_locked()``). Children match by long name, as ``plug.<child>``
-# resolves them; an array root keeps its methods (its unindexed children are no
-# plugs to read or write); the str method names already resolve to plugs on a
-# Plug (``rig._internal.plug._StrRoute``).
+# property ban: ``plug.get_node()``, ``plug.is_locked()``). Children match by
+# long name, as ``plug.<child>`` resolves them; an array root keeps its methods
+# (its unindexed children are no plugs to read or write); the str method names
+# already resolve to plugs on a Plug (``rig._internal.plug._StrRoute``).
 
 
-# The plug methods the names review retired (decision 2026-10-30), and
-# their spelling now. A compound multi's root had them, so
-# ``Attribute.__getattr__`` reads this table before it walks that root's children
+# The retired plug methods, and their spelling now. A compound multi's
+# root had them, so ``Attribute.__getattr__`` reads this table before
+# it walks that root's children
 _OLD_PLUG_METHODS = {
     "logical_index":             "plug.get_logical_index()",
     "element_by_logical_index":  "plug.get_element(i)",
@@ -4775,13 +4769,13 @@ _OLD_PLUG_METHODS = {
     "get_num_elements":          "plug.get_element_count()",
 }
 
-# The plug properties rig had before the property ban (decision
-# 2026-10-16) and `_OLD_PLUG_METHODS`, and their spelling now: the miss path of
-# ``Plug.__getattr__`` and ``Attribute.__getattr__`` names it
-# (``plug.get_node()`` is a plug lookup, which misses unless the node has an
-# attr ``node``); the hot path never reads it. The miss path is an instance's:
-# a call through the class (``Plug.old(plug)``) is the plain AttributeError of
-# a name the class does not have
+# The plug properties rig had before the property ban and `_OLD_PLUG_METHODS`,
+# and their spelling now: the miss path of ``Plug.__getattr__`` and
+# ``Attribute.__getattr__`` names it (``plug.get_node()`` is a plug lookup,
+# which misses unless the node has an attr ``node``); the hot path never reads
+# it. The miss path is an instance's: a call through the class
+# (``Plug.old(plug)``) is the plain AttributeError of a name the class does not
+# have
 _OLD_PLUG_NAMES = {
     "plug":           "plug.get_mplug()",
     "full_name":      "str(plug) or plug.get_full_name()",
@@ -4836,8 +4830,8 @@ def _clash_child(inst: Any, name: str) -> Any:
     if fn is None:
         fn = OpenMaya.MFnDependencyNode(mplug.node())
     if not fn.hasAttribute(name):
-        # an alias counts as an attribute (decision 2026-10-16): the child
-        # it stands for, if it is one of this compound's (by its long name)
+        # an alias counts as an attribute: the child it stands for, if it
+        # is one of this compound's (by its long name)
         aliases = fn.getAliasList()
         target  = _alias_target(aliases, name) if aliases else None
         if target is None:
@@ -4875,8 +4869,8 @@ _METHOD_PLUG_FOR_METHODS = None
 class _BarePredicate:
     """A predicate named without brackets where no Maya attr of that name answers
     (``plug.is_locked``, ``node.is_valid``): the bound method, whose truth value
-    raises, so ``if node.is_locked:`` cannot pass silently (decision 2026-10-16: a bare
-    predicate is guarded). A call runs the method; ``__name__``, ``__func__``,
+    raises, so ``if node.is_locked:`` cannot pass silently (a bare predicate is
+    guarded). A call runs the method; ``__name__``, ``__func__``,
     ``__self__``, ``__doc__`` and ``__wrapped__`` (``inspect.signature``) are the
     method's."""
 
@@ -4892,9 +4886,9 @@ class _BarePredicate:
         name = self._bound.__name__
         raise TypeError(f"{name} is a method: call it ({name}())")
 
-    # ``node.is_valid == True`` is the same mistake as ``if node.is_valid:``
-    # (fix round 2026-10-16): it raises, never compares silently. The hash stays
-    # the object's (defining ``__eq__`` would drop it).
+    # ``node.is_valid == True`` is the same mistake as ``if node.is_valid:``:
+    # it raises, never compares silently. The hash stays the object's (defining
+    # ``__eq__`` would drop it).
     def __eq__(self, other: Any) -> bool:
         return self.__bool__()
 
@@ -4926,11 +4920,10 @@ class _BarePredicate:
 class _ScenePredicate:
     """A predicate method of a scene handle (an object that points into the scene
     and has no Maya attr lookup: ``Components.is_all``, ``ColorSet.is_valid``,
-    ``rig.container.is_active``; decision 2026-10-16, the predicate guard).
-    Called (``faces.is_all()``, the call-site check) it is the bound method; named
-    without brackets, a `_BarePredicate`, whose truth value raises
-    (``if faces.is_all:``). On the class, the function. Made by
-    `_scene_predicate`."""
+    ``rig.container.is_active``; the predicate guard). Called (``faces.is_all()``,
+    the call-site check) it is the bound method; named without brackets, a
+    `_BarePredicate`, whose truth value raises (``if faces.is_all:``). On the
+    class, the function. Made by `_scene_predicate`."""
 
     __slots__ = ("func", "__dict__")
 
@@ -4969,9 +4962,9 @@ class _ScenePredicate:
 def _old_handle_name(obj: Any, name: str, table: dict) -> AttributeError:
     """The AttributeError of an attribute miss on a scene handle (``faces.count``,
     ``cset.data``, ``rig.container.stack``) or a keys value: Python's text, plus
-    the spelling now when `name` is a member it had before the per-object rule
-    (decision 2026-10-16) or the names review (2026-10-30), from `table`
-    ({old name: hint}). The miss path only: a hit never reads it."""
+    the spelling now when `name` is a member it had before the per-object rule, or
+    a retired one, from `table` ({old name: hint}). The miss path only: a hit
+    never reads it."""
     hint = table.get(name)
     return AttributeError(
         f"{type(obj).__name__!r} object has no attribute {name!r}"
@@ -5066,10 +5059,9 @@ def _wrap_plug_methods(cls: type) -> None:
     and each subclass, through `_PlugMeta.__init__`), every UPPER_CASE
     declaration class data (`_ClassData`), and refuse any other public member its
     body declares: a property, a cached_property or another descriptor,
-    lowercase data, a nested class (the property ban and the class-data rule,
-    decisions 2026-10-16: on a plug every public member is a method, so a
-    bare name is a child of that name or the method). A classmethod or
-    staticmethod passes."""
+    lowercase data, a nested class (the property ban and the class-data rule: on
+    a plug every public member is a method, so a bare name is a child of that
+    name or the method). A classmethod or staticmethod passes."""
     for name, value in list(vars(cls).items()):
         if name[:1] == "_":
             continue
@@ -5100,11 +5092,11 @@ class _MethodAttribute(Attribute):
 
 _wrap_plug_methods(Attribute)
 
-# a bare Attribute's str methods follow the name rule too (fix round 2026-10-16:
-# the SCOPE of the decision is every plug method, and an Attribute is a
-# str): bare, ``attr.upper`` is the compound child ``upper`` when the attribute
-# has one, else str's method; with brackets it is str's method. A Plug's are
-# attribute lookups instead (``rig._internal.plug._StrRoute``).
+# a bare Attribute's str methods follow the name rule too (the SCOPE of the name
+# rule is every plug method, and an Attribute is a str): bare, ``attr.upper`` is
+# the compound child ``upper`` when the attribute has one, else str's method;
+# with brackets it is str's method. A Plug's are attribute lookups instead
+# (``rig._internal.plug._StrRoute``).
 for _str_name in [n for n in vars(str) if n[:1] != "_" and n not in vars(Attribute)]:
     type.__setattr__(Attribute, _str_name, _ChildOrMethod(getattr(str, _str_name), _str_name))
 del _str_name
@@ -5144,8 +5136,8 @@ def _redefines(cls: type, names: tuple) -> bool:
 
 
 # `Node.create`'s body: ``rig._internal.container`` sets it when it loads, to
-# ``_node_create(node_type, args, kwargs)`` (the D31 pattern keeps nodetypes free
-# of ``rig._internal`` imports; None only mid-import)
+# ``_node_create(node_type, args, kwargs)`` (this keeps nodetypes free of
+# ``rig._internal`` imports; None only mid-import)
 _NODE_CREATE_HOOK = None
 
 
@@ -5211,10 +5203,10 @@ class Node(metaclass=NodeMeta):
     Every other node class is a reference to a node that already exists
     (naming never creates): ``Joint("spine_01")`` takes what ``Node(x)`` takes,
     by the same lookup rule, and returns the node ``Node(x)`` gives, which
-    must be an instance of the class. D9 amended: ``Cls(x)`` returns the
-    canonical typed object, the most derived class, so ``Transform("j1")``
-    gives ``Joint("j1")``, equal to ``Node("j1")`` both ways, and
-    ``Cls(x) is x`` for a node object already of the class. A node of another type raises
+    must be an instance of the class. ``Cls(x)`` returns the canonical typed
+    object, the most derived class, so ``Transform("j1")`` gives
+    ``Joint("j1")``, equal to ``Node("j1")`` both ways, and ``Cls(x) is x`` for
+    a node object already of the class. A node of another type raises
     NodeTypeError (``'grp' is a transform, not a joint; Node('grp') is
     Transform("grp")``), with nothing written; the DG classes check the type
     too (``DisplayLayer("red")`` on a blinn raises). Subtypes pass: an
@@ -5249,9 +5241,9 @@ class Node(metaclass=NodeMeta):
           ``Joint.create(name="j")`` runs for ``Node.create("joint", name="j")``
           and ``SkinCluster.create(mesh, joints)`` for
           ``Node.create("skinCluster", mesh, joints)``. Inside
-          ``with container()`` it joins the scope by the typed-create rules
-          (D13); the scene registries (display layers, sets and shading
-          engines, references) stay out of it unless ``container=True``.
+          ``with container()`` it joins the scope by the typed-create rules;
+          the scene registries (display layers, sets and shading engines,
+          references) stay out of it unless ``container=True``.
           ``parent=`` puts a DAG node in its parent's space. A type whose class
           makes just its node (``transform``, ``joint``, ``choice`` ...) takes
           keyword arguments only; one built from inputs (``skinCluster``,
@@ -5377,7 +5369,7 @@ def _node_factory(obj: Any) -> Any:
         return _node_from_str(obj)
     if isinstance(obj, OpenMaya.MPlug):
         obj = obj.node()
-    # the cast core itself (D12)
+    # the cast core itself
     result = _cast(obj)
     # defensive: an exotic input the cast resolves to an attribute gives its node
     return type(result)._raw_get_node(result) if isinstance(result, Attribute) else result

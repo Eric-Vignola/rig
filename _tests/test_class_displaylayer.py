@@ -16,8 +16,8 @@ class TestDisplayLayer(MayaTestCase):
         self.default_layer = DisplayLayer("defaultLayer")
         self.xform         = Node(cmds.group(empty=True))
         self.layer         = DisplayLayer.create()
-        # re-pinned (decision 2026-10-16, ONE WAY ONLY): the raw
-        # add_members / remove_members raise; << and layer.remove are the forms
+        # the raw add_members / remove_members raise; << and layer.remove are
+        # the forms
         self.xform << self.layer
 
     def test_members(self):
@@ -45,8 +45,8 @@ class TestDisplayLayer(MayaTestCase):
         self.assertEqual(DisplayLayer.find_all(), [self.default_layer, self.layer])
 
     def test_get_or_create_and_of(self):
-        """Historical id (v2.0.0a2): pinned DisplayLayer.get_or_create; it now pins
-        DisplayLayer.define (get_or_create's replacement, round 4b NC4) and of."""
+        """Historical id (v2.0.0a2): pinned DisplayLayer.get_or_create; it pins
+        DisplayLayer.define (get_or_create's replacement) and of."""
         self.assertEqual(DisplayLayer.define(self.layer.get_name()), self.layer)
         cmds.select(self.xform.get_name())
         fresh = DisplayLayer.define("fresh")
@@ -72,9 +72,8 @@ class TestDisplayLayer(MayaTestCase):
     def test_remove_members_and_delete(self):
         other = Node(cmds.group(empty=True, name="other"))
         fresh = DisplayLayer.define("fresh")
-        # re-pinned (decision 2026-10-16, ONE WAY ONLY): the raw verbs
-        # raise, naming the rig form, with nothing changed; << and
-        # layer.remove(x) (the shorthand x << -layer) are the forms
+        # the raw verbs raise, naming the rig form, with nothing changed; <<
+        # and layer.remove(x) (the shorthand x << -layer) are the forms
         with self.assertRaisesRegex(TypeError, r"layer\.add_members is not rig's form: write cube << "):
             fresh.add_members(other)
         with self.assertRaisesRegex(TypeError, r"layer\.remove_members is not rig's form: write .*\.remove\(cube\)"):

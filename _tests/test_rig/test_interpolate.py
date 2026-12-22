@@ -50,7 +50,7 @@ class TestSmootherstep(MayaTestCase):
 
 # --------------------------------------------------------------------- #
 #  VALUE-COMPARING TESTS -- build network, compare against ground truth.
-#  Includes Eric's flagship 3-cube lerp example.
+#  Includes the flagship 3-cube lerp example.
 # --------------------------------------------------------------------- #
 
 
@@ -79,9 +79,8 @@ class TestSmoothstepValue(MayaTestCase):
 
 class TestNormalizeMeansOneThing(MayaTestCase):
     """``normalize=False`` is the 0-1 value and ``normalize=True`` remaps it
-    into the edges, for literals, scalar plugs and vector plugs alike. The
-    node paths had it the other way round; edges of 0 and 1, where both
-    readings agree, hid it."""
+    into the edges, for literals, scalar plugs and vector plugs alike. Edges
+    of 0 and 1, where both readings agree, would hide the other way round."""
 
     TEST_START_NEW_SCENE = True
 
@@ -112,7 +111,7 @@ class TestNormalizeMeansOneThing(MayaTestCase):
 
 
 # --------------------------------------------------------------------- #
-#  v3.A -- inverse_lerp
+#  inverse_lerp
 # --------------------------------------------------------------------- #
 
 
@@ -150,7 +149,7 @@ class TestInverseLerpValue(MayaTestCase):
 
 
 # --------------------------------------------------------------------- #
-#  v4.H -- container + published-attribute wrap (third_party.rig style)
+#  container + published-attribute wrap
 # --------------------------------------------------------------------- #
 
 
@@ -162,8 +161,8 @@ class TestInterpolatePublishedInterface(MayaTestCase):
     with published ``input1`` / ``input2`` / ``weight`` (or per-function
     name) inputs and a published ``output`` when
     ``flatten_containers=False``. With the default
-    ``flatten_containers=True`` the wraps are no-ops -- existing
-    numerical tests above already cover that path."""
+    ``flatten_containers=True`` the wraps are no-ops -- the
+    numerical tests above cover that path."""
 
     TEST_START_NEW_SCENE = True
 
@@ -259,7 +258,7 @@ class TestInterpolatePublishedInterface(MayaTestCase):
 
 class TestInterpolateAll(MayaTestCase):
     def test_public_surface(self):
-        # Full T/R/S/shear ``transform`` moved to ``matrix.blend`` (matrix
+        # Full T/R/S/shear ``transform`` is ``matrix.blend`` (matrix
         # ``slerp`` is orientation only); scalar/vector lerp/slerp/elerp
         # live in ``vector``. ``interp`` is numpy.interp (also ``rig.interp``).
         self.assertEqual(
@@ -273,9 +272,7 @@ class TestLiteralVectorInputs(MayaTestCase):
     """Regression: smoothstep / inverse_lerp must accept FLAT LITERAL vec3
     inputs, never crashing a scalar-only Maya-2024+ native node (smoothStep /
     inverseLerp). Plain lists of numbers with no vector to line up with are
-    rows (vectorize decision 4): three scalar calls, folded to a List of
-    three numbers, where they used to be one compound plug; the values are
-    the same."""
+    rows: three scalar calls, folded to a List of three numbers."""
 
     TEST_START_NEW_SCENE = True
 

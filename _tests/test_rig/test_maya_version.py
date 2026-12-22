@@ -64,7 +64,7 @@ class TestMayaVersion(MayaTestCase):
 
 
 # --------------------------------------------------------------------- #
-#  v3.E -- options(maya_version=N) override
+#  options(maya_version=N) override
 # --------------------------------------------------------------------- #
 
 
@@ -126,7 +126,7 @@ class TestMayaVersionOption(MayaTestCase):
         )
 
     def test_target_2022_pi_uses_constant(self):
-        # v3.J: pi() now has a pre-2024 fallback (a network constant).
+        # pi() has a pre-2024 fallback (a network constant).
         from rig import functions as f, set_options
 
         set_options(maya_version=2022)
@@ -180,11 +180,11 @@ class TestMayaVersionOption(MayaTestCase):
         self.assertEqual(cmds.nodeType(str(r2).split(".")[0]), "plusMinusAverage")
 
     def test_2024_only_matrix_axis_uses_vectorproduct_on_2022(self):
-        # v3.J: matrix.axis() now falls back to vectorProduct(op=3) pre-2024.
+        # matrix.axis() falls back to vectorProduct(op=3) pre-2024.
         from rig import matrix as m, set_options
 
         # Disable publishing so result is the internal vectorProduct plug,
-        # not the published container output (v4.P leaf-frame rule).
+        # not the published container output (the leaf-frame rule).
         set_options(maya_version=2022, publish_attributes=False)
         try:
             a      = Node.create("transform", name="a")
@@ -196,12 +196,12 @@ class TestMayaVersionOption(MayaTestCase):
             set_options(publish_attributes=True)
 
     def test_2024_only_vector_rotate_uses_compose_on_2022(self):
-        # v3.J: vector.rotate() now falls back to composeMatrix +
+        # vector.rotate() falls back to composeMatrix +
         # vectorProduct(op=3) pre-2024.
         from rig import set_options, vector as vec
 
         # Disable publishing so result is the internal vectorProduct plug,
-        # not the published container output (v4.P leaf-frame rule).
+        # not the published container output (the leaf-frame rule).
         set_options(maya_version=2022, publish_attributes=False)
         try:
             v      = Node.create("transform", name="v")

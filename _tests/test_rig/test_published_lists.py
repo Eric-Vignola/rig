@@ -5,12 +5,12 @@ under ``flatten_containers=False``) publishes its list inputs on that
 container. Until 2.0.0a15 every list was published as a ``double`` multi, so a
 list of vectors handed on only each vector's first channel: ``max([A.t, B.t])``
 at the top level was ``max(A.tx, B.tx)``, and ``interpolate.sequence`` with
-vector values returned a scalar or raised. Lists are now published typed by
-their elements (`rig._internal.container._publish_tokens`).
+vector values returned a scalar or raised. Lists are published typed by their
+elements (`rig._internal.container._publish_tokens`).
 
 A generic plug that carries a vector (a ``choice`` node's output) has no child
 plugs, so a per-channel consumer (``rig.lerp`` on vectors, ``abs``, ``clamp``,
-``max``) raised "Plug is not a compound parent". Its channels are now read
+``max``) raised "Plug is not a compound parent". Its channels are read
 through a ``network`` node's ``double3`` attribute
 (`rig._internal.types._generic_channels`), which keeps doubles.
 """

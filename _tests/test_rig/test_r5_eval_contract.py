@@ -1,33 +1,28 @@
-"""Round 5, lead decision D1 (2026-10-02, option a): how many times and when
-Maya runs upstream computes as a side effect of rig's own read-only queries is
-not part of rig's behaviour.
+"""How many times and when Maya runs upstream computes as a side effect of rig's
+own read-only queries is not part of rig's behaviour.
 
 A type query (``cmds.getAttr(type=True)``, an ``MSelectionList.add`` of a multi
-root, ...) makes Maya evaluate a dirty upstream node. Phase A makes fewer such
-queries: a ``<<`` into a fixed kind no longer queries its destination's data
-type (A4's INJ-3), one ``<<`` queries each operand once (H4), and
+root, ...) makes Maya evaluate a dirty upstream node. rig makes fewer such
+queries than 2.0.0a4: a ``<<`` into a fixed kind does not query its
+destination's data type, one ``<<`` queries each operand once, and
 ``functions.choice`` writes each operand at its index without the multi root's
-queries (A2). In one case it makes one more: that ``<<`` no longer fills the
-static type cache, so a later ``data_type`` of another plug of the same node
-type and attribute queries Maya. So an expression or a scripted node whose
-compute prints, counts or sets attributes can run a different number of times
-than at 2.0.0a4 (45d2c13).
+queries. In one case it makes one more: that ``<<`` does not fill the static
+type cache, so a later ``data_type`` of another plug of the same node type and
+attribute queries Maya. So an expression or a scripted node whose compute
+prints, counts or sets attributes can run a different number of times than at
+2.0.0a4.
 
-The contract keeps everything else. The cases are the exactness review's
-(``runs\\r5\\review_exactness``: ``cases_eval3.py``, ``cases_eval2.py``,
-``cases_static_prime.py``, and ``cases_uncached.py``'s ``case_f`` with
-``review_uncached_node.py``), each with an expression or a scripted node that
-counts its computes (the review's prints and the expressions' ``setAttr`` side
+The contract keeps everything else. Each case has an expression or a scripted
+node that counts its computes (prints and the expressions' ``setAttr`` side
 effect are left out: the counter tells the computes). The static type cache is
 emptied before each case, as in a fresh session.
 
 * ``test_the_values_exceptions_and_connections_are_45d2c13s``: every value,
   exception (type, message, ``__context__`` / ``__cause__``), node and
-  connection is the one 45d2c13 gave (``_ORACLE_45D2C13``, written by
-  ``runs\\r5\\AF\\gen_oracle.py`` running ``_observations`` on rig_r5base).
+  connection is the recorded one (``_ORACLE_45D2C13``).
 * ``test_the_compute_counts_are_pinned``: the computes Maya runs during each
-  counted op are the tree's (``_COMPUTES``; 45d2c13's are kept beside them in
-  ``_COMPUTES_45D2C13``, for the record). The contract allows a later change of
+  counted op are the tree's (``_COMPUTES``; the oracle's are kept beside them in
+  ``_COMPUTES_45D2C13``). The contract allows a later change of
   these counts, but a change must re-pin ``_COMPUTES``, with its reason.
 """
 
@@ -44,7 +39,7 @@ from rig._tests._base import MayaTestCase
 
 
 # --------------------------------------------------------------------------- #
-#  The compute counter (`_observations` runs on 45d2c13 too: public API only)
+#  The compute counter (`_observations` uses the public API only)
 # --------------------------------------------------------------------------- #
 
 _COUNTER = "RIG_R5_EVAL_COMPUTES"
@@ -55,7 +50,7 @@ _COUNT_STATEMENT = 'python("import builtins; builtins.%s = getattr(builtins, \'%
 )
 
 # A scripted DG node whose matrix output is uncached: every pull computes it,
-# and each compute counts (the review's review_uncached_node.py)
+# and each compute counts
 _UNCACHED_PLUGIN = '''
 import builtins
 
@@ -167,8 +162,8 @@ def _expression(driven):
 # --------------------------------------------------------------------------- #
 
 def _multi_scene(driven):
-    """cases_eval3.py: an `<<` into a bare multi root writes elements 0..n-1;
-    the expression drives element 5, which the op never touches."""
+    """An `<<` into a bare multi root writes elements 0..n-1; the expression
+    drives element 5, which the op never touches."""
     cmds.createNode("multiplyDivide",   name="drv")
     cmds.createNode("multiplyDivide",   name="md")
     cmds.createNode("plusMinusAverage", name="pma")
@@ -217,8 +212,8 @@ def _eval3_d(rec):
 
 
 def _wrong_size_scene(dst):
-    """cases_eval2.py: an `<<` that raises after the dst's data type query (a
-    sequence of the wrong size); the expression drives the dst."""
+    """An `<<` that raises after the dst's data type query (a sequence of the
+    wrong size); the expression drives the dst."""
     cmds.createNode("multiplyDivide",   name="drv")
     cmds.createNode("multiplyDivide",   name="md")
     cmds.createNode("plusMinusAverage", name="pma")
@@ -248,9 +243,9 @@ def _dynamic_ok_then_wrong():
 
 
 def _static_prime_a(rec):
-    """cases_static_prime.py: a `<<` into a fixed kind no longer fills the static
-    type cache, so a later `data_type` of another plug of that (type, attr)
-    queries Maya, and evaluates the plug's dirty driver."""
+    """A `<<` into a fixed kind does not fill the static type cache, so a later
+    `data_type` of another plug of that (type, attr) queries Maya, and evaluates
+    the plug's dirty driver."""
     cmds.createNode("multiplyDivide", name="drv")
     cmds.createNode("clamp",          name="c1")
     cmds.createNode("clamp",          name="c2")
@@ -275,10 +270,10 @@ def _static_prime_b(rec):
 
 
 def _uncached_f(rec):
-    """cases_uncached.py case_f: ``functions.choice`` of an uncached matrix
-    output, whose type query computes it. The output's type is in the static
-    type cache, as the review's earlier cases left it (another node's query
-    puts it there), so only the choice's queries can pull the output."""
+    """``functions.choice`` of an uncached matrix output, whose type query
+    computes it. The output's type is in the static type cache, as the
+    earlier cases left it (another node's query puts it there), so only the
+    choice's queries can pull the output."""
     cmds.createNode("rigR5Uncached", name="primer")
     rec.op("primer.outMatrix.data_type", lambda: Node("primer").outMatrix.get_data_type())
     cmds.createNode("rigR5Uncached", name="u")
@@ -386,19 +381,19 @@ class TestTheEvalContract(MayaTestCase):
 
     def test_the_compute_counts_are_pinned(self):
         """The computes Maya ran during each counted op on this tree. How many
-        and when is not part of rig's behaviour (lead decision D1, 2026-10-02),
-        so a later change of a count is allowed, but it must re-pin `_COMPUTES`
-        here, with its reason (45d2c13's counts: `_COMPUTES_45D2C13`)."""
+        and when is not part of rig's behaviour, so a later change of a count is
+        allowed, but it must re-pin `_COMPUTES` here, with its reason (the
+        oracle's counts: `_COMPUTES_45D2C13`)."""
         self.assertEqual(sorted(_COMPUTES), sorted(self.table))
         for name, pinned in _COMPUTES.items():
             with self.subTest(case=name):
                 self.assertEqual(self.table[name]["computes"], pinned)
 
 
-# The values, exceptions, nodes and connections `_observations` gave on 45d2c13
-# (rig_r5base), written by runs\r5\AF\gen_oracle.py: {case: {"steps": [[label,
-# ["ok", type, value] or ["raises", type, message, [context chain, cause]]]],
-# "nodes": [[name, type]], "connections": [[source, destination]]}}
+# The recorded values, exceptions, nodes and connections of `_observations`:
+# {case: {"steps": [[label, ["ok", type, value] or ["raises", type, message,
+# [context chain, cause]]]], "nodes": [[name, type]], "connections": [[source,
+# destination]]}}
 _ORACLE_45D2C13 = {
     'eval2 a: a dynamic double, the wrong size': {
         "steps": [
@@ -638,7 +633,7 @@ _ORACLE_45D2C13 = {
     },
 }
 
-# The computes Maya ran during each counted op on 45d2c13, for the record:
+# The oracle's computes during each counted op:
 # {case: {label: computes}}
 _COMPUTES_45D2C13 = {
     'eval2 a: a dynamic double, the wrong size': {
@@ -680,8 +675,8 @@ _COMPUTES_45D2C13 = {
 }
 
 # The computes Maya runs during each counted op on this tree, pinned (see
-# `test_the_compute_counts_are_pinned`; a step that changes one re-pins it here,
-# with its reason): round 5 Phase A's head (cac7cdf) and step AF
+# `test_the_compute_counts_are_pinned`; a change of one re-pins it here, with its
+# reason)
 _COMPUTES = {
     'eval2 a: a dynamic double, the wrong size': {
         'md.dyn << [1.0, 2.0, 3.0]': 0,

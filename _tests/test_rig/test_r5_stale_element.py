@@ -1,19 +1,18 @@
-"""Features step 1 (P0): rewiring an element of a non-keyable dynamic multi.
+"""Rewiring an element of a non-keyable dynamic multi.
 
 An element MPlug taken while the element is connected, and holding no value of its own,
 points at freed memory once that connection is removed (an element of a dynamic multi that
 is not keyable: ``Float`` / ``Matrix`` / ``Message`` / ``Vector`` with ``keyable=False``, or
 after ``<< hide``). In 2.0.0a5 ``n.w[0] << a.tx; n.w[0] << a.ty`` took the element's MPlug,
 disconnected ``a.tx``, then connected on that MPlug: an access violation in
-``MPlug::node``, on the API route and the cmds one (``journal.API_EDITS = False``). rig now
+``MPlug::node``, on the API route and the cmds one (``journal.API_EDITS = False``). rig
 finds the element's MPlug again from its top plug after each disconnect it makes
 (``_element_path`` / ``_rebind_element``: ``<<``, ``Attribute.disconnect``,
 ``Attribute.break_connections``).
 
-Every test here crashed mayapy on 858ceab (run them through
-``rig_perf\\tools\\run_rig_tests.py`` with the sweeper running) or failed
-(``test_matrix_held_connected``), except the guards: the ``*_held`` ones (a plug taken
-before the first connect never dangled) and ``test_a_child_of_an_element``.
+Without the rebind every test here crashes mayapy or fails (``test_matrix_held_connected``),
+except the guards: the ``*_held`` ones (a plug taken before the first connect never
+dangles) and ``test_a_child_of_an_element``.
 
 * `TestRewireAnElement`: each multi kind rewired in statements, with the Plug object held
   from before the first connect, held from while the element is connected, or taken fresh
@@ -217,7 +216,7 @@ class TestOtherEdits(UndoWalk, MayaTestCase):
 
     def test_a_child_of_an_element(self):
         """guard: a child below an element (``w[0].wX``) rewired, the plug held while
-        connected (858ceab survived this one)."""
+        connected (it survives without the rebind too)."""
         def body():
             n, (s1, _s2), _names = _setup("vector")
             a = Node("objA")

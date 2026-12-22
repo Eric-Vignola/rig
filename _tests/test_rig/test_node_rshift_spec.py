@@ -4,11 +4,6 @@ Mirror of ``Node.__lshift__(spec)`` (which adds a writable=True input
 attr): ``node >> spec`` adds a writable=False output attr. The mnemonic
 is "the operator points the way data flows" -- `<<` flows in, `>>`
 flows out.
-
-This is the rig-side of the v6.21 DSL alignment fix. The
-matching bifrost-side semantic is `bf >> spec` declaring a graph
-output port (a Maya output attr on the bifrostGraphShape, filled by
-the bifrost compute engine).
 """
 
 from __future__ import annotations
@@ -93,16 +88,16 @@ class TestNodeRshiftSpec(MayaTestCase):
             cmds.attributeQuery("mat_out", node=str(self.node), writable=True)
         )
 
-    # ---------- Existing semantics preserved ----------
+    # ---------- Other right-hand sides ----------
 
     def test_rshift_none_still_returns_dgnode(self) -> None:
-        """Pre-existing semantic: `node >> None` -> typed DGNode."""
+        """`node >> None` -> typed DGNode."""
         result = self.node >> None
         # The DGNode wrapper exposes a `.name` or string conversion that
         # matches the underlying node.
         self.assertEqual(str(result), str(self.node))
 
     def test_rshift_non_spec_non_none_raises(self) -> None:
-        """Pre-existing semantic: anything else still raises."""
+        """Anything else raises."""
         with self.assertRaises(TypeError):
             _ = self.node >> 42

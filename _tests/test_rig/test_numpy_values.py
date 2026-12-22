@@ -2,8 +2,8 @@
 
 Maya's commands read no numpy int, float32 or bool: ``setAttr`` raises "embedded null
 character" for an int or a bool and "bad argument type" for a float32 (a float64 is a
-Python float, and always went through). ``nodes.tx << np.arange(3)`` raised the first, as
-did ``node.tx << np.arange(3)[1]``: every item of an array given to a List or a multi is a
+Python float, and goes through). ``nodes.tx << np.arange(3)`` would raise the first, as
+would ``node.tx << np.arange(3)[1]``: every item of an array given to a List or a multi is a
 numpy scalar. rig sets the Python number each holds (``.item()``), on every route a value
 takes to Maya: ``<<`` (`rig._internal.plug._inject_value`, `_set_or_connect`) and
 ``Attribute.set`` (`rig.nodetypes._base._python_values`).
@@ -47,7 +47,7 @@ class TestOneValue(_Case):
                 cmds.setAttr("a.tx", 0)
 
     def test_an_item_of_an_array(self):
-        # the report: an item of an int array, which is a numpy int
+        # an item of an int array, which is a numpy int
         self.a.tx << (np.arange(3) * 2)[1]
         self.assertEqual(cmds.getAttr("a.tx"), 2.0)
 
@@ -75,7 +75,7 @@ class TestOneValue(_Case):
 
 class TestArrays(_Case):
     def test_an_int_array_into_a_list(self):
-        # the report: nodes.tx << np.arange(len(nodes))
+        # nodes.tx << np.arange(len(nodes))
         self.nodes.tx << np.arange(3)
         self.assertEqual(self.values("tx"), [0.0, 1.0, 2.0])
 

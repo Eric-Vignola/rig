@@ -1,4 +1,4 @@
-"""Round 6 S0: every addNode rig sends goes through ``container._add_members``.
+"""Every addNode rig sends goes through ``container._add_members``.
 
 Maya 2025 crashes (TdnContainerBase::canBeAddedToContainer) on one
 ``container -edit -addNode [...] -force`` call whose list holds the sole member
@@ -10,8 +10,8 @@ the material engine's adoption (``materials._adopt``: ``[engine, *materialInfo]`
 feeds a hyperLayout) one call each, after one call for the others; a list that
 raises falls back to one call per node, each failure a debug line.
 
-The crash cases ran in a subprocess each (in-process they would take the test run down) until
-2026-11-10; the suite runs in the session it was started in now, so they are skipped.
+The crash cases run in a subprocess each (in-process they would take the test run down); the
+suite runs in the session it was started in, so they are skipped.
 """
 
 import logging
@@ -25,7 +25,7 @@ from rig._tests._base import MayaTestCase, own_interpreter
 
 TOP = container_module.__name__.split(".")[0]
 
-# one case per process: the 'raw_*' cases send today's list with maya.cmds (Maya 2025
+# one case per process: the 'raw_*' cases send the list as it is with maya.cmds (Maya 2025
 # crashes), the 'rig_*' cases take rig's route for the same list
 _CASE = r'''
 import json, os, sys
@@ -80,12 +80,12 @@ os._exit(0)
 
 
 class TestAddMembersCrash(MayaTestCase):
-    """The crash before (today's list through maya.cmds) and after (rig's route)."""
+    """The crash of the list as it is through maya.cmds, and the same list through rig's route."""
 
     def _run(self, cases):
         """``{case: (exit code, result, the output's tail)}`` of `_CASE` run per case, each in a
-        mayapy of its own (the raw cases crash) until 2026-11-10: the suite runs in this session
-        only now, so the test is skipped (`own_interpreter`); the cases stay as they ran."""
+        mayapy of its own (the raw cases crash): the suite runs in this session only, so the
+        test is skipped (`own_interpreter`); the cases stay as written."""
         own_interpreter("raw Maya cases that crash, which the suite must survive")
 
     def test_list_moving_the_last_member_of_another_container(self):
@@ -102,8 +102,8 @@ class TestAddMembersCrash(MayaTestCase):
             with self.subTest(route=route, side="raw"):
                 code, found, tail = out["raw_" + route]
                 if maya_2025:
-                    # before S0: the list rig sent crashes Maya. A Maya that no
-                    # longer crashes here makes the guard in _add_members optional
+                    # without _add_members the list crashes Maya. A Maya that does
+                    # not crash here makes the guard in _add_members optional
                     self.assertIsNone(found, tail)
                     self.assertNotEqual(code, 0, tail)
                 elif found is not None:
@@ -118,7 +118,7 @@ class TestAddMembers(MayaTestCase):
         super().setUp()
         cmds.file(new=True, force=True)
         self.calls = []
-        # re-pinned (round 6 S2, decision 1A): a non-made add goes through rig's one
+        # a non-made add goes through rig's one
         # container route, journal.container_cmd, not cmds_edit.container
         route, calls = container_module.container_cmd, self.calls
 
@@ -180,7 +180,7 @@ class TestAddMembers(MayaTestCase):
 
     def test_freed_leaf_is_a_debug_line(self):
         # a container freed under its block (a new scene, a file open, its hyperLayout
-        # deleted): its name raises, and the add is skipped as before S0
+        # deleted): its name raises, and the add is skipped
         from rig import Node
         self._nodes("a", "b")
         leaf = Node(cmds.container(name="B"))

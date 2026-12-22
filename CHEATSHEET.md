@@ -14,9 +14,8 @@ for `maya.cmds` and the node factories, [`nodetypes/`](nodetypes/CHEATSHEET.md)
 for the node classes and their typed methods.
 
 The data paths (`serialize`, `save` / `load`, `create(data)`) are written
-against cgmath 4.0.0rc1 (`4a9a226`, 2026-11-19); each round
-of rig names the cgmath commit it was verified on here and in
-[`GUIDE.md`](GUIDE.md#requirements).
+against cgmath 4.0.0rc1 (`4a9a226`, 2026-11-19); rig names the cgmath
+commit it was verified on here and in [`GUIDE.md`](GUIDE.md#requirements).
 
 ---
 
@@ -1834,7 +1833,7 @@ except AttributeError as err:
 | `flatten_containers` | `True` | `False`: nested blocks create real sub-containers and publish |
 | `publish_attributes` | `True` | `False`: every publish is a passthrough |
 | `absorb_unit_conversions` | `False` | pull auto-inserted `unitConversion` nodes into the container |
-| `native_multi_publish` | `False` | publish multi attrs natively (Maya renders them badly today) |
+| `native_multi_publish` | `False` | publish multi attrs natively (Maya renders them badly) |
 | `constant_folding` | `True` | all-literal math returns a Python value instead of a node |
 | `uuids` | `False` | `True`: a create from cgmath data not given `uuids=` takes the data's uuids, and finds by uuid what it builds on (`rig.uuids()`, section 42) |
 
@@ -3972,8 +3971,8 @@ Where the per-statement step meets the rest of Maya:
   statement's first API edit is a step of its own: it clears the redo
   queue where a `cmds` edit would.
 * A connect Maya refuses for its types (a string into a double) prints
-  one more `Error:` line than before (Maya's line for the API attempt),
-  then raises as before.
+  one more `Error:` line (Maya's line for the API attempt), then
+  raises.
 * Echo All Commands in the Script Editor shows no `connectAttr` /
   `setAttr` line for the edits that went through the API, and no
   `addAttr` / `setAttr` for the `__rig__` tag (`cleanup_tags=True`).
@@ -4140,7 +4139,7 @@ directly driving a plug, a compound's children, a node or a `List`.
 curve.get_keys()` copies it. Keys are a value: their data are attributes
 (`keys.values`, `keys.times`, `keys.out_tangents`), read-only arrays (a
 write into one raises; `keys.values.copy()` is yours to edit). `set_keys` and a `define` that updates follow
-the plug's rules: a curve that keys a locked plug refuses (D3), and the
+the plug's rules: a curve that keys a locked plug refuses, and the
 default out tangent is a step when every plug the curve keys is a bool or
 an enum. One plug in two rows of a `List` (`List([a, a]).tx << ...`) is
 keyed once, by the last row.
@@ -4768,8 +4767,7 @@ out of the scene (rig.mll 1.3):
   `clamp` is `10` whichever block or node holds the division. A fused
   output used as a plain plug after its block is what Maya reads: `0`.
 
-rig's network keeps
-Maya's node rules (see `rig_network_fixes_todo.md`), so the two can differ
+rig's network keeps Maya's node rules, so the two can differ
 there, and in rig's float32 stages (under 1e-6): Maya's divide, modulo, log
 and normalize nodes hold the value they last gave when their input is one
 they refuse, and its power node gives `nan`. Matrices, quaternions and

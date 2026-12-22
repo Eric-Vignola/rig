@@ -21,13 +21,12 @@ Usage::
     o = nodes.or_(name="myOr")
     n = nodes.not_(name="myNot")
 
-Inspired by Eric Vignola's third_party.rig.nodes (same UX), implemented
-via PEP 562 module-level ``__getattr__`` instead of ``exec``'d
-string-formatted function bodies. Wrappers are built lazily on first
-attribute access -- zero startup cost, real Python functions, working
-IDE intellisense, real ``help()``, real tracebacks, smaller memory
-footprint (only used wrappers cached). Studio plugin nodetypes are
-picked up automatically.
+Implemented via PEP 562 module-level ``__getattr__`` instead of
+``exec``'d string-formatted function bodies. Wrappers are built lazily
+on first attribute access -- zero startup cost, real Python functions,
+working IDE intellisense, real ``help()``, real tracebacks, smaller
+memory footprint (only used wrappers cached). Studio plugin nodetypes
+are picked up automatically.
 
 Attribute kwargs are applied via the DSL ``<<`` operator (see
 :meth:`rig.Plug.__lshift__`), so compound vectors, matrices,

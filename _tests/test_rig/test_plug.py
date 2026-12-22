@@ -51,7 +51,6 @@ class TestPlugAttributeLookup(MayaTestCase):
 class TestPlugSiblingFallback(MayaTestCase):
     """Plug.foo falls back to a sibling attribute on the same node.
 
-    Restores Eric Vignola's linguistic affordance:
     Plug('foo.outputTranslate').outputRotate resolves to Plug('foo.outputRotate').
     """
 
@@ -126,7 +125,7 @@ class TestPlugSliceReturnsPlugList(MayaTestCase):
 
 
 class TestPlugCompoundSlicing(MayaTestCase):
-    """v3.O: Compound non-multi attributes (translate, rotate, scale,
+    """Compound non-multi attributes (translate, rotate, scale,
     inputQuat, etc.) support numpy-style indexing and slicing.
 
     ``node.translate[0]``    -> Plug for translateX
@@ -134,10 +133,9 @@ class TestPlugCompoundSlicing(MayaTestCase):
     ``node.translate[0:2]``  -> List([tx, ty])
     ``node.translate[::-1]`` -> List([tz, ty, tx])
 
-    Pre-v3.O the underlying ``Attribute.__getitem__`` raised
-    ``RuntimeError: not an multi attr`` on compounds. v3.O adds a
-    compound branch in ``Plug.__getitem__`` that uses the canonical
-    ``MPlug.child(i)`` API.
+    A compound branch in ``Plug.__getitem__`` uses the canonical
+    ``MPlug.child(i)`` API (the underlying ``Attribute.__getitem__`` raised
+    ``RuntimeError: not an multi attr`` on compounds).
     """
 
     TEST_START_NEW_SCENE = True
@@ -191,7 +189,7 @@ class TestPlugCompoundSlicing(MayaTestCase):
 
     def test_compound_slice_assignment(self):
         # node.translate[:] << [1, 2, 3] -- slice form, equivalent to
-        # node.translate << [1, 2, 3] (which has worked since v2).
+        # node.translate << [1, 2, 3].
         node = Node.create("transform", name="cube1")
         node.translate[:] << [1.0, 2.0, 3.0]
         self.assertAlmostEqual(cmds.getAttr("cube1.tx"), 1.0)
@@ -200,14 +198,14 @@ class TestPlugCompoundSlicing(MayaTestCase):
 
 
 class TestPlugComponentConstruction(MayaTestCase):
-    """v3.O: Plug() accepts geometry-component strings (vtx[N], cv[N],
+    """Plug() accepts geometry-component strings (vtx[N], cv[N],
     controlPoints[N], etc.) and translates them to the canonical
     underlying ``controlPoints[N]`` plug.
 
-    Pre-v3.O ``Plug("pCube.vtx[0]")`` raised ``TypeError: item is not a
-    plug`` because Maya's ``MSelectionList`` resolves geometry components
-    as ``kComponent`` items, not plugs. v3.O detects the component via
-    the API and constructs the underlying ``MPlug`` directly.
+    Maya's ``MSelectionList`` resolves geometry components as ``kComponent``
+    items, not plugs (``Plug("pCube.vtx[0]")`` raised ``TypeError: item is
+    not a plug``), so Plug() detects the component via the API and
+    constructs the underlying ``MPlug`` directly.
     """
 
     TEST_START_NEW_SCENE = True
@@ -754,7 +752,7 @@ class TestPlugArithmetic(MayaTestCase):
         a      = Node.create("transform", name="a")
         b      = Node.create("transform", name="b")
         result = a.tx + b.tx
-        # v3.B: native Maya 2024+ ``sum`` node replaces legacy plusMinusAverage.
+        # native Maya 2024+ ``sum`` node replaces legacy plusMinusAverage.
         expected = "sum" if _has_native_math_nodes() else "plusMinusAverage"
         self.assertEqual(cmds.nodeType(str(result).split(".")[0]), expected)
 
@@ -762,7 +760,7 @@ class TestPlugArithmetic(MayaTestCase):
         a      = Node.create("transform", name="a")
         b      = Node.create("transform", name="b")
         result = a.tx - b.tx
-        # v3.B: native Maya 2024+ ``subtract`` node replaces legacy plusMinusAverage.
+        # native Maya 2024+ ``subtract`` node replaces legacy plusMinusAverage.
         expected = "subtract" if _has_native_math_nodes() else "plusMinusAverage"
         self.assertEqual(cmds.nodeType(str(result).split(".")[0]), expected)
 
@@ -770,14 +768,14 @@ class TestPlugArithmetic(MayaTestCase):
         a      = Node.create("transform", name="a")
         b      = Node.create("transform", name="b")
         result = a.tx * b.tx
-        # v3.B: native Maya 2024+ ``multiply`` node replaces legacy multiplyDivide.
+        # native Maya 2024+ ``multiply`` node replaces legacy multiplyDivide.
         expected = "multiply" if _has_native_math_nodes() else "multiplyDivide"
         self.assertEqual(cmds.nodeType(str(result).split(".")[0]), expected)
 
     def test_negate(self):
         a      = Node.create("transform", name="a")
         result = -a.tx
-        # v3.D: native Maya 2024+ ``negate`` node replaces multiplyDivide(-1).
+        # native Maya 2024+ ``negate`` node replaces multiplyDivide(-1).
         expected = "negate" if _has_native_math_nodes() else "multiplyDivide"
         self.assertEqual(cmds.nodeType(str(result).split(".")[0]), expected)
 
@@ -789,9 +787,9 @@ class TestPlugArithmetic(MayaTestCase):
         _skip_without_native_math_nodes(self)
         a      = Node.create("transform", name="a")
         result = ~a.tx
-        # v3.T: ``~x`` now uses native ``not`` node on Maya 2024+
-        # (was ``subtract`` (1 - x) pre-v3.T). Proper logical-NOT
-        # semantic for consistency with ``&`` / ``|`` / ``^``.
+        # ``~x`` uses native ``not`` node on Maya 2024+ (was ``subtract``
+        # (1 - x)). Proper logical-NOT semantic for consistency with ``&`` /
+        # ``|`` / ``^``.
         self.assertEqual(cmds.nodeType(str(result).split(".")[0]), "not")
 
 
@@ -802,14 +800,14 @@ class TestPlugComparisons(MayaTestCase):
         a      = Node.create("transform", name="a")
         b      = Node.create("transform", name="b")
         result = a.tx > b.tx
-        # v3.C: native Maya 2024+ ``greaterThan`` replaces legacy condition.
+        # native Maya 2024+ ``greaterThan`` replaces legacy condition.
         expected = "greaterThan" if _has_native_math_nodes() else "condition"
         self.assertEqual(cmds.nodeType(str(result).split(".")[0]), expected)
 
     def test_eq_creates_equal(self):
         a      = Node.create("transform", name="a")
         result = a.tx == 5
-        # v3.C: native Maya 2024+ ``equal`` replaces legacy condition.
+        # native Maya 2024+ ``equal`` replaces legacy condition.
         expected = "equal" if _has_native_math_nodes() else "condition"
         self.assertEqual(cmds.nodeType(str(result).split(".")[0]), expected)
 
@@ -842,14 +840,12 @@ class TestPlugHash(MayaTestCase):
 
 
 class TestStringPlugConnection(MayaTestCase):
-    """v2-base regression: string-typed dst should accept Plug src as a
+    """Regression: string-typed dst should accept Plug src as a
     CONNECTION, not as a literal-string SET.
 
-    Pre-fix behavior: ``texture.fileTextureName << shape.image`` stored
-    the literal string ``"shape.image"`` (the source plug's full_name)
-    as the destination's value, instead of building the live cmds
-    connectAttr connection. Surfaced by Eric Vignola's
-    ``perspective_image_planes`` example port.
+    ``texture.fileTextureName << shape.image`` stored the literal string
+    ``"shape.image"`` (the source plug's full_name) as the destination's
+    value, instead of building the live cmds connectAttr connection.
     """
 
     TEST_START_NEW_SCENE = True
@@ -881,8 +877,8 @@ class TestStringPlugConnection(MayaTestCase):
         )
 
     def test_string_literal_to_string_plug_still_sets(self):
-        # Verify the pre-existing behavior is preserved: assigning a
-        # raw Python string literal still does a setAttr (not a connect).
+        # Verify that assigning a raw Python string literal still does a
+        # setAttr (not a connect).
         from rig.spec import String
 
         shape = Node.create("transform", name="otherShape")
@@ -899,17 +895,17 @@ class TestStringPlugConnection(MayaTestCase):
 
 
 class TestPlugCompoundFanOut(MayaTestCase):
-    """v3.P: Comparison and logical operators fan out per-channel for
+    """Comparison and logical operators fan out per-channel for
     compound inputs.
 
-    Regression: ``Plug.child(i)`` previously inherited
-    ``Attribute.child`` which returns a bare :class:`Attribute`. Code
-    paths in ``_condition_op`` / ``condition`` / ``_modulo`` that
-    constructed a compound output and wrote per-channel results back
-    into it via ``output_plugs[index] << ...`` failed with
+    Regression: ``Plug.child(i)`` inherited ``Attribute.child``, which
+    returns a bare :class:`Attribute`. Code paths in ``_condition_op`` /
+    ``condition`` / ``_modulo`` that constructed a compound output and wrote
+    per-channel results back into it via ``output_plugs[index] << ...``
+    failed with
     ``TypeError: unsupported operand type(s) for <<: 'Attribute' and 'Plug'``.
 
-    v3.P overrides ``Plug.child(i)`` to return :class:`Plug` so all
+    ``Plug.child(i)`` is overridden to return :class:`Plug` so all
     compound-fan-out call sites get plugs with the DSL operator overloads.
     """
 
@@ -923,7 +919,7 @@ class TestPlugCompoundFanOut(MayaTestCase):
         self._dst = Node("dst")
 
     def test_logical_and_compound_scalar(self):
-        # Was the original reported bug -- node.t & 5 must fan out per channel.
+        # node.t & 5 must fan out per channel.
         result = self._src.t & 5
         self.assertIsInstance(result, Plug)
         # Result must be a 3-channel compound (matching the dst's t).
@@ -993,19 +989,17 @@ class TestPlugCompoundFanOut(MayaTestCase):
 
 
 class TestPlugCompoundFanOutNativeNodes(MayaTestCase):
-    """v3.P amend (Option B): compound fan-out uses Maya 2024+ native
-    nodes per-channel instead of falling back to legacy expressions.
+    """Compound fan-out uses Maya 2024+ native nodes per-channel instead
+    of falling back to legacy expressions.
 
-    Pre-amend bug: ``_logical_and(node.t, node.r)`` would skip the
-    native ``and`` node fast-path the moment ANY input was compound,
-    falling through to ``((a != 0) + (b != 0)) == 2`` which built a
-    legacy condition-node network -- much bigger than necessary on
-    Maya 2024+.
+    Regression: ``_logical_and(node.t, node.r)`` would skip the native
+    ``and`` node fast-path the moment ANY input was compound, falling
+    through to ``((a != 0) + (b != 0)) == 2`` which built a legacy
+    condition-node network -- much bigger than necessary on Maya 2024+.
 
-    After Option B refactor: each ``_logical_*`` / ``_condition_op``
-    extracts a per-channel scalar helper used in BOTH the scalar
-    fast path AND the compound fan-out, so a 2024+ user with compound
-    input gets one native node per channel.
+    Each ``_logical_*`` / ``_condition_op`` extracts a per-channel scalar
+    helper used in BOTH the scalar fast path AND the compound fan-out, so a
+    2024+ user with compound input gets one native node per channel.
     """
 
     TEST_START_NEW_SCENE = True
@@ -1013,7 +1007,7 @@ class TestPlugCompoundFanOutNativeNodes(MayaTestCase):
     def setUp(self):
         _skip_without_native_math_nodes(self)
         super().setUp()
-        # Force 2024+ target for these tests (same as the reported repro).
+        # Force 2024+ target for these tests.
         from rig import set_options
 
         set_options(maya_version=2026, create_containers=False)
@@ -1098,13 +1092,11 @@ class TestPlugCompoundFanOutPre2024(MayaTestCase):
 
 
 class TestPlugV3QNodeOpDispatch(MayaTestCase):
-    """v3.Q: comparison and logical operators dispatch through the
+    """Comparison and logical operators dispatch through the
     :class:`NodeOp` framework (instead of being plain memoized functions).
 
-    User-visible behavior is identical to v3.P (same operator overloads,
-    same wrapper functions, same node networks). What changes:
-    * the channel-count mismatch check in ``_node_ops._invoke`` now
-      applies to comparison/logical ops too (previously only arithmetic)
+    * the channel-count mismatch check in ``_node_ops._invoke`` applies to
+      comparison/logical ops too
     * cache + version dispatch use the NodeOp framework's machinery,
       uniform with arithmetic ops
     """
@@ -1159,8 +1151,8 @@ class TestPlugV3QNodeOpDispatch(MayaTestCase):
 
 
 class TestPlugV3QChannelCountEnforcement(MayaTestCase):
-    """v3.Q: NodeOp framework's channel-count mismatch check now applies
-    to comparison/logical operators too (previously only arithmetic ops).
+    """NodeOp framework's channel-count mismatch check applies to
+    comparison/logical operators too.
 
     Mismatched compound shapes (e.g. 3-vector & 4-quaternion) raise
     ``ValueError`` instead of silently truncating via ``zip()``.
@@ -1201,11 +1193,11 @@ class TestPlugV3QChannelCountEnforcement(MayaTestCase):
 
 
 class TestPlugV3TNativeAtanAndNot(MayaTestCase):
-    """v3.T: native ``atan`` and ``not`` node usage.
+    """Native ``atan`` and ``not`` node usage.
 
-    * ``atand(x)`` now uses Maya 2024+ native ``atan`` node (was
+    * ``atand(x)`` uses Maya 2024+ native ``atan`` node (was
       angleBetween-only); compound input fans out per-channel.
-    * ``~x`` now uses Maya 2024+ native ``not`` node (was ``1 - x``
+    * ``~x`` uses Maya 2024+ native ``not`` node (was ``1 - x``
       via ``subtract``); compound input fans out per-channel.
     """
 
@@ -1285,13 +1277,12 @@ class TestPlugV3TNativeAtanAndNot(MayaTestCase):
 
 
 class TestPlugV3UComponentConnections(MayaTestCase):
-    """v3.U fix: connecting matrix-derived translations to component
-    plugs (cv, vtx, etc.) must NOT crash in absorb_unit_conversions.
+    """Connecting matrix-derived translations to component plugs (cv,
+    vtx, etc.) must NOT crash in absorb_unit_conversions.
 
-    Pre-v3.U: ``rail_shape.cv[:] << ctrls.wm * rail.wim`` raised
-    ``TypeError: item is not a plug`` because Attribute() can't wrap
-    kComponent items. Post-v3.U: gracefully skip absorption for
-    components.
+    ``rail_shape.cv[:] << ctrls.wm * rail.wim`` raised ``TypeError: item is
+    not a plug`` because Attribute() can't wrap kComponent items; absorption
+    is skipped gracefully for components.
     """
 
     TEST_START_NEW_SCENE = True
@@ -1307,7 +1298,7 @@ class TestPlugV3UComponentConnections(MayaTestCase):
         rail_shape = Node(crv_shape)
 
         with container("cv_test1"):
-            # This previously raised -- now should connect cleanly.
+            # This raised -- it should connect cleanly.
             rail_shape.cv[0] << ctrl.wm * Node.create("transform", name="rail").wim
 
         # Verify CV ended up driven (has incoming connections via decompose chain).
@@ -1318,12 +1309,12 @@ class TestPlugV3UComponentConnections(MayaTestCase):
 
 
 class TestPlugV3UChoicePolymorphicLiterals(MayaTestCase):
-    """v3.U fix: ``functions.choice([0, plug, plug, ...])`` with literal
-    tokens must auto-wrap them in ``_constant`` so the polymorphic
-    ``choice.input[i]`` slot gets a type via connection (not setAttr).
+    """``functions.choice([0, plug, plug, ...])`` with literal tokens must
+    auto-wrap them in ``_constant`` so the polymorphic ``choice.input[i]``
+    slot gets a type via connection (not setAttr).
 
-    Pre-v3.U: raised ``AttributeError: 'choice1.input[0]' has no child
-    or sibling attribute 'data_type'``.
+    It raised ``AttributeError: 'choice1.input[0]' has no child or sibling
+    attribute 'data_type'``.
     """
 
     TEST_START_NEW_SCENE = True
@@ -1333,7 +1324,7 @@ class TestPlugV3UChoicePolymorphicLiterals(MayaTestCase):
 
         a = Node.create("transform", name="a")
         b = Node.create("transform", name="b")
-        # Literal int as first token -- pre-v3.U this crashed
+        # Literal int as first token -- this crashed
         result = f.choice([0, a.tx, b.tx], selector=a.ty)
         self.assertEqual(cmds.nodeType(str(result).split(".")[0]), "choice")
 
@@ -1399,13 +1390,12 @@ class TestPlugDataTypeTypedOutput(MayaTestCase):
 
 
 class TestPlugV3USlerpDivWrites(MayaTestCase):
-    """v3.U fix: ``interpolate.slerp`` must work via
-    ``interpolate.sequence(method=slerp)``. Pre-v3.U the implementation
-    used ``div = expr / 1; div.operation << ...`` which broke after
-    v3.Q's NodeOp framework conversion (sibling-attribute fallback
-    didn't fire on NodeOp-returned plugs).
-
-    Refactored to write to the divide node's ``operation`` directly.
+    """``interpolate.slerp`` must work via
+    ``interpolate.sequence(method=slerp)``. The implementation used
+    ``div = expr / 1; div.operation << ...``, which broke after the NodeOp
+    framework conversion (sibling-attribute fallback didn't fire on
+    NodeOp-returned plugs); it writes to the divide node's ``operation``
+    directly.
     """
 
     TEST_START_NEW_SCENE = True
@@ -1415,7 +1405,7 @@ class TestPlugV3USlerpDivWrites(MayaTestCase):
 
         a = Node.create("transform", name="a")
         b = Node.create("transform", name="b")
-        # This previously raised AttributeError; now should return a Plug.
+        # This raised AttributeError; it should return a Plug.
         result = slerp(a.t, b.t, weight=0.5)
         self.assertIsNotNone(result)
 
@@ -1425,7 +1415,7 @@ class TestPlugV3USlerpDivWrites(MayaTestCase):
         # method is invoked on SCALAR segment endpoints -- ``elerp`` (valid for
         # scalars) exercises the custom-method plumbing. (``slerp`` is
         # rotation-only and correctly rejects the scalar endpoints under the
-        # Model-A dispatch; its div-write regression is covered directly by
+        # cross-type dispatch; its div-write regression is covered directly by
         # ``test_slerp_two_vectors_does_not_raise`` /
         # ``test_slerp_compound_output_per_channel_values``.)
         from rig import constant, elerp, interpolate as interp
@@ -1443,10 +1433,10 @@ class TestPlugV3USlerpDivWrites(MayaTestCase):
         self.assertIsNotNone(result)
 
     def test_slerp_compound_output_per_channel_values(self):
-        """v3.U-amend regression: slerp must preserve compound output
-        across all 3 channels -- not broadcast the X channel.
+        """Regression: slerp must preserve compound output across all 3
+        channels -- not broadcast the X channel.
 
-        Pre-fix, the slerp impl wrote ``input2X << sine`` and returned
+        The slerp impl wrote ``input2X << sine`` and returned
         ``div_node.outputX`` (per-channel writes), which collapsed the
         result to scalar X and then broadcast that scalar to Y/Z when
         connected to a compound dst (e.g. ``c.t``). Result was always
@@ -1476,11 +1466,10 @@ class TestPlugV3USlerpDivWrites(MayaTestCase):
 
 
 class TestChoiceCompoundPreservation(MayaTestCase):
-    """v2 base fix: ``f.choice([compound_a, compound_b], ...)`` must
-    preserve the compound nature of its outputs through downstream math
-    operations.
+    """``f.choice([compound_a, compound_b], ...)`` must preserve the
+    compound nature of its outputs through downstream math operations.
 
-    Pre-fix, the rail_spine port's rider scale came out uniform (e.g.
+    The rail_spine example's rider scale came out uniform (e.g.
     ``(5, 5, 5)``) instead of the expected non-uniform pattern
     ``(5, 0.1, 5)`` because:
       1. ``f.choice`` connections downgraded src compound -> first child
@@ -1493,9 +1482,8 @@ class TestChoiceCompoundPreservation(MayaTestCase):
       3. The scalar result connected to ``probe.s`` broadcast to all
          3 channels
 
-    Fix in ``_is_compound`` (``_types.py``): detect generic-typed
-    compound by checking ``data_type`` runtime info. Mirrors
-    Eric Vignola's third_party.rig handling.
+    ``_is_compound`` detects a generic-typed compound by checking
+    ``data_type`` runtime info.
     """
 
     TEST_START_NEW_SCENE = True
@@ -1530,7 +1518,7 @@ class TestChoiceCompoundPreservation(MayaTestCase):
 
         # choice -> multiply (via __pow__ at exponent=2) -> probe
         # __pow__ uses _multiply_divide which routes scalar/compound
-        # based on _is_compound. With the fix, this stays compound.
+        # based on _is_compound. This stays compound.
         choice_out = f.choice([a.s], selector=sel.w)
         squared    = choice_out**2
 
@@ -1619,8 +1607,8 @@ class TestInjectSetPathCoverage(MayaTestCase):
         from rig._internal import plug as plugmod
 
         fake_dst = mock.MagicMock()
-        # re-pinned (decision 2026-10-16, the property ban): a dst that is
-        # no Attribute answers get_data_type() (was the data_type property)
+        # the property ban: a dst that is no Attribute answers
+        # get_data_type() (was the data_type property)
         fake_dst.get_data_type.return_value = "matrix"
         fake_dst.__str__                    = lambda self: "bogus_node.nope"
         with self.assertRaises(plugmod.InjectionError):
@@ -1935,8 +1923,8 @@ class TestPlugStrMethodShadowing(MayaTestCase):
             self.assertIsInstance(getattr(p, name), Plug, name)
 
     def test_every_public_str_method_is_routed(self):
-        # re-pinned (decision 2026-10-16, the property ban): a route is a
-        # non-data descriptor (_StrRoute), not a property
+        # the property ban: a route is a non-data descriptor (_StrRoute), not
+        # a property
         from rig._internal.plug import _StrRoute
 
         for name in (n for n in vars(str) if not n.startswith("_")):

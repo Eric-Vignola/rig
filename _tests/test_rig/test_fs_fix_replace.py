@@ -1,30 +1,26 @@
-"""Review fix (features run): one rule for every right-hand side over a driven plug, and one
-undo step for a statement that replaces a driver.
+"""One rule for every right-hand side over a driven plug, and one undo step for a statement
+that replaces a driver.
 
-D1 said ``plug << value`` replaces whatever drives the plug, as ``plug << plug`` does. The
-review found three places where the forms disagreed, or the result was wrong:
+``plug << value`` replaces whatever drives the plug, as ``plug << plug`` does:
 
-* a child whose compound is connected whole (``c.t`` into ``g.t``): ``g.tx << AnimCurve`` made
-  a curve next to the whole input (two drivers: frame 0 read the wire, the keys were lost on
-  reopen), ``g.tx << c2.ty`` did the same through Maya's connectAttr -f, and ``g.tx << 5``
-  raised "locked or connected". The compound's input is now split into one per child first
+* a child whose compound is connected whole (``c.t`` into ``g.t``): for ``g.tx << AnimCurve``,
+  ``g.tx << c2.ty`` and ``g.tx << 5`` the compound's input is split into one per child first
   (``c.tx`` into ``g.tx`` ...; `rig._internal.plug._free_of_whole_wire`), then the child's is
-  replaced: the other children keep following ``c``. A split that cannot be made (a
-  unitConversion feeds the compound whole, a sibling is locked) raises InjectionError naming
-  ``g.t << None``, with nothing changed. ``g.tx << None`` frees that child alone.
-* a value on the compound itself connected whole (``g.t << [1, 2, 3]``, ``g.t << 1``) raised;
-  it now replaces the input, as ``g.t << c2.t`` and ``g.t << AnimCurve(...)`` do. A list with
-  a skip or a None splits instead, so the skipped channels keep their driver.
-* a value over a keyed, constrained or pairBlend-driven plug was two undo steps (the
-  disconnect, then the set): one undo left the plug with no driver. A statement that removes
-  an input and then writes is now one undo step (``rig.replace``, `journal.one_step`); so is a
-  rewire (``x << b`` over ``x << a``) and ``slot << None`` with its data drop.
+  replaced: the other children keep following ``c``. A curve next to the whole input would be
+  two drivers (frame 0 reads the wire, the keys are lost on reopen). A split that cannot be
+  made (a unitConversion feeds the compound whole, a sibling is locked) raises InjectionError
+  naming ``g.t << None``, with nothing changed. ``g.tx << None`` frees that child alone.
+* a value on the compound itself connected whole (``g.t << [1, 2, 3]``, ``g.t << 1``)
+  replaces the input, as ``g.t << c2.t`` and ``g.t << AnimCurve(...)`` do. A list with a skip
+  or a None splits instead, so the skipped channels keep their driver.
+* a statement that removes an input and then writes is one undo step (``rig.replace``,
+  `journal.one_step`): two steps (the disconnect, then the set) would let one undo leave the
+  plug with no driver; so is a rewire (``x << b`` over ``x << a``) and ``slot << None`` with
+  its data drop.
 
-Every test of this module failed at 8286cb8 (negative control), except the guards.
-
-Re-pinned by the kept-driver rule (the decision, 2026-12-17): a value keeps a driver
-Maya's setAttr takes a value over (a curve, a constraint, a pairBlend) and replaces a plain
-connection, an expression or a compound's whole input as above. A set over a driven plug
+Under the kept-driver rule a value keeps a driver Maya's setAttr takes a value over (a curve,
+a constraint, a pairBlend) and replaces a plain connection, an expression or a compound's
+whole input as above. A set over a driven plug
 takes the cmds route, one undo entry per setAttr, so it opens the statement's one undo step
 before the set (`journal.one_step`): ``n.t << [1, 2, 3]`` over three constrained children and
 a List broadcast over keyed plugs stay one step (`TestOneUndoStep`).
@@ -66,7 +62,7 @@ class TestAChildOfAWholeWire(_Case):
 
     def test_keys(self):
         """``g.tx << AnimCurve`` keys tx alone; the scene agrees at every frame, and after a
-        save and a reopen (the keys were lost there at 8286cb8)."""
+        save and a reopen."""
         def body():
             c, g = _wired()
             state0 = self.scene_state()
@@ -208,7 +204,7 @@ class TestAChildOfAWholeWire(_Case):
 
 class TestAValueOnAWholeWiredCompound(_Case):
     def test_a_list_and_a_scalar(self):
-        """``g.t << [1, 2, 3]`` and ``g.t << 1`` replace the whole input (they raised)."""
+        """``g.t << [1, 2, 3]`` and ``g.t << 1`` replace the whole input."""
         def body():
             for rhs, want in (([1, 2, 3], (1.0, 2.0, 3.0)), (1, (1.0, 1.0, 1.0))):
                 with self.subTest(rhs=rhs):
@@ -293,7 +289,7 @@ class TestOneUndoStep(_Case):
 
     def test_a_free_plug_is_unchanged(self):
         """guard: a set and a connect on free plugs stay one step (a compound's sets are
-        one step on the API route; the cmds route makes one per setAttr, as before)."""
+        one step on the API route; the cmds route makes one per setAttr)."""
         def body():
             c = _cube("c")
             a = _cube("a")

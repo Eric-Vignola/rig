@@ -38,7 +38,7 @@ from rig.nodetypes.skincluster import SkinCluster
 from rig.nodetypes.transform import Transform
 
 
-# the public names (decision 2026-10-17: import leaks hidden)
+# the public names (import leaks hidden)
 __all__ = [
     "AmbiguousNodeError",
     "AnimCurve",

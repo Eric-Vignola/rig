@@ -1,19 +1,17 @@
-"""``Transform.key_hierarchy`` and ``rig.create_scene`` / ``rig.load_scene`` (the Renderable
-round, 5 of 6; the plan of 2026-11-09 and the decisions of 2026-11-10).
+"""``Transform.key_hierarchy`` and ``rig.create_scene`` / ``rig.load_scene``.
 
-* ``node.key_hierarchy(clip)`` keys a ClipData onto a node and what is below it (the
-  decisions of 2026-11-13): by order by default, node i of the data on node i, the counts free
-  to differ; ``index=False`` by name and ``uuids=True`` by uuid, both at or below the node, a
-  node of the data keying its own branch alone. A node of the data with no node, an attribute
-  its node lacks and a locked channel are each a ValueError before any edit, or, with
-  ``strict=False``, skipped with one warning. A plain HierarchyData poses, no key. One undo
-  step.
+* ``node.key_hierarchy(clip)`` keys a ClipData onto a node and what is below it: by order by
+  default, node i of the data on node i, the counts free to differ; ``index=False`` by name
+  and ``uuids=True`` by uuid, both at or below the node, a node of the data keying its own
+  branch alone. A node of the data with no node, an attribute its node lacks and a locked
+  channel are each a ValueError before any edit, or, with ``strict=False``, skipped with one
+  warning. A plain HierarchyData poses, no key. One undo step.
 * ``create_scene(scene)``: the nodes, each mesh under its node, its blendShape, its skin bound at
   rest, then the active take keyed; a List of what was made, one undo step, the selection kept.
   The parts are joined by what the call made, so the nodes keep Maya's own uuids and one scene
-  builds any number of times (the decision of 2026-11-13); ``uuids=True`` gives every
-  node and shape its data's uuid. Every refusal before anything is made: with ``uuids=True`` a
-  uuid the Maya scene holds, two deformers on a mesh, a skin in a scene of takes alone.
+  builds any number of times; ``uuids=True`` gives every node and shape its data's uuid. Every
+  refusal before anything is made: with ``uuids=True`` a uuid the Maya scene holds, two
+  deformers on a mesh, a skin in a scene of takes alone.
   Cameras, lights and materials left out with a warning.
 * ``load_scene(path)`` reads by extension and builds.
 """

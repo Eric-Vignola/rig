@@ -40,7 +40,7 @@ class Euler(Float):
         self._compound_type = "doubleAngle"
 
 
-# the public names (decision 2026-10-17: import leaks hidden)
+# the public names (import leaks hidden)
 __all__ = [
     "Color",
     "Euler",

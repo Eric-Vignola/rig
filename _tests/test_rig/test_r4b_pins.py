@@ -1,23 +1,21 @@
-"""Round 4b, step NC0: pins of what the construction rule must not move.
-
-Written on the unmodified library (the tree after B1), before any 4b change:
+"""Pins of what the construction rule must not move:
 
 * ``TestMathPathLookups``: the math and creation paths make no name lookup.
-  Any later step that adds one here (``cmds.ls``, ``cmds.objExists``,
+  A lookup added here (``cmds.ls``, ``cmds.objExists``,
   ``cmds.namespaceInfo`` or the lookup rule ``_lookup``) fails this test.
 * ``TestAlwaysNew``: ``Node.create``, ``rn.*``, ``rc.*``, ``Cls.create``,
   ``with container(...)`` and ``container.createNode`` always make a new
   node: two calls, two nodes, the second uniquified by Maya.
-* ``TestTagIdiomsStay``: the component-tag spellings 4b keeps, with their
+* ``TestTagIdiomsStay``: the component-tag spellings that stay, with their
   results (``components >> Tag('x')`` included: the ids form).
 * ``TestPlugCloneStays``: ``plug >> node`` clones the attribute, ``plug >>
   'name'`` clones it on the same node (``'node.name'`` onto that node),
   ``plug >> container_node`` publishes (and the scope form passes through in
   a flattened scope).
 
-The rows 4b flips (error types, the typed reference, the plug-left membership
+The rows it moves (error types, the typed reference, the plug-left membership
 forms, ``Spec(None)``, ``shared=``, the attribute re-declaration ...) are not
-pinned here; the rows probe records them.
+pinned here.
 """
 
 from unittest import mock
@@ -36,14 +34,13 @@ from rig.spec import Float
 from rig._tests._base import MayaTestCase
 
 
-# The lookup counts of every scenario below, measured on the unmodified tree
-# (runs/r4b/NC0/probe_pins.txt): warm, each scenario makes 0 calls of each.
-# Cold, the first cast of a node type in the process runs
-# ``cmds.ls(name, dag=True)`` once (the type cache of ``_native_node_class``)
-# and the first ``rn.<type>`` lists the node types once (``cmds.ls(nt=True)``).
-# Those are per-process type caches, not name lookups, and other tests clear or
-# fill them, so each test runs its scenario once in a scene it then discards
-# before it counts.
+# The lookup counts of every scenario below, measured:
+# warm, each scenario makes 0 calls of each. Cold, the first cast of a node
+# type in the process runs ``cmds.ls(name, dag=True)`` once (the type cache of
+# ``_native_node_class``) and the first ``rn.<type>`` lists the node types once
+# (``cmds.ls(nt=True)``). Those are per-process type caches, not name lookups,
+# and other tests clear or fill them, so each test runs its scenario once in a
+# scene it then discards before it counts.
 _WARM_LOOKUPS = {"ls": 0, "objExists": 0, "namespaceInfo": 0, "_lookup": 0}
 
 _COUNTED_CMDS = ("ls", "objExists", "namespaceInfo")
@@ -51,8 +48,7 @@ _COUNTED_CMDS = ("ls", "objExists", "namespaceInfo")
 
 def _lookup_patches(lookup):
     """Patches putting ``lookup`` in place of the lookup rule
-    ``rig.nodetypes._base._lookup`` in every rig module that holds it (round 4b
-    FIX: the membership ``_find_node`` it replaced is gone)."""
+    ``rig.nodetypes._base._lookup`` in every rig module that holds it."""
     import sys
 
     from rig.nodetypes import _base
@@ -89,8 +85,8 @@ def _members_of(name):
 
 class TestMathPathLookups(MayaTestCase):
     """The math and creation hot paths make no name lookup (0 ``cmds.ls`` /
-    ``objExists`` / ``namespaceInfo`` / ``_lookup`` calls). Any later step
-    adding a lookup here fails this test."""
+    ``objExists`` / ``namespaceInfo`` / ``_lookup`` calls). A lookup added
+    here fails this test."""
 
     TEST_START_NEW_SCENE = True
 
@@ -244,7 +240,7 @@ class TestAlwaysNew(MayaTestCase):
 
 
 class TestTagIdiomsStay(MayaTestCase):
-    """The component-tag spellings round 4b keeps, with their results."""
+    """The component-tag spellings that stay, with their results."""
 
     TEST_START_NEW_SCENE = True
 
@@ -283,8 +279,7 @@ class TestTagIdiomsStay(MayaTestCase):
         self.assertEqual((self.cube >> Tag("empty")).shape, (0,))
         self.assertIs(self.cube << -Tag("empty"), self.cube)
         self.assertNotIn("empty", self.shape.get_tag_names())
-        # the deleted tag holds nothing: no ids, not in it (round 4b follow-up
-        # F4; it was a ValueError)
+        # the deleted tag holds nothing: no ids, not in it
         self.assertEqual((self.cube >> Tag("empty")).shape, (0,))
         self.assertFalse(self.cube in Tag("empty"))
 
@@ -301,7 +296,7 @@ class TestTagIdiomsStay(MayaTestCase):
 
     def test_components_on_the_left_read_their_ids(self):
         # ``components >> Tag('x')``: the native ids of the left-hand side that
-        # are in the tag (the ids form 4b keeps; yes/no moves to ``in``)
+        # are in the tag (the ids form; yes/no is ``in``)
         self.cube.vtx[2:6] << Tag("pts")
         self.cube.f[:3]    << Tag("cap")
         for label, lhs, tag, expected in (
@@ -316,9 +311,8 @@ class TestTagIdiomsStay(MayaTestCase):
                 ids = lhs >> Tag(tag)
                 self.assertIsInstance(ids, np.ndarray)
                 np.testing.assert_array_equal(ids, expected)
-        # re-pinned (round 4b NC6, decision 2026-09-28: a tag is untyped
-        # for queries): vertices against a face tag are none of its members, an
-        # empty id array (it was a TypeError at NC0)
+        # a tag is untyped for queries: vertices against a face tag are none of
+        # its members, an empty id array
         before = set(cmds.ls())
         ids    = self.cube.vtx[:2] >> Tag("cap")
         self.assertIsInstance(ids, np.ndarray)

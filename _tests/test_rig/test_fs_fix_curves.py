@@ -1,16 +1,14 @@
-"""Review fix (features run): the curve classes' own routes follow the plug's rules.
+"""The curve classes' own routes follow the plug's rules.
 
-* D3 (the answer): "updating the curve of a locked plug raises the same way". At
-  8286cb8 ``AnimCurve.of(k.tx)[0].set_keys(...)`` and ``AnimCurveTL.define("k_translateX",
-  ...)`` rewrote a locked plug's animation while ``k.tx << AnimCurve(...)`` refused. Both
-  now raise the InjectionError ``<<`` raises, naming ``Plug('k.translateX').unlock()``, even
-  with the keys the curve holds, and change nothing.
+* Updating the curve of a locked plug raises the same way:
+  ``AnimCurve.of(k.tx)[0].set_keys(...)`` and ``AnimCurveTL.define("k_translateX", ...)``
+  raise the InjectionError ``k.tx << AnimCurve(...)`` raises, naming
+  ``Plug('k.translateX').unlock()``, even with the keys the curve holds, and change nothing.
 * The default out tangent of ``set_keys`` / ``define`` follows the plugs the curve keys: a
-  step for a bool or an enum, as ``plug << AnimCurve(...)`` gives. At 8286cb8 they rewrote a
-  keyed bool's or enum's curve to linear (an enum read 1 between 0 and 2), and keys equal to
-  the curve's made an undo step that did nothing.
-* ``List([a, a]).tx << AnimCurve(...)`` (one plug in two rows) made two curves and left the
-  first unconnected; the last row now keys it, once, as the last of two values stays.
+  step for a bool or an enum, as ``plug << AnimCurve(...)`` gives (linear would make an enum
+  read 1 between 0 and 2); keys equal to the curve's make no undo step that does nothing.
+* ``List([a, a]).tx << AnimCurve(...)`` (one plug in two rows): the last row keys it, once,
+  as the last of two values stays.
 * The refusal of keys on an element of a per-instance array names the element
   (``a.worldMatrix[0]``), not the array.
 """

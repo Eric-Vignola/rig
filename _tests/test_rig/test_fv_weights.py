@@ -1,21 +1,20 @@
-"""The weights round (the request of 2026-11-11, calls A to F): a rational curve's or
-surface's weights travel with its CVs.
+"""A rational curve's or surface's weights travel with its CVs.
 
-cgmath's ``NurbsCurveData`` and ``NurbsSurfaceData`` hold an optional ``weights`` (cgmath
-8fb221e): one per control point, ``(N,)`` or ``(Nu, Nv)``, beside the points as they are (not
-times their weight).
+cgmath's ``NurbsCurveData`` and ``NurbsSurfaceData`` hold an optional ``weights``: one per
+control point, ``(N,)`` or ``(Nu, Nv)``, beside the points as they are (not times their
+weight).
 
 * ``serialize`` writes them only for a shape that holds a weight other than 1, an exact compare
-  (E: equal weights other than 1 are written); any other shape leaves the field None. A
-  periodic direction's repeats are trimmed as its points are. A weight cgmath evaluates no
-  shape with (zero, negative: the API makes such shapes, ``cmds`` clamps at 0.0001) is a
-  ValueError naming its CV (F).
+  (equal weights other than 1 are written); any other shape leaves the field None. A periodic
+  direction's repeats are trimmed as its points are. A weight cgmath evaluates no shape with
+  (zero, negative: the API makes such shapes, ``cmds`` clamps at 0.0001) is a ValueError
+  naming its CV.
 * ``create`` makes a rational shape of data that holds weights, each CV's weight in its ``w``;
-  data that holds none, or 1 everywhere, makes the shape it made before. ``NurbsCurve.create``
-  takes ``(N, 4)`` points too, the weight in ``w`` (A).
+  data that holds none, or 1 everywhere, makes a shape that never held a weight.
+  ``NurbsCurve.create`` takes ``(N, 4)`` points too, the weight in ``w``.
 * In place (``NurbsCurve('x').load`` / ``NurbsSurface('x').load``) the data's weights are set
-  with the CVs in the one undo step; data that holds none puts every weight back to 1 (B).
-* In world space a weighted CV is read and written where it is (D): Maya's
+  with the CVs in the one undo step; data that holds none puts every weight back to 1.
+* In world space a weighted CV is read and written where it is: Maya's
   ``cvPositions(kWorld)`` / ``setCVPositions(kWorld)`` move it by the translation times its
   weight. The geometry plugs read through ``serialize``.
 
@@ -23,12 +22,6 @@ Every source is made without rig (``cmds.curve(pointWeight=)``, ``cmds.surface(p
 ``cmds.setAttr`` on ``weights``, ``MFnNurbsCurve.create`` / ``MFnNurbsSurface.create``); what rig
 makes is read back with Maya's function sets and ``cmds.pointPosition``, and evaluated with
 ``cmds.pointOnCurve`` / ``cmds.pointOnSurface`` against cgmath's evaluation of the data.
-
-32 of the 36 tests fail at ab305bb (negative control, the module run on that tree with this
-cgmath: no weight was written, read from data or set, and a weighted CV was read in the world
-where Maya puts it). The 4 that pass there pin what the round leaves as it was: a curve or a
-surface whose weights are all 1 holds none, weights of 1 make the surface made without any, and
-data without weights puts every weight back to 1.
 """
 
 import dataclasses
@@ -116,8 +109,8 @@ def _on_surface(shape, uu, vv):
 
 
 def _takes_weights(shape):
-    """Whether Maya holds `shape` as rational, by what its ``setCVPositions`` does with a w
-    (measured): a shape that is or was rational takes it, one that never was drops it."""
+    """Whether Maya holds `shape` as rational, by what its ``setCVPositions`` does with a w:
+    a shape that is or was rational takes it, one that never was drops it."""
     fn        = _fn(shape)
     cvs       = _held(shape)
     cvs[1, 3] = 3.0
@@ -275,7 +268,7 @@ class TestSerialize(_Case):
         np.testing.assert_allclose(data.compute(np.array(AT))[0], _on_curve(arc, AT), atol=1e-12)
 
     def test_equal_weights_other_than_1_are_written(self):
-        # E: "all 1" is an exact compare. Equal weights draw the curve that 1 everywhere draws,
+        # "all 1" is an exact compare. Equal weights draw the curve that 1 everywhere draws,
         # and are still what the shape holds; so is a weight a hair from 1
         twos = _shape(cmds.curve(degree=2, pointWeight=[point[:3] + (2.0,) for point in ARC], knot=KNOTS, name="twos"))
         np.testing.assert_array_equal(NurbsCurve(twos).serialize().weights, [2.0, 2.0, 2.0])
@@ -300,7 +293,7 @@ class TestSerialize(_Case):
         world = np.array(node.get_points(world_space=True))
         np.testing.assert_allclose(world[:, :3], _world(arc), atol=1e-12)
         np.testing.assert_array_equal(world[:, 3], [1.0, 3.0, 1.0])
-        # D: Maya's own world read puts the CV of weight 3 two translations further
+        # Maya's own world read puts the CV of weight 3 two translations further
         maya = np.array(_fn(arc).cvPositions(WORLD))
         np.testing.assert_allclose(maya[1, :3] - world[1, :3], 2 * np.array(HERE["translation"]), atol=1e-12)
         np.testing.assert_array_equal(np.array(node.get_points()), ARC)
@@ -319,7 +312,7 @@ class TestSerialize(_Case):
         )
 
     def test_a_weight_no_curve_evaluates_is_refused_naming_its_cv(self):
-        # F: the API takes any weight
+        # the API takes any weight
         for label, weight in (("zero", 0.0), ("negative", -2.0)):
             shape = _api_curve([ARC[0], (1.0, 2.0, 0.0, weight), ARC[2]], name=label)
             with self.subTest(label):
@@ -420,8 +413,8 @@ class TestSerialize(_Case):
 
 # ---------------------------------------------------------------------------------------------
 class TestCreate(_Case):
-    """``create`` makes a rational shape of weights other than 1, and the shape it made before
-    of any other input."""
+    """``create`` makes a rational shape of weights other than 1, and a shape that never held a
+    weight of any other input."""
 
     def test_data_with_weights_makes_a_rational_curve(self):
         arc  = _arc()
@@ -434,7 +427,7 @@ class TestCreate(_Case):
         self.assert_kept_selection()
 
     def test_points_with_a_w_hold_each_cv_s_weight(self):
-        # A: (N, 4) points whose w was not 1 were a ValueError
+        # (N, 4) points whose w is not 1 are no ValueError
         for label, points in (
             ("a list", ARC),
             ("an array", np.array(ARC)),
@@ -602,7 +595,7 @@ class TestLoadInPlace(_Case):
         """The load just made left `shape` holding `after`: one step named for it, the
         selection kept; undo puts back `before` (CVs and weights), redo `after`. A test walks
         before it evaluates: ``cmds.pointOnCurve`` and ``cmds.pointOnSurface`` record a step of
-        their own in mayapy (measured)."""
+        their own in mayapy."""
         kind = "NurbsCurve" if isinstance(_fn(shape), OpenMaya.MFnNurbsCurve) else "NurbsSurface"
         np.testing.assert_array_equal(_held(shape), after)
         self.assert_kept_selection()
@@ -733,7 +726,7 @@ class TestLoadInPlace(_Case):
         np.testing.assert_allclose(_on_surface(bent, UU, VV), _on_surface(quarter, UU, VV), atol=1e-9)
 
     def test_data_without_weights_onto_a_shape_without_is_maya_s_one_write(self):
-        # B: only weights, the data's or the shape's own, take the weighted write
+        # only weights, the data's or the shape's own, take the weighted write
         flat  = _flat()
         data  = NurbsCurve(_flat("other")).serialize()
         write = nurbs_module._SetCVsCommand

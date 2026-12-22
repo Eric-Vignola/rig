@@ -1,7 +1,6 @@
 """
 Trigonometric functions for the rig DSL.
 
-Direct port of Eric Vignola's ``rig/trigonometry/trig_functions.py`` --
 16 functions covering sin / cos / tan / asin / acos / atan / atan2 in
 both radians and degrees, plus ``radians`` / ``degrees`` conversion.
 
@@ -297,7 +296,7 @@ def asind(token: Any) -> Any:
     [-1, 1], a number as a plug.
 
     Maya 2024+ uses native ``asin``. Older uses an ``angleBetween``
-    network (Eric's hack -- see ``_asind_legacy``).
+    network (a hack -- see ``_asind_legacy``).
     """
     if ContainerOptions.constant_folding and isinstance(token, numbers.Real):
         return math.degrees(math.asin(_unit(token)))
@@ -395,7 +394,7 @@ def acos(token: Any) -> Any:
 def atand(token: Any) -> Any:
     """``atand(x)`` -- arc tangent of ``x``, result in degrees.
 
-    Maya 2024+ uses native ``atan`` node (v3.T). Pre-2024 uses an
+    Maya 2024+ uses native ``atan`` node. Pre-2024 uses an
     ``angleBetween`` y-vs-x triangle.
     """
     if ContainerOptions.constant_folding and isinstance(token, numbers.Real):
@@ -427,11 +426,11 @@ def atan(token: Any) -> Any:
     """``atan(x)`` -- arc tangent of ``x``, result in radians.
 
     Composes via ``radians(atand(x))``. On Maya 2024+, ``atand`` uses
-    the native ``atan`` node (v3.T); on older Maya it uses an
-    ``angleBetween`` triangle. Either way ``radians()`` handles the
-    final degree -> radian conversion correctly via Maya's working-unit
-    auto-conversion at the node ``radians()`` builds (a ``lerp`` on Maya
-    2024+, a ``multiplyDivide`` before).
+    the native ``atan`` node; on older Maya it uses an ``angleBetween``
+    triangle. Either way ``radians()`` handles the final degree ->
+    radian conversion correctly via Maya's working-unit auto-conversion
+    at the node ``radians()`` builds (a ``lerp`` on Maya 2024+, a
+    ``multiplyDivide`` before).
     """
     if ContainerOptions.constant_folding and isinstance(token, numbers.Real):
         return math.atan(token)

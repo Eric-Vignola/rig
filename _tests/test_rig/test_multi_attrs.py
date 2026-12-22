@@ -1,15 +1,14 @@
-"""Tests for v4.F.b multi-attribute improvements.
+"""Tests for multi-attribute writes and clones.
 
 Covers:
 
 - ``_inject_value`` bare-multi + sequence dispatch (per-index write,
-  auto-creates indices). Backwards compat: ``multi << scalar`` still
-  auto-appends.
+  auto-creates indices). ``multi << scalar`` still auto-appends.
 - ``List`` empty-slice + parent-multi fallback
   (``empty_multi[:] << values`` works).
 - ``Plug.get_next_available_index()`` and ``Plug.append(value)`` helper
-  for explicit auto-append (replaces the implicit ``multi << scalar``
-  idiom for users who want the explicit form).
+  for explicit auto-append (the explicit form of the implicit
+  ``multi << scalar`` idiom).
 - ``_clone_attribute`` mirrors source multi indices on the new
   attribute (so ``node.multi >> dst`` is followed by working
   ``dst.multi[:]`` slicing without manual priming).
@@ -73,8 +72,8 @@ class TestInjectMultiSequence(MayaTestCase):
 
     def test_explicit_index_still_auto_creates(self):
         # multi[i] << v with i > existing max materializes intermediates
-        # via Maya's create-on-write semantic. (Existing behavior, just
-        # confirming it works alongside the new sequence dispatch.)
+        # via Maya's create-on-write semantic. (It works alongside the
+        # sequence dispatch.)
         n = Node.create("network", name="net")
         n      << Float("w", multi=True)
         n.w[5] << 99.0
@@ -83,8 +82,8 @@ class TestInjectMultiSequence(MayaTestCase):
 
 
 class TestInjectMultiScalarBackwardsCompat(MayaTestCase):
-    """``multi << scalar`` continues to auto-append (Eric Vignola's
-    original idiom). Sequence dispatch only fires for sequence sources."""
+    """``multi << scalar`` auto-appends. Sequence dispatch only fires for
+    sequence sources."""
 
     TEST_START_NEW_SCENE = True
 
@@ -106,16 +105,16 @@ class TestInjectMultiScalarBackwardsCompat(MayaTestCase):
 #  List empty-slice fallback via _parent_multi
 # --------------------------------------------------------------------- #
 class TestPlugListEmptySliceFallback(MayaTestCase):
-    """v3.O: ``empty_multi[:] << values`` routes through the parent
+    """``empty_multi[:] << values`` routes through the parent
     multi (via List._parent_multi back-reference set by
     Plug.__getitem__'s slice tagging) and auto-creates indices to
     match the source length.
 
-    The back-reference mechanism is set up at v3.O via
-    ``Plug.__getitem__`` (which tags List instances returned from
-    multi slicing with ``_parent_multi=self``). Without the v3.O
-    tagging, the v2-base List.__lshift__ fallback wouldn't know
-    where to route empty-slice writes.
+    The back-reference mechanism is set up by ``Plug.__getitem__``
+    (which tags List instances returned from multi slicing with
+    ``_parent_multi=self``). Without the tagging, the
+    List.__lshift__ fallback wouldn't know where to route
+    empty-slice writes.
     """
 
     TEST_START_NEW_SCENE = True
@@ -124,9 +123,9 @@ class TestPlugListEmptySliceFallback(MayaTestCase):
         n = Node.create("network", name="net")
         n << Float("w", multi=True)
 
-        # multi has 0 elements -- legacy behavior: dst[:] returns []
-        # and the broadcast caps at empty (no writes). New behavior:
-        # routes through parent, auto-creates indices.
+        # multi has 0 elements -- dst[:] returns [], and a plain
+        # broadcast would cap at empty (no writes); this one routes
+        # through parent, auto-creates indices.
         n.w[:] << [10.0, 20.0, 30.0]
 
         for i, expected in enumerate([10.0, 20.0, 30.0]):
@@ -236,9 +235,8 @@ class TestPlugAppendAndNextIndex(MayaTestCase):
                 self.assertAlmostEqual(a, e)
 
     def test_next_index_raises_on_non_multi(self):
-        # re-pinned (decision 2026-10-16, the property ban): next_index is
-        # gone; get_next_available_index() raises RuntimeError on a non-multi
-        # (next_index raised ValueError), and the old name raises naming it
+        # the property ban: next_index is gone; get_next_available_index()
+        # raises RuntimeError on a non-multi, and the old name raises naming it
         n = Node.create("transform", name="cube")
         with self.assertRaisesRegex(RuntimeError, "is not an multi attr"):
             _ = n.tx.get_next_available_index()
@@ -258,7 +256,7 @@ class TestPlugAppendAndNextIndex(MayaTestCase):
 
 
 class TestCloneAttributePopulatesMultiIndices(MayaTestCase):
-    """``node.multi >> dst`` (clone) now mirrors the source's populated
+    """``node.multi >> dst`` (clone) mirrors the source's populated
     multi indices on the new attribute. Without this, ``dst.multi[:]``
     would be empty after clone."""
 
@@ -307,7 +305,7 @@ class TestCloneAttributePopulatesMultiIndices(MayaTestCase):
 
 
 class TestChainCloneAndSet(MayaTestCase):
-    """The motivating use case: clone a multi attr's structure onto a
+    """The use case: clone a multi attr's structure onto a
     target and then write fresh values in one chained expression."""
 
     TEST_START_NEW_SCENE = True
@@ -320,8 +318,8 @@ class TestChainCloneAndSet(MayaTestCase):
 
         dst = Node.create("network", name="dst")
 
-        # Chained clone + value-set. This is a wishlist idiom.
-        # The ``>>`` clones structure (now also materializes indices);
+        # Chained clone + value-set.
+        # The ``>>`` clones structure (also materializes indices);
         # the ``<<`` writes new values via the bare-multi sequence path.
         src.w >> dst << [100.0, 200.0, 300.0]
 
@@ -329,7 +327,7 @@ class TestChainCloneAndSet(MayaTestCase):
             self.assertAlmostEqual(cmds.getAttr(f"dst.w[{i}]"), expected)
 
     def test_clone_then_set_via_get_snapshot(self):
-        # v3.O: List.get() on a multi slice returns numpy/list of
+        # List.get() on a multi slice returns numpy/list of
         # values; the bare-multi sequence path then writes element-wise.
         src = Node.create("network", name="src")
         src   << Float("w", multi=True)
@@ -345,7 +343,7 @@ class TestChainCloneAndSet(MayaTestCase):
 
 
 class TestInjectMultiToMulti(MayaTestCase):
-    """v4.F.b: ``multi_dst << multi_src`` connects per-element on the
+    """``multi_dst << multi_src`` connects per-element on the
     source's logical indices (handles sparse indices too).
 
     Without this branch, the chained ``node.multi >> dst << node.multi``
@@ -380,7 +378,7 @@ class TestInjectMultiToMulti(MayaTestCase):
             self.assertAlmostEqual(cmds.getAttr(f"dst.w[{i}]"), [10.0, 20.0, 30.0][i])
 
     def test_clone_then_connect_chain_no_extra_index(self):
-        # The motivating bug: ``node.multi >> dst << node.multi`` should
+        # ``node.multi >> dst << node.multi`` should
         # produce dst with EXACTLY the same indices as src -- no
         # spurious "auto-append" index from falling through to the
         # auto-index path.
@@ -443,9 +441,8 @@ class TestInjectMultiToMulti(MayaTestCase):
             self.assertAlmostEqual(cmds.getAttr(f"dst.w[{i}]"), expected)
 
     def test_multi_dst_with_non_multi_attr_src_still_appends(self):
-        # Backwards-compat: a non-multi Attribute source still uses the
-        # auto-index path (existing behavior, NOT the new multi-to-multi
-        # branch).
+        # A non-multi Attribute source still uses the auto-index path
+        # (NOT the multi-to-multi branch).
         src = Node.create("transform", name="src")
         src.tx << 7.0
 
@@ -464,9 +461,9 @@ class TestInjectMultiToMulti(MayaTestCase):
 
 
 class TestMatrixMultiAutoAppend(MayaTestCase):
-    """v4.F.b regression: matrix-flavored multi attrs (e.g.
+    """Regression: matrix-flavored multi attrs (e.g.
     ``multMatrix.matrixIn``, ``addMatrix.matrixIn``) must use the
-    legacy auto-append path so that ``functions/matrix.multiply``'s
+    auto-append path so that ``functions/matrix.multiply``'s
     ``for obj in tokens: node.matrixIn << obj`` loop chains correctly.
 
     These attrs report ``data_type == "compound"`` (the multi container
@@ -532,8 +529,8 @@ class TestMatrixMultiAutoAppend(MayaTestCase):
 
 class TestBareMultiRootAttributeType(MayaTestCase):
     """The bare-multi-root check queries ``attribute_type`` for multi roots
-    only; which dsts take the per-index path, and the cast error a plug on an
-    uncastable node raises, stay as they were."""
+    only; the tests pin which dsts take the per-index path, and the cast error
+    a plug on an uncastable node raises."""
 
     TEST_START_NEW_SCENE = True
 

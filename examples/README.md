@@ -240,8 +240,7 @@ this version bakes in.
 
 ## `rail_spine.py` — the full rail
 
-Everything the tutorial omits on purpose, from the original rig
-`rail_spine.py`:
+Everything the tutorial omits on purpose, from `rail_spine.py`:
 
 - **Closed loops.** `periodic=True` rolls the CV order so `u = 0` sits on
   the first control and wraps `u_translate % 1`. Degrees 1, 3, 5 and 7;
@@ -612,10 +611,9 @@ print(cmds.getAttr(f"{ball.texture}.fileHasAlpha"))                  # True
 
 ## The shading boilerplate, before and after
 
-Both image scripts used to build their material by hand: a shader, a
-shading engine, the `surfaceShader` wire, the `defaultShaderList1`
-registration, then the assignment. A dozen lines, and the shading
-engine's `materialInfo` never joined the container.
+By hand, a material is a shader, a shading engine, the `surfaceShader`
+wire, the `defaultShaderList1` registration, then the assignment. A dozen
+lines, and the shading engine's `materialInfo` never joins the container.
 
 <!-- notest -->
 ```python
@@ -634,7 +632,7 @@ Plug("defaultShaderList1.s") << material.msg
 rc.sets(shape, e=True, forceElement=sg)
 ```
 
-Now, with the shader node classes of `rig.nodetypes`:
+With the shader node classes of `rig.nodetypes`:
 
 <!-- notest -->
 ```python

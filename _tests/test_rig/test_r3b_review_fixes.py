@@ -1,14 +1,14 @@
-"""Regression tests for the round-3b review: the reads that skipped the owner
+"""Regression tests: the reads that skipped the owner
 check, and the DSL functions that did not check their plug operands.
 
 ``Attribute.name``, ``mobject``, ``fn_set`` and ``is_typed`` read the MPlug
-without the round-3 owner check, so after a new scene, a file open or a
+without the owner check, so after a new scene, a file open or a
 reference unload a plug of a dynamic attr (whose attribute is freed with its
 node) returned another node's attribute name or crashed Maya; ``attribute_type``,
 ``enums``, ``default_value`` and the category methods read ``name`` first. The
 public ``@operands`` functions (``rig.normalize``, ``rig.dist``, ``rig.inverse``,
 ``rig.to_euler``, ``rig.vector.length``...) classified a freed plug operand
-before anything checked it, and crashed Maya. Both now raise the round-3
+before anything checked it, and crashed Maya. Both raise the
 ``"... already deleted!"``, owner or not.
 """
 
@@ -42,8 +42,8 @@ def _mplug(name):
 
 
 def _hash_code(name):
-    """The MObjectHandle hashCode of the node `name` (re-pinned, round 5 NW6:
-    API 2.0, the same number as API 1.0's)."""
+    """The MObjectHandle hashCode of the node `name` (API 2.0, the same number as
+    API 1.0's)."""
     sel = OpenMaya.MSelectionList()
     sel.add(name)
     return OpenMaya.MObjectHandle(sel.getDependNode(0)).hashCode()
@@ -273,21 +273,17 @@ class TestDSLFunctionsCheckTheirFreedOperands(_HeldAcrossAFree):
                 with self.assertRaisesRegex(RuntimeError, _FREED):
                     probe(*args, **kwargs)
         self.assertEqual(ran, [])
-        # re-pinned (decisions 1A / 6C, 2026-10-17, the List rule): a List
-        # cannot hold a freed plug, so its case is the List's own refusal
+        # a List cannot hold a freed plug, so its case is the List's own refusal
+        # (the List rule)
         with self.assertRaisesRegex(RuntimeError, r"was deleted and freed: a List holds what is in the scene$"):
             List([held])
-        # a plain str before the freed plug raises its TypeError first, as before
+        # a plain str before the freed plug raises its TypeError first
         with self.assertRaises(TypeError):
             probe(["cube.ty", held])
 
 
 class TestNodeHandlesAreLookedUpOncePerNode(MayaTestCase):
-    """A plug with no owner takes the API 1.0 handle of its node from a table
-    after the first plug of that node (a name parse each cost about 12 us), and
-    the table never hands a freed node's handle to a later node.
-
-    Re-pinned (round 5, NW6): the handle is API 2.0, made from the plug's MPlug
+    """A plug with no owner: its handle is API 2.0, made from the plug's MPlug
     node while it is alive (`_mplug_handle`), so no name is parsed for it at all
     and there is no table to hand anything on; each plug's handle is of its own
     node."""
@@ -305,7 +301,7 @@ class TestNodeHandlesAreLookedUpOncePerNode(MayaTestCase):
             Plug(_mplug("held.ry")), Attribute(_mplug("held.rz")),
             _base._cast(_mplug("held.sx")), List(["held.sy"])[0],
         ]
-        # no lookup is left: no name parse, no table
+        # no lookup: no name parse, no table
         self.assertFalse(hasattr(_base, "_node_handle"))
         self.assertFalse(hasattr(_base, "_NODE_HANDLES"))
         for plug in plugs:
@@ -318,7 +314,7 @@ class TestNodeHandlesAreLookedUpOncePerNode(MayaTestCase):
         for i in range(5):
             cmds.createNode("transform", name=f"dst{i}")
             cmds.connectAttr("src.tx", f"dst{i}.tx")
-        for _ in range(2):  # looked up, then found in the table
+        for _ in range(2):
             outputs = Node("src").tx.get_outputs()
             self.assertEqual(
                 sorted(str(p) for p in outputs), [f"dst{i}.translateX" for i in range(5)]
@@ -340,7 +336,7 @@ class TestNodeHandlesAreLookedUpOncePerNode(MayaTestCase):
     def test_a_freed_nodes_handle_is_never_handed_on(self):
         cmds.createNode("transform", name="held")
         held = Plug("held.tx")
-        self.assertTrue(self._handle(held).isValid())  # re-pinned (NW6): no table
+        self.assertTrue(self._handle(held).isValid())  # no table
         cmds.file(new=True, force=True)
         fresh = []
         for i in range(300):
@@ -350,15 +346,15 @@ class TestNodeHandlesAreLookedUpOncePerNode(MayaTestCase):
             handle = self._handle(plug)
             self.assertTrue(handle.isValid())
             self.assertEqual(handle.hashCode(), _hash_code(name))
-            # re-pinned (round 5 NW6): the API 2.0 handle's MObject
+            # the API 2.0 handle's MObject
             self.assertEqual(OpenMaya.MFnDependencyNode(handle.object()).name(), name)
         with self.assertRaisesRegex(RuntimeError, _FREED):
-            _base._name_of(held)  # (re-pinned, decision 6C: rig's name reader)
+            _base._name_of(held)  # (rig's name reader)
         self.assertEqual(str(held), str.__str__(held) + " (deleted)")
 
     def test_the_table_drops_freed_nodes(self):
-        # re-pinned (round 5 NW6): no table keeps a freed node's handle; the
-        # plug keeps its own, which is not alive once the node was freed
+        # no table keeps a freed node's handle; the plug keeps its own, which is
+        # not alive once the node was freed
         cmds.createNode("transform", name="held")
         plug = Plug("held.tx")
         cmds.file(new=True, force=True)
@@ -388,7 +384,7 @@ class TestAPlugOfADeletedNodesMPlugRaises(MayaTestCase):
                 cmds.setAttr("held.dynf", 7.0)
                 mplug = Node("held").dynf.get_mplug()  # an MPlug the caller keeps
                 known = _mplug("held.ty")
-                Plug(known)  # a plug of the node was built before (once, a table entry)
+                Plug(known)  # a plug of the node was built before
                 cmds.delete("held")
                 if retaken:
                     cmds.createNode("transform", name="held")
@@ -420,7 +416,7 @@ class TestTheCommandsBridgeChecksItsPlugs(_HeldAcrossAFree):
     """``rig.bridges.commands`` hands a plug's str buffer to cmds. Once its node
     was deleted or freed, the buffer names the node that took the name, so
     ``rc.getAttr(plug)`` read and ``rc.setAttr(plug, 7)`` wrote that node while
-    ``plug.get()`` raised. The bridge now raises the plug's "already deleted!"."""
+    ``plug.get()`` raised. The bridge raises the plug's "already deleted!"."""
 
     def _plugs(self, prefix):
         resolved = Plug(f"{prefix}held.dynf")
@@ -483,7 +479,7 @@ class TestAPlugKeepsItsHashAcrossADelete(MayaTestCase):
     """A per-instance array read without an index (``worldMatrix``,
     ``instObjGroups``) hashed without the index of its instance while its node
     was deleted to the undo queue, and with it once the undo brought the node
-    back, so a dict or set key made in between was lost. Owner or not, it now
+    back, so a dict or set key made in between was lost. Owner or not, it
     hashes the same across the delete and the undo."""
 
     TEST_START_NEW_SCENE = True
@@ -516,7 +512,7 @@ class TestAPlugKeepsItsHashAcrossADelete(MayaTestCase):
 
 class TestTheDeletedMessagesShareOneText(MayaTestCase):
     """A node object, a plug with an owner and a plug with none raise the
-    round-3 texts, built by one helper (`_deleted_error`) so they cannot drift:
+    texts built by one helper (`_deleted_error`) so they cannot drift:
     ``"<name> already deleted!"`` for a deleted node, and ``"<class> node (freed
     by a new scene, a file open or a reference unload) already deleted!"`` for a
     freed one, a plug with no owner naming its node by the name it was built
@@ -535,8 +531,8 @@ class TestTheDeletedMessagesShareOneText(MayaTestCase):
         node, owned, unowned = Node("held"), Node("held").tx, Plug("held.ty")
         cmds.delete("held")
         for label, op in (
-            # (re-pinned, decision 6C 2026-10-17: a plug's name read as rig
-            # reads it, `_name_of`; its str() is the marked name)
+            # (a plug's name read as rig reads it, `_name_of`; its str() is the
+            # marked name)
             ("node", node._check_valid), ("owned", lambda: _base._name_of(owned)),
             ("unowned", lambda: _base._name_of(unowned)),
         ):
@@ -586,8 +582,7 @@ def _dynamic_plugs():
 
 
 _DYNAMIC_OPS = {
-    # (re-pinned, decision 6C 2026-10-17: str() is the marked name; rig's
-    # private name reader raises)
+    # (str() is the marked name; rig's private name reader raises)
     "str":       _base._name_of,
     "get":       lambda p: p.get(),
     "name":      lambda p: p.get_name(),
@@ -604,7 +599,7 @@ class TestAPlugOfAFreedDynamicAttrRaises(MayaTestCase):
     queue (a flush, ten more commands at mayapy's default queue length, or at
     once with undo off), while its node lives on. A plug of it held across that
     crashed Maya or read garbage (``"held."``), owner or not; it keeps a handle
-    of its attribute now and raises ``"<plug> already deleted!"``."""
+    of its attribute and raises ``"<plug> already deleted!"``."""
 
     TEST_START_NEW_SCENE = True
 
@@ -618,7 +613,7 @@ class TestAPlugOfAFreedDynamicAttrRaises(MayaTestCase):
         held = _dynamic_plugs()
         for label, (plug, name, attr) in held.items():
             with self.subTest(free=free, plug=label):
-                handle = vars(plug)["_attrh"]  # re-pinned (round 5 NW6): API 2.0
+                handle = vars(plug)["_attrh"]  # API 2.0
                 self.assertIsInstance(handle, OpenMaya.MObjectHandle)
                 self.assertTrue(handle.isAlive())
         deleted = sorted({attr for _plug, _name, attr in held.values()})
@@ -718,7 +713,7 @@ class TestAPlugOfAFreedDynamicAttrRaises(MayaTestCase):
                 handle = vars(plug)["_attrh"]
                 code   = OpenMaya.MObjectHandle(plug.get_mplug().attribute()).hashCode()
                 self.assertEqual(handle.hashCode(), code)
-                # re-pinned (round 5 NW6): the API 2.0 handle's MObject
+                # the API 2.0 handle's MObject
                 self.assertEqual(OpenMaya.MFnAttribute(handle.object()).name, long_name)
 
     def test_an_extension_attr_found_through_its_node(self):
@@ -751,8 +746,8 @@ class TestAPlugOfAFreedDynamicAttrRaises(MayaTestCase):
         cmds.setAttr("held.dynf", 3.0)
         owned, built = Node("held").dynf, Plug("held.dynf")
         self.assertIsNotNone(vars(owned)["_attrh"])
-        # re-pinned (round 5 AF, lead decision 2026-10-02, option c): each plug
-        # takes its own handle of the attribute (no table, so not one object)
+        # each plug takes its own handle of the attribute (no table, so not one
+        # object)
         self.assertEqual(vars(owned)["_attrh"].hashCode(), vars(built)["_attrh"].hashCode())
         for plug in (owned, built):
             self.assertEqual(str(plug), "held.dynf")

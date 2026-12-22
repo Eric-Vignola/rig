@@ -1,10 +1,9 @@
 """The test harness itself, ``rig._tests._base``.
 
 * `TestOwnInterpreter`: the suite runs in the Maya session it was started in, GUI or mayapy,
-  and starts no child (the rule of 2026-11-10; a child mayapy started from the GUI
-  opened a second Maya and held the test, 2026-11-09, and 70896c8's ``child_mayapy`` is
-  gone): a test that needs an interpreter of its own is skipped through `own_interpreter`,
-  naming why, and no test module starts a subprocess.
+  and starts no child (a child mayapy started from the GUI would open a second Maya and
+  hold the test; ``child_mayapy`` is gone): a test that needs an interpreter of its own is
+  skipped through `own_interpreter`, naming why, and no test module starts a subprocess.
 """
 
 import os

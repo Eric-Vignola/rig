@@ -1,10 +1,10 @@
-"""Round 4b, step NC2: ``Cls(x)`` refers, the canonical typed node, type-checked.
+"""``Cls(x)`` refers: the canonical typed node, type-checked.
 
 * ``TestReference``: a node class other than ``Node`` is the strict typed
   reference. ``Cls(x)`` takes what ``Node(x)`` takes, by the same lookup rule,
   and returns the node ``Node(x)`` gives when it is an instance of ``Cls``: the
   most derived class (``Transform("j1")`` is a ``Joint``, equal to
-  ``Node("j1")`` both ways; D9 amended), and ``Cls(x) is x`` for a node object
+  ``Node("j1")`` both ways), and ``Cls(x) is x`` for a node object
   of the class. A node of another type raises NodeTypeError, the DG classes
   included (``DisplayLayer("red")`` on a blinn); a subtype passes
   (``ObjectSet("initialShadingGroup")`` is the ``ShadingEngine``). The hooks:
@@ -16,9 +16,9 @@
 * ``TestInternalSites``: every ``X(...)`` call of a node class in the library
   (and ``cls(...)`` / ``type(self)(...)`` inside a node class) is on an
   allowlist with its reason: a site whose node's exact class is known uses
-  ``X._wrap(x)`` (today's constructor), the others take user input and keep
-  the reference. A new site fails until it is listed. The cast core and the
-  converted sites never run the reference (round 5 A2 builds on it).
+  ``X._wrap(x)`` (the exact-class constructor), the others take user input and
+  keep the reference. A new site fails until it is listed. The cast core and the
+  converted sites never run the reference.
 * ``TestExists``: ``Cls.exists(x)`` is True exactly when ``Cls(x)`` returns a
   node; False for a missing name, another type, a deleted node object and no
   name (``None``); an ambiguous name and a pattern raise.
@@ -148,7 +148,7 @@ class TestReference(MayaTestCase):
             ("an MPlug", lambda: Transform(grp.tx.get_mplug()), grp),
             ("a uuid", lambda: Transform(cmds.ls("grp", uuid=True)[0]), grp),
             ("a path", lambda: Transform("|g1|a"), Node("|g1|a")),
-            # the attribute of a dotted name is not checked (C11)
+            # the attribute of a dotted name is not checked
             ("a dotted name of no attribute", lambda: Transform("grp.nosuch"), grp),
             ("a component plug", lambda: Mesh(Node("body").vtx[0]), Node("bodyShape")),
         )
@@ -207,8 +207,8 @@ class TestReference(MayaTestCase):
         self.assertIs(type(DGNode("L")), DisplayLayer)
 
     def test_the_old_exact_class_wrapper_is_gone(self):
-        # a Transform object of a joint, a DGNode object of a blinn used to
-        # come back unequal to Node(x); now each class call is Node(x)
+        # a Transform object of a joint, a DGNode object of a blinn: each class
+        # call is Node(x)
         for cls, name in ((Transform, "j1"), (DGNode, "bodyShape"), (DAGNode, "crvShape")):
             with self.subTest(cls=cls.__name__, name=name):
                 self.assertIs(type(cls(name)), type(Node(name)))
@@ -235,7 +235,7 @@ class TestReference(MayaTestCase):
                 return isinstance(other, DGNode)
 
         self.assertTrue(grp == _AnyNode())
-        # between nodes: the class and the name, as before
+        # between nodes: the class and the name
         self.assertIs(grp.__eq__(Node("j1")), False)
         self.assertEqual(Container("box"), Node("box"))
         self.assertFalse(Container("box") == "box")
@@ -318,7 +318,7 @@ class TestReference(MayaTestCase):
              r"^Transform\(\) names no node: Transform\('x'\) refers to x; "
              r"Transform\.define\('x'\) finds or makes it; Transform\.create\(name='x'\) makes one$"),
             (lambda: Transform(None), TypeError, r"^None is not a transform name$"),
-            # re-pinned (round 4b NC6): a membership class's None names its kind token
+            # a membership class's None names its kind token
             (lambda: DisplayLayer(None), TypeError,
              r"^None is not a layer name; Layer\(\) is defaultLayer \(it removes from every layer\)$"),
             (lambda: ObjectSet(None), TypeError, r"^None is not an objectSet name$"),
@@ -341,7 +341,7 @@ class TestReference(MayaTestCase):
         self.assertNotIsInstance(caught.exception, (NodeLookupError, NodeTypeError))
 
     def test_a_miss_names_the_class(self):
-        # the miss ends with the class's define (round 4b follow-up F4)
+        # the miss ends with the class's define
         self.assertRefused(
             NodeNotFoundError,
             r"^no joint named 'spnie_01' \(did you mean 'spine_01'\?\); "
@@ -366,7 +366,7 @@ class TestReference(MayaTestCase):
             try:
                 with self.subTest(relativeNames=relative):
                     self.assertEqual(Joint("root"), Node(":char:root"))
-                    # the typed hit used to return :x here (Maya's rule)
+                    # Maya's rule would return :x here
                     self.assertRefused(
                         AmbiguousNodeError, "names :x and :char:x; spell the namespace",
                         lambda: Transform("x"),
@@ -416,7 +416,7 @@ class TestReference(MayaTestCase):
 
 
 # The library's node-class calls, (file, enclosing def, callee) -> (count, why).
-# A site whose node's exact class is known calls X._wrap(x) (today's constructor)
+# A site whose node's exact class is known calls X._wrap(x) (the exact-class constructor)
 # and is not listed; these take user input (or answer for it) and keep the
 # reference, which type-checks and returns the most derived class.
 _ALLOWED_SITES = {
@@ -461,9 +461,8 @@ _ALLOWED_SITES = {
            "(a channel, a node's visibility, a user attribute)"),
     ("nodetypes/_clip_curves.py", "keys_of", "AnimCurve"): (
         1, "no reference: the class call with a sequence makes keys, of a clip's own curve"),
-    # round 4b NC7: the shade specs retired; Material is the node class.
-    # re-pinned (decision 2026-10-22, the shade module retired): its
-    # convert(x, to), the one Material(x) of a user's input, went
+    # Material is the node class (the shade specs and the shade module retired,
+    # with its convert(x, to), the one Material(x) of a user's input)
 }
 
 
@@ -608,7 +607,7 @@ class TestInternalSites(MayaTestCase):
 
 
 class TestExists(MayaTestCase):
-    """``Cls.exists(x)`` is True exactly when ``Cls(x)`` returns a node (C12)."""
+    """``Cls.exists(x)`` is True exactly when ``Cls(x)`` returns a node."""
 
     TEST_START_NEW_SCENE = True
 
@@ -622,14 +621,14 @@ class TestExists(MayaTestCase):
 
     def test_the_c12_rows(self):
         before = set(cmds.ls())
-        # a transform is not a layer, a blinn is not an engine (both True before)
+        # a transform is not a layer, a blinn is not an engine
         self.assertFalse(DisplayLayer.exists("body"))
         self.assertFalse(ShadingEngine.exists("red"))
-        # ambiguous raises (a TypeError before): False would let
+        # ambiguous raises: False would let
         # `if not exists: create` add a third 'a'
         with self.assertRaisesRegex(AmbiguousNodeError, "'a' is ambiguous"):
             Transform.exists("a")
-        # a pattern is a search, not a name (True before)
+        # a pattern is a search, not a name
         with self.assertRaises(NodeLookupError) as caught:
             DGNode.exists("red*")
         self.assertNotIsInstance(caught.exception, (NodeNotFoundError, AmbiguousNodeError))
@@ -637,7 +636,7 @@ class TestExists(MayaTestCase):
 
     def test_answers_whether_the_reference_returns_a_node(self):
         rows = (
-            (Transform, "j1", True),  # a joint is a transform (False before)
+            (Transform, "j1", True),  # a joint is a transform
             (Joint, "j1", True),
             (Joint, "grp", False),
             (Transform, "nosuch", False),

@@ -1,7 +1,7 @@
-"""Round 4b, step NC9: one name per thing, and the construction rule end to end.
+"""One name per thing, and the construction rule end to end.
 
 * ``TestNames``: over the public names of ``rig``, ``rig.membership``,
-  ``rig.spec`` and ``rig.nodetypes`` (the shade module retired on 2026-10-22),
+  ``rig.spec`` and ``rig.nodetypes`` (the shade module retired),
   no name is bound both
   to a node class and to a declaration (an attribute or membership spec, a
   class or an instance), none of those names is a ``cgmath.geometry`` public
@@ -11,9 +11,8 @@
   alias: ``rig.nodetypes.Mesh`` is the node class, ``rig.MeshAttr`` the
   attribute spec and ``cgmath.geometry.MeshData`` the data.
 
-The tour: the recommendation's section 4, workflows W1 to W8, end to end with
-the agreed spellings (yes / no with ``in``, ids with ``>>``), each row
-asserted with its ``cmds.ls()`` delta:
+The tour: eight workflows end to end with the spellings (yes / no with ``in``,
+ids with ``>>``), each row asserted with its ``cmds.ls()`` delta:
 
 * ``TestTourW1``: an existing skeleton or geometry is referred to: a typo (the
   hint), a name two nodes have, the namespace rule, a referenced file define
@@ -86,7 +85,7 @@ from rig._internal.members import _MemberSpec
 from rig._tests._base import MayaTestCase
 
 
-# re-pinned (decision 2026-10-22, the shade module retired)
+# the public modules (the shade module retired)
 _MODULES = ("rig", "rig.membership", "rig.spec", "rig.nodetypes")
 
 
@@ -161,8 +160,8 @@ class _Case(MayaTestCase):
 
 
 class TestNames(_Case):
-    """REC change 10 (CC-10): no public name is both a node class and a
-    declaration, nor a ``cgmath.geometry`` name."""
+    """No public name is both a node class and a declaration, nor a
+    ``cgmath.geometry`` name."""
 
     def test_no_name_is_both_a_node_class_and_a_declaration(self):
         both = {}
@@ -183,8 +182,7 @@ class TestNames(_Case):
         # the documented doubles
         self.assertIs(rig.Layer, rig.nodetypes.DisplayLayer)
         self.assertIs(rig.membership.Layer, rig.nodetypes.DisplayLayer)
-        # re-pinned (decision 2026-10-22, the shade module retired): Default is
-        # rig's and rig.membership's
+        # Default is rig's and rig.membership's (the shade module retired)
         self.assertIs(rig.Default,  rig.membership.Default)
         self.assertIs(rig.Tag,      rig.membership.Tag)
         self.assertIs(rig.MeshAttr, rig.spec.MeshAttr)
@@ -221,8 +219,7 @@ class TestNames(_Case):
                 self.assertIs(getattr(rig, new), getattr(rig.spec, new))
                 self.assertTrue(issubclass(getattr(rig, new), _AttrSpec))
                 self.assertTrue(_is_node_class(getattr(rig.nodetypes, old)))
-        # re-pinned (features step 4): Typed, the attribute that holds any data, is the
-        # 24th spec name (23 before it)
+        # Typed, the attribute that holds any data, is the 24th spec name
         self.assertEqual(len(rig.spec.__all__), 24)
 
     def test_three_things_three_names(self):
@@ -267,8 +264,9 @@ class TestNames(_Case):
                 self.assertEqual(cmds.getAttr(f"other.{attr}", type=True), data_type)
 
     def test_the_old_spelling_is_a_reference_and_writes_nothing(self):
-        """``ctrl << Mesh("shapeIn")`` names a mesh node now: the strict
-        reference raises before ``<<`` runs, so old declaration code is caught."""
+        """``ctrl << Mesh("shapeIn")`` names a mesh node: the strict reference
+        raises before ``<<`` runs, so declaration code of the former ``Mesh``
+        spec is caught."""
         ctrl = Node.create("transform", name="ctrl")
         self.assertRefused(NodeNotFoundError, r"^no mesh named 'shapeIn'$",   lambda: ctrl << Mesh("shapeIn"))
         self.assertRefused(NodeNotFoundError, r"^no nurbsCurve named 'c'$",   lambda: ctrl << NurbsCurve("c"))
@@ -278,12 +276,12 @@ class TestNames(_Case):
 
 
 # --------------------------------------------------------------------------- #
-#  The tour: REC section 4, W1 to W8, with the agreed spellings
+#  The tour: eight workflows, end to end
 # --------------------------------------------------------------------------- #
 
 
 class TestTourW1(_Case):
-    """W1: refer to an existing skeleton or geometry: a typo, a namespace, a
+    """Refer to an existing skeleton or geometry: a typo, a namespace, a
     referenced file. Naming never creates."""
 
     @classmethod
@@ -330,8 +328,8 @@ class TestTourW1(_Case):
     def test_a_typo_raises_with_a_hint_and_writes_nothing(self):
         self.assertEqual(repr(Joint("spine_01")), 'Joint("spine_01")')
         # the scene's own spine_01 is the hint, not the reference's char:spine_01;
-        # a class's miss ends with its define (round 4b follow-up F4), except in
-        # the file reference's namespace, where define makes nothing
+        # a class's miss ends with its define, except in the file reference's
+        # namespace, where define makes nothing
         self.assertRefused(NodeNotFoundError,
                            r"^no joint named 'spnie_01' \(did you mean 'spine_01'\?\); "
                            r"Joint\.define\('spnie_01'\) finds or makes it$",
@@ -341,7 +339,7 @@ class TestTourW1(_Case):
         self.assertRefused(NodeNotFoundError,
                            r"^no joint named 'char:spnie_01' \(did you mean 'char:spine_01'\?\)$",
                            lambda: Joint("char:spnie_01"))
-        # one family, still caught by the handlers written for the old errors
+        # one family, still caught by a ValueError, TypeError or LookupError handler
         for old in (ValueError, TypeError, LookupError):
             with self.subTest(handler=old.__name__):
                 self.assertRefused(old, "spnie_01", lambda: Joint("spnie_01"))
@@ -399,7 +397,7 @@ class TestTourW1(_Case):
 
 
 class TestTourW2(_Case):
-    """W2: controls and groups under a parent, a re-run in the same scene, one
+    """Controls and groups under a parent, a re-run in the same scene, one
     base name twice on purpose."""
 
     @staticmethod
@@ -470,9 +468,8 @@ class TestTourW2(_Case):
         root = Transform.define("rig")
         made = [Transform.create(name="tmp", parent=root) for _ in range(2)]
         self.assertEqual([m.get_long_name() for m in made], ["|rig|tmp", "|rig|tmp1"])
-        # a transform class also takes one TransformData (decision 2026-10-16,
-        # "List casting details + Transform.create(data)"): its refusal names it
-        # re-pinned (decision 2026-10-22, "create() call shape"): the refusal says what to write
+        # a transform class also takes one TransformData: its refusal names it
+        # and says what to write
         self.assertRefused(TypeError, r"^Transform\.create\('tmp'\): the name is a keyword: Transform\.create\("
                                       r"name='tmp'\) makes one, Transform\.define\('tmp'\) finds or makes it; a "
                                       r"positional argument is the TransformData a node is built from$",
@@ -514,7 +511,7 @@ class TestTourW2(_Case):
 
 
 class TestTourW3(_Case):
-    """W3: materials and layers are defined once, with attributes, and assigned
+    """Materials and layers are defined once, with attributes, and assigned
     to many; a re-run finds them."""
 
     def setUp(self):
@@ -559,7 +556,7 @@ class TestTourW3(_Case):
         proxy  = Layer.define("proxy", displayType=2)
         self.assertEqual((repr(proxy), _scene() - before), ('DisplayLayer("proxy")', {"proxy"}))
         self.assertIs(Layer, DisplayLayer)
-        # (re-pinned, decision 9A, 2026-10-17: a List == List has no truth value; compare the elements)
+        # (a List == List has no truth value; compare the elements)
         self.assertEqual(list(List(self.geos) << proxy), list(self.geos))
         self.assertEqual([geo in proxy for geo in self.geos], [True, True, True])
         self.assertTrue(self.geos[0].tx in proxy)     # a plug stands for its node
@@ -639,7 +636,7 @@ class TestTourW3(_Case):
 
 
 class TestTourW4(_Case):
-    """W4: a query or a removal before the material or layer exists raises at
+    """A query or a removal before the material or layer exists raises at
     the reference and never creates it."""
 
     def setUp(self):
@@ -648,8 +645,8 @@ class TestTourW4(_Case):
 
     def test_queries_and_removals_raise_at_the_reference(self):
         cube = self.cube
-        # a class's miss ends with its define (round 4b follow-up F4); the
-        # generic Material's define takes type=, so its miss names none
+        # a class's miss ends with its define; the generic Material's define
+        # takes type=, so its miss names none
         blinn = r"^no blinn named 'red'; Blinn\.define\('red'\) finds or makes it$"
         layer = r"^no displayLayer named 'L'; DisplayLayer\.define\('L'\) finds or makes it$"
         for label, pattern, call in (
@@ -667,7 +664,7 @@ class TestTourW4(_Case):
         ):
             with self.subTest(row=label):
                 self.assertRefused(NodeNotFoundError, pattern, call)
-                self.assertRefused(ValueError, "named", call)   # old handlers catch it
+                self.assertRefused(ValueError, "named", call)   # a ValueError handler catches it
         self.assertEqual((cmds.objExists("red"), cmds.objExists("L")), (False, False))
         self.assertEqual(_engines("cubeShape"), ["initialShadingGroup"])
 
@@ -714,7 +711,7 @@ class TestTourW4(_Case):
 def _count_lookups(run):
     """``(run(), counts)``: the name lookups made while ``run`` runs
     (``cmds.ls``, ``cmds.objExists``, ``cmds.namespaceInfo``, the lookup rule
-    ``_lookup``), as the NC0 pins count them."""
+    ``_lookup``), as ``test_r4b_pins`` counts them."""
     import sys
 
     from rig.nodetypes import _base
@@ -742,8 +739,8 @@ _NO_LOOKUP = {"ls": 0, "objExists": 0, "namespaceInfo": 0, "_lookup": 0}
 
 
 class TestTourW5(_Case):
-    """W5: math inside ``with container()`` makes new nodes and looks no name
-    up; ``define`` is the only lookup, because the author asked for one."""
+    """Math inside ``with container()`` makes new nodes and looks no name up;
+    ``define`` is the only lookup, because the script asks for one."""
 
     def _inputs(self):
         a   = Node.create("transform", name="a")
@@ -754,7 +751,7 @@ class TestTourW5(_Case):
         return a, b, ctl
 
     def _block(self):
-        """The W5 block, each statement counted on its own."""
+        """The math block, each statement counted on its own."""
         a, b, ctl = self._inputs()
         counts = {}
         with container("lerp") as lerp:
@@ -795,7 +792,7 @@ class TestTourW5(_Case):
 
 
 class TestTourW6(_Case):
-    """W6: the type-mismatch rows. A subtype is found most derived; another
+    """The type-mismatch rows. A subtype is found most derived; another
     type is a NodeTypeError that writes nothing."""
 
     def setUp(self):
@@ -854,13 +851,13 @@ class TestTourW6(_Case):
 
 
 class TestTourW7(_Case):
-    """W7: undo, a new scene, held nodes, conversion."""
+    """Undo, a new scene, held nodes, conversion."""
 
     def test_undo_and_redo_a_create(self):
         held = Transform.create(name="h")
         cmds.undo()
-        # re-pinned (robustness run, decision 2026-10-16 "Deleted nodes in a List"): str() of a deleted node answers
-        # its marked name; an operation on it (get_name()) raises
+        # str() of a deleted node answers its marked name; an operation on it (get_name())
+        # raises
         with self.assertRaisesRegex(RuntimeError, r"^h already deleted!$"):
             held.get_name()
         self.assertEqual(str(held), "h (deleted)")
@@ -876,8 +873,8 @@ class TestTourW7(_Case):
         cmds.file(new=True, force=True)
         for held, cls in ((red, "Blinn"), (layer, "DisplayLayer"), (cube, "Transform")):
             with self.subTest(held=cls):
-                # re-pinned (robustness run, decision 2026-10-16 "Deleted nodes in a List"): str() of a deleted node answers
-                # its marked name; an operation on it (get_name()) raises
+                # str() of a deleted node answers its marked name; an operation on it
+                # (get_name()) raises
                 with self.assertRaisesRegex(RuntimeError,
                                             rf"^{cls} node \(freed by a new scene, .*\) already deleted!$"):
                     held.get_name()
@@ -911,8 +908,8 @@ class TestTourW7(_Case):
         self.assertTrue(cube in Blinn("red"))
 
     def test_astype_returns_the_new_node(self):
-        # re-pinned (astype in place, decision 2026-10-22, option A; the id is
-        # kept): the object converted is the new node, and is returned
+        # astype in place (the id is kept): the object converted is the new node,
+        # and is returned
         cube = _cube("cube")
         red  = Blinn.define("red", color=(1, 0, 0))
         cube << red
@@ -943,7 +940,7 @@ class TestTourW7(_Case):
 
 
 class TestTourW8(_Case):
-    """W8: ``Tag`` stays a declaration, like ``Float``; re-declaring an
+    """``Tag`` stays a declaration, like ``Float``; re-declaring an
     attribute keeps its value and its wire."""
 
     def setUp(self):

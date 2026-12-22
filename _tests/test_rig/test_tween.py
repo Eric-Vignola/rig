@@ -104,8 +104,8 @@ class TestTweenSpotChecks(MayaTestCase):
     TEST_START_NEW_SCENE = True
 
     def test_in_linear_endpoints(self):
-        # in_linear is the identity. A number folds to a number (2026-11-18:
-        # every tween given a number returns a number, as rig's math does)
+        # in_linear is the identity. A number folds to a number (every tween
+        # given a number returns a number, as rig's math does)
         self.assertEqual(tw.in_linear(0.0), 0.0)
         self.assertEqual(tw.in_linear(1.0), 1.0)
         self.assertEqual(tw.in_linear(0.5), 0.5)
@@ -219,7 +219,7 @@ class TestInExpoValue(MayaTestCase):
 
 
 # --------------------------------------------------------------------- #
-#  v3.S extrapolation tests -- verify tweens DON'T clamp inputs to [0,1]
+#  extrapolation tests -- verify tweens DON'T clamp inputs to [0,1]
 # --------------------------------------------------------------------- #
 
 import math as _math
@@ -229,13 +229,13 @@ from rig._tests._base import MayaTestCase as _MayaTestCase
 
 
 class TestTweenExtrapolation(_MayaTestCase):
-    """v3.S removed the implicit ``t = clamp(t, 0, 1)`` from every
-    tween function. Inputs outside ``[0, 1]`` now extrapolate per the
-    underlying math, which is useful for animation principles like
-    anticipation (``t < 0``) and follow-through (``t > 1``).
+    """No tween function holds an implicit ``t = clamp(t, 0, 1)``.
+    Inputs outside ``[0, 1]`` extrapolate per the underlying math,
+    which is useful for animation principles like anticipation
+    (``t < 0``) and follow-through (``t > 1``).
 
     These tests verify the extrapolation produces the mathematically
-    expected values, NOT the previously-clamped value.
+    expected values, NOT the clamped value.
     """
 
     TEST_START_NEW_SCENE = True
@@ -285,7 +285,7 @@ class TestTweenExtrapolation(_MayaTestCase):
         # (no specific value assertion, just that it extrapolates)
 
     def test_in_linear_returns_t_unchanged(self):
-        # v3.S simplification: in_linear is now the identity function.
+        # in_linear is the identity function.
         # Verify it returns t unchanged for inputs outside [0, 1].
         for t_value in (-0.5, 0.0, 0.5, 1.5, 2.0):
             result = self._scalar(tw.in_linear, t_value)
@@ -322,7 +322,7 @@ class TestTweenExtrapolation(_MayaTestCase):
 
 
 # --------------------------------------------------------------------- #
-#  v4.I -- container + published-attribute wrap (third_party.rig style)
+#  container + published-attribute wrap
 # --------------------------------------------------------------------- #
 
 
@@ -339,7 +339,7 @@ class TestTweenPublishedInterface(MayaTestCase):
     just its node, and ``in_linear`` none (`test_one_node_curves`).
 
     Naming convention: container = ``<funcname>1``, input = ``input``,
-    output = ``output`` -- mirroring third_party.rig.
+    output = ``output``.
     """
 
     TEST_START_NEW_SCENE = True
@@ -408,7 +408,7 @@ class TestTweenPublishedInterface(MayaTestCase):
 
 class TestTweenNumbersFold(MayaTestCase):
     """A tween curve given a number returns a number and builds nothing, at the
-    top level as inside a block (2026-11-18): the value its network gives
+    top level as inside a block: the value its network gives
     for a plug holding that number, nan included (``in_circ`` past 1 takes the
     square root of a negative number). Under ``force_nodes()`` it builds."""
 

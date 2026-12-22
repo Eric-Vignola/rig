@@ -1,4 +1,4 @@
-"""Round 3, decision D-A: the memo caches follow the scene.
+"""The memo caches follow the scene.
 
 Every new scene and file open clears the ``@memoize`` / ``NodeOp`` / seed
 caches, a reference unload, reload or remove prunes the entries whose nodes it
@@ -404,12 +404,11 @@ class TestPendingRegistration(MayaTestCase):
         self.assertTrue(_base._STATIC_DATA_TYPE)
 
     def test_import_without_maya_initialised(self):
-        """15d4c89 crashed mayapy here: adding a scene callback before
-        ``maya.standalone.initialize()`` is an access violation. The check imported rig in a
-        mayapy that had not initialised Maya and read ``{'initialised': False, 'registry': [],
-        'ready': [False, False]}`` back, rig's file this one's, until 2026-11-10: it needs an
-        interpreter of its own (this session has initialised Maya), and the suite runs in this
-        session only now, so it is skipped (`own_interpreter`)."""
+        """Adding a scene callback before ``maya.standalone.initialize()`` is an access
+        violation that crashes mayapy here. The check imports rig in a mayapy that has not
+        initialised Maya and reads ``{'initialised': False, 'registry': [], 'ready': [False,
+        False]}`` back: it needs an interpreter of its own (this session has initialised Maya),
+        and the suite runs in this session only, so it is skipped (`own_interpreter`)."""
         own_interpreter("an import before maya.standalone.initialize(), which this session has done")
 
 

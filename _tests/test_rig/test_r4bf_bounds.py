@@ -1,18 +1,18 @@
-"""Round 4b follow-up F5: a bounded did-you-mean, and a cheaper first declaration.
+"""A bounded did-you-mean, and a cheaper first declaration.
 
 * ``TestBoundedHint``: the did-you-mean of a printed NodeNotFoundError reads a
   bounded listing, never the whole scene: a class's reference compares the
   names of its node type (``cmds.ls(type=..., head=500)``, subtypes included:
-  ``Transform`` takes joints), so ``Joint('hip_gpr')`` no longer suggests the
+  ``Transform`` takes joints), so ``Joint('hip_gpr')`` does not suggest the
   transform ``hip_grp`` that ``Joint`` would refuse; ``Node(x)``, DGNode, the
   generic Material, Container, a geometry class (which takes a transform too)
   and an error made directly compare every node (``cmds.ls(head=1000)``). The
-  other hints, the door and the message's facts are as they were.
+  bound leaves the other hints, the door and the message's facts alone.
 * ``TestFirstDeclaration``: a new attribute's name is checked against the
   node's aliases and a container's published names with one API call on the
   fn set ``has_attr`` just read; the refusals keep their messages, and a free
   name never builds one. A spec's keywords are checked without building the
-  set of unknown ones when there is none; the messages are as they were.
+  set of unknown ones when there is none; the messages are the same either way.
 """
 
 from unittest import mock
@@ -93,7 +93,7 @@ class TestBoundedHint(_Case):
     def test_a_class_compares_the_names_of_its_type(self):
         _build()
         cases = (
-            # another type's name is no longer suggested: the class would refuse it
+            # another type's name is not suggested: the class would refuse it
             (lambda: Joint("hip_gpr"), "no joint named 'hip_gpr'; Joint.define('hip_gpr') finds or makes it"),
             (lambda: Blinn("hip_gpr"), "no blinn named 'hip_gpr'; Blinn.define('hip_gpr') finds or makes it"),
             (lambda: DisplayLayer("skin_mta"),

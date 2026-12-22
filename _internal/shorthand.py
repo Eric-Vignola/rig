@@ -286,7 +286,7 @@ def _matrix_to_transform(src: Any, dst: Any) -> bool:
         return False
     # Try `dst.ro` first; if dst is typed-atomic (e.g. transform.matrix) or
     # otherwise has no `.ro`, fall back to the owning node's rotateOrder.
-    # (a plug has no truth value, decision 8A: a missing one is None)
+    # (a plug has no truth value: a missing one is None)
     rotate_order = _safe_attr(dst, "ro")
     if rotate_order is None:
         rotate_order = _safe_attr(_node_of(dst), "ro")
@@ -461,8 +461,8 @@ def _attr_path(plug: Any) -> str:
     Uses :meth:`Attribute.get_name` (canonical API) for a plug, falling back
     to string parsing only for raw strings.
     """
-    # Bare Node: no attribute path. Pre-v3.R, this branch was missing and
-    # ``plug.name`` returned the NODE name (e.g. ``"b_xform"``), causing
+    # Bare Node: no attribute path. Without this branch,
+    # ``plug.name`` would return the NODE name (e.g. ``"b_xform"``), causing
     # the downstream ``if attr in (\"matrix\", \"m\"):`` check to evaluate
     # False and the matrix-to-transform router to bail. The bare-Node case
     # means \"use the node's t/r/s channels directly.\" Every node object speaks

@@ -1,7 +1,7 @@
 """Transform.serialize_hierarchy(bindpose=False | True | "name" | node): a
 hierarchy serialized at its bind pose (a dagPose), read only.
 
-The fixture is the design's probe 3 skeleton (runs/features/bindpose):
+The fixture is a skeleton:
 
 * ``grp``: rotated, scale 2, a transform member; Maya inserts ``transform1``
   between it and ``root`` when the joint is parented under the scaled group;
@@ -36,7 +36,7 @@ MEMBERS  = ("grp", "transform1", "root", "spine", "chest", "head")
 
 
 def build(chest_ssc=1):
-    """The probe 3 skeleton, bound to ``body`` (bindPose1)."""
+    """The fixture skeleton, bound to ``body`` (bindPose1)."""
     cmds.file(new=True, force=True)
     cmds.createNode("transform", name="grp")
     cmds.setAttr("grp.t", 1, 2, 3)
@@ -418,9 +418,9 @@ class TestErrors(_Case):
     def test_the_argument_is_checked_before_the_walk(self):
         calls    = []
         original = Transform.serialize
-        # re-pinned (decision 2026-10-16, name clashes): the class dict holds
-        # a plug method (class access gives its function), so the patch puts the
-        # class dict entry back, as mock.patch.object does
+        # name clashes: the class dict holds a plug method (class access gives
+        # its function), so the patch puts the class dict entry back, as
+        # mock.patch.object does
         entry               = Transform.__dict__["serialize"]
         Transform.serialize = lambda self: calls.append(self) or original(self)
         try:
@@ -601,8 +601,8 @@ class TestRoundTrip(_Case):
 class TestCost(_Case):
     def test_the_bind_pose_read_adds_little(self):
         # the walk's MObjects are reused and each pose is read once: at 400
-        # joints the bind-pose read adds well under the prototype's 0.15 s
-        # (about 0.04 s on a 0.55 s serialize here)
+        # joints the bind-pose read adds well under 0.15 s (about 0.04 s on a
+        # 0.55 s serialize here)
         cmds.select(clear=True)
         joints = [cmds.joint(name="j0")]
         for i in range(1, 400):

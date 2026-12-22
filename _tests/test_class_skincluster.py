@@ -173,7 +173,7 @@ class TestSkinCluster(MayaTestCase):
             self._skin_of(target).get_weights(), source_skin.get_weights(), rtol=0, atol=1e-12
         )
 
-    # --- several skinClusters on one mesh: the one nearest the shape (runs/r5/SKIN)
+    # --- several skinClusters on one mesh: the one nearest the shape
 
     def _skin_on_top(self, node, joint, name):
         """A second skinCluster on `node`, bound to `joint` alone: Maya puts it
@@ -221,7 +221,7 @@ class TestSkinCluster(MayaTestCase):
         np.testing.assert_allclose(nearest.get_weights(), before[:, ::-1], rtol=0, atol=1e-12)
         np.testing.assert_allclose(self.skin.get_weights(), before, rtol=0, atol=0)
 
-    # --- a mesh with no skinCluster of its own (runs/r5/SKIN/review)
+    # --- a mesh with no skinCluster of its own
 
     def _driven(self, how):
         """A cube driven by the skinned cube through a blendShape or a wrap: it
@@ -269,8 +269,7 @@ class TestSkinCluster(MayaTestCase):
 
     def test_rebind_of_a_driven_mesh_leaves_the_drivers_skin_alone(self):
         """rebind walked every skinCluster of listHistory: it unbound the skin
-        of the mesh driving this one and bound this one to its joints
-        (runs/r5/REBIND/probe_rebind.txt)."""
+        of the mesh driving this one and bound this one to its joints."""
         weights = self.skin.get_weights()
         for how in ("blendShape", "wrap"):
             with self.subTest(how=how):
@@ -293,7 +292,7 @@ class TestSkinCluster(MayaTestCase):
 
     def test_rebind_takes_the_shape_as_well_as_its_transform(self):
         """rebind(<shape>) raised TypeError: listRelatives(shape, shapes=True)
-        is None, and it took [0] of it (runs/r5/TAGLEFT)."""
+        is None, and it took [0] of it."""
         shape = cmds.listRelatives(str(self.cube), shapes=True, noIntermediate=True, fullPath=True)[0]
         for geo in (shape, Node(shape)):
             with self.subTest(geo=type(geo).__name__):
@@ -312,8 +311,7 @@ class TestSkinCluster(MayaTestCase):
     def test_rebind_binds_the_visible_shape_when_the_orig_is_listed_first(self):
         """rebind bound listRelatives' first shape, the Orig here, while it
         takes the skins of the visible shape: it unbound the skin, Maya raised
-        'No deformable objects selected.' and the skin stayed at envelope 0
-        (runs/r5/REBIND/review/probe_rebind_review_head.txt, R1)."""
+        'No deformable objects selected.' and the skin stayed at envelope 0."""
         shapes = cmds.listRelatives(str(self.cube), shapes=True, pa=True)
         orig   = [s for s in shapes if cmds.getAttr(f"{s}.intermediateObject")][0]
         cmds.reorder(orig, front=True)
@@ -334,10 +332,9 @@ class TestSkinCluster(MayaTestCase):
     def test_rebind_refuses_layered_skins_before_touching_them(self):
         """With two skinClusters of its own, rebind unbound one, Maya refused
         its re-bind ('already connected to a skinCluster') and the skin stayed
-        at envelope 0 (runs/r5/REBIND/review/probe_rebind_review_head.txt, R2).
-        multi=True is no fix: Maya re-binds in place only the skin nearest the
-        shape, and binds a new skinCluster over the stack for another
-        (runs/r5/REBIND/verify/probe_verify_head.txt, P2)."""
+        at envelope 0. multi=True is no fix: Maya re-binds in place only the
+        skin nearest the shape, and binds a new skinCluster over the stack for
+        another."""
         extra = Joint.create(name="extra_joint")
         layer = Node(cmds.skinCluster(
             [str(extra)], str(self.cube), toSelectedBones=True, multi=True, name="layer2"
@@ -387,7 +384,7 @@ class TestSkinCluster(MayaTestCase):
             SkinCluster.transfer_from_meshes(str(mesh), [str(other)])
 
     def test_transfer_from_meshes_needs_the_target_vertices(self):
-        """No default: None was a TypeError from sorted(None) (runs/r5/XFER/review/probe_skin.py)."""
+        """No default: None was a TypeError from sorted(None)."""
         before = cmds.ls()
         with self.assertRaisesRegex(TypeError, "target_vertices"):
             SkinCluster.transfer_from_meshes(str(self.cube))
@@ -396,7 +393,7 @@ class TestSkinCluster(MayaTestCase):
 
 class TestBakeDeformation(UndoWalk, MayaTestCase):
     """``Mesh.bake_deformation(max_influences)``: None is no cap, a count is
-    the cap (runs/r5/SKIN: None was an UnboundLocalError, a count gave 4)."""
+    the cap (None was an UnboundLocalError, a count gave 4)."""
 
     TEST_START_NEW_SCENE = True
     JOINTS               = 10
@@ -437,7 +434,7 @@ class TestBakeDeformation(UndoWalk, MayaTestCase):
                 self.assertEqual(self.most_influences(skin), cap)
 
     def test_bake_deformation_refuses_a_cap_below_one_before_anything_is_done(self):
-        """0 and -1 baked 9 influences a vertex and capped nothing (runs/r5/SKIN/review)."""
+        """0 and -1 baked 9 influences a vertex and capped nothing."""
         before = self.scene_state(meshes=["bodyShape"])
         for cap in (0, -1):
             with self.subTest(cap=cap):
@@ -446,7 +443,7 @@ class TestBakeDeformation(UndoWalk, MayaTestCase):
                 self.assert_state_equal(self.scene_state(meshes=["bodyShape"]), before)
 
     def test_bake_deformation_is_one_undo_step(self):
-        """A capped bake took two: one undo left the uncapped bake (runs/r5/SKIN/review)."""
+        """A capped bake took two: one undo left the uncapped bake."""
         for cap in (None, 3):
             with self.subTest(cap=cap):
                 self.build()
@@ -463,7 +460,7 @@ class TestBakeDeformation(UndoWalk, MayaTestCase):
                 self.assertEqual(most, self.JOINTS if cap is None else cap)
 
 
-# --- undo (round U2, step S3) ------------------------------------------------------------
+# --- undo --------------------------------------------------------------------------------
 
 
 class TestSetWeightsNormalization(MayaTestCase):
@@ -705,7 +702,7 @@ class TestSkinClusterUndo(UndoWalk, MayaTestCase):
 
     def test_create_from_skin_data_of_the_wrong_size_raises_before_any_edit(self):
         # the check ran after the delete of the current skincluster: with undo off its
-        # painted weights were lost (runs\rU2\review_undo\p_skinbad.py)
+        # painted weights were lost
         from cgmath.geometry import SkinData
 
         SkinCluster.create(self.cube, SkinData(influences=[self.j1, self.j2], weights=np.tile([0.9, 0.1], (8, 1))))
@@ -763,9 +760,9 @@ class TestSkinClusterUndo(UndoWalk, MayaTestCase):
         j    = cmds.joint(name="j1")
         skin = SkinCluster.create(cube, [j])
         self.assertTrue(np.allclose(skin.get_weights(), 1.0))
-    # --- copy / transfer: one step each (runs\r5\XFER\review\probe_undo.py: transfer_from_meshes
-    # onto an unskinned mesh was two rig steps and three findRelatedDeformer entries, and
-    # one undo left the new skin bound to the first joint only)
+    # --- copy / transfer: one step each (transfer_from_meshes onto an unskinned mesh was
+    # two rig steps and three findRelatedDeformer entries, and one undo left the new skin
+    # bound to the first joint only)
 
     def one_step(self, name, edit, meshes, skins):
         """`edit()` is ONE undo step named `name`: one undo gives the scene back and
@@ -816,11 +813,11 @@ class TestSkinClusterUndo(UndoWalk, MayaTestCase):
 
 
 class TestConnectBindPreMatrix(UndoWalk, MayaTestCase):
-    """``connect_bind_pre_matrix(drivers)`` takes a mapping {influence: driver} (decision
-    2026-10-30). Each slot is found by its influence, never by its place in the influence
-    list: a skin that lost an influence has sparse logical indices, and wiring by position
-    made the wrong slots jump. Everything is checked first; one undo step leaves the skin as
-    it was (Maya drops an element whose value was never written)."""
+    """``connect_bind_pre_matrix(drivers)`` takes a mapping {influence: driver}. Each slot is
+    found by its influence, never by its place in the influence list: a skin that lost an
+    influence has sparse logical indices, and wiring by position made the wrong slots jump.
+    Everything is checked first; one undo step leaves the skin as it was (Maya drops an
+    element whose value was never written)."""
 
     TEST_START_NEW_SCENE = True
 

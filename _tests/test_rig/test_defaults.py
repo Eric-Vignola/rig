@@ -59,7 +59,7 @@ class TestDefaultsLoader(unittest.TestCase):
     def tearDown(self):
         # Restore to pre-test values.
         for k, v in self._snapshot.items():
-            # re-pinned (decision 2026-10-16, ContainerOptions is read-only): set_options
+            # ContainerOptions is read-only: set_options
             rig.set_options(**{k: v})
 
     def _run_loader_with_temp(self, contents):
@@ -217,7 +217,7 @@ class TestShippedDefaultsFile(unittest.TestCase):
             )
 
     def test_absorb_unit_conversions_is_exposed(self):
-        # The newly-exposed safe structural knob should be active.
+        # The exposed safe structural knob should be active.
         options = self._load_options_table()
         self.assertIn("absorb_unit_conversions", options)
 
@@ -236,7 +236,7 @@ class TestShippedDefaultsFile(unittest.TestCase):
                 )
         finally:
             for key, before in snapshot.items():
-                # re-pinned (decision 2026-10-16, ContainerOptions is read-only): set_options
+                # ContainerOptions is read-only: set_options
                 rig.set_options(**{key: before})
 
 

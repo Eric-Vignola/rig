@@ -2,8 +2,7 @@
 
 One test per public function: assert the correct Maya node type is built
 and at least one input is wired. A few aggregator / round-trip tests
-exercise list-handling. Numerical correctness is left to Eric's
-upstream -- these tests guarantee the network shape only.
+exercise list-handling. These tests guarantee the network shape only.
 """
 
 from maya import cmds
@@ -159,8 +158,8 @@ class TestMax(MayaTestCase):
         self.assertIsInstance(result, Plug)
 
     def test_max_of_one_is_that_value(self):
-        # the max of one value is that value, as it is, with no node (2026-11-17: it
-        # raised, unlike sum and avg); an empty list still raises
+        # the max of one value is that value, as it is, with no node; an empty list
+        # still raises
         _assert_one_is_itself(self, f.max)
 
 
@@ -205,7 +204,7 @@ class TestExp(MayaTestCase):
     def test_plug_exp(self):
         a      = Node.create("transform", name="a")
         result = f.exp(a.tx)
-        # Maya 2024+ may use native ``power`` node via the new
+        # Maya 2024+ may use native ``power`` node via the
         # multiply_divide 2024 dispatch; older uses ``multiplyDivide``.
         self.assertIn(
             cmds.nodeType(str(result).split(".")[0]),
@@ -522,9 +521,9 @@ class TestMaxValue(MayaTestCase):
     TEST_START_NEW_SCENE = True
 
     def test_max_three(self):
-        # Regression test: ``max([>2 items])`` previously returned the
-        # last item due to (a) wrong gate predicate and (b) array-attr
-        # writes landing on slot 0.
+        # Regression test: ``max([>2 items])`` returns the largest item,
+        # not the last one, which a wrong gate predicate or array-attr
+        # writes landing on slot 0 would give.
         a = Node.create("transform", name="a")
         a.tx << 1.0
         b = Node.create("transform", name="b")
@@ -540,7 +539,7 @@ class TestMinValue(MayaTestCase):
     TEST_START_NEW_SCENE = True
 
     def test_min_three(self):
-        # See TestMaxValue for the regression history.
+        # See TestMaxValue for the regression.
         a = Node.create("transform", name="a")
         a.tx << 1.0
         b = Node.create("transform", name="b")
@@ -611,7 +610,7 @@ class TestRevValue(MayaTestCase):
 
 
 # --------------------------------------------------------------------- #
-#  v3.A -- pi + log
+#  pi + log
 # --------------------------------------------------------------------- #
 
 
@@ -671,7 +670,7 @@ class TestLogValue(MayaTestCase):
 
 
 # --------------------------------------------------------------------- #
-#  v3.C -- fuzzy float equality
+#  fuzzy float equality
 # --------------------------------------------------------------------- #
 
 
@@ -704,7 +703,7 @@ class TestEqualValue(MayaTestCase):
 
 class TestComparison2024Value(MayaTestCase):
     """Confirms that Plug `>`, `<`, `==` produce the right value via the
-    new 2024 native paths (greaterThan / lessThan / equal)."""
+    2024 native paths (greaterThan / lessThan / equal)."""
 
     TEST_START_NEW_SCENE = True
 
@@ -737,7 +736,7 @@ class TestComparison2024Value(MayaTestCase):
 
 
 # --------------------------------------------------------------------- #
-#  v3.P named wrappers -- comparison/logical equivalence to operators
+#  named wrappers -- comparison/logical equivalence to operators
 # --------------------------------------------------------------------- #
 
 
@@ -747,7 +746,7 @@ from rig._tests._base import MayaTestCase as _MayaTestCase
 
 
 class TestComparisonWrappers(_MayaTestCase):
-    """v3.P: ``functions.greater_than(a, b)`` produces the same network
+    """``functions.greater_than(a, b)`` produces the same network
     as ``a > b``. Same for the other 5 comparison wrappers.
     """
 
@@ -789,7 +788,7 @@ class TestComparisonWrappers(_MayaTestCase):
 
 
 class TestLogicalWrappers(_MayaTestCase):
-    """v3.P: ``functions.logical_and(a, b)`` produces the same network
+    """``functions.logical_and(a, b)`` produces the same network
     as ``a & b``. Same for ``logical_or`` and ``logical_xor``.
     """
 
@@ -825,7 +824,7 @@ class TestLogicalWrappers(_MayaTestCase):
 
 
 class TestComparisonWrappersCompound(_MayaTestCase):
-    """v3.P: All comparison wrappers fan out per-channel for compound input."""
+    """All comparison wrappers fan out per-channel for compound input."""
 
     TEST_START_NEW_SCENE = True
 
@@ -848,7 +847,7 @@ class TestComparisonWrappersCompound(_MayaTestCase):
 
 
 # --------------------------------------------------------------------- #
-#  v4.O -- container + published-attribute wrap (third_party.rig style)
+#  container + published-attribute wrap
 # --------------------------------------------------------------------- #
 
 
@@ -941,15 +940,15 @@ class TestFunctionsPublishedInterface(MayaTestCase):
 
 
 # --------------------------------------------------------------------- #
-#  Public API surface (__all__) -- P2 rescope
+#  Public API surface (__all__)
 # --------------------------------------------------------------------- #
 
 
 class TestFunctionsAll(MayaTestCase):
     """``functions`` is never star-imported (it shadows ~11 builtins), so its
     public surface is pinned by ``__all__``: it must enumerate exactly the
-    math verbs, leak no stdlib / infra imports, and the vector ops relocated
-    to :mod:`rig.vector` must be gone."""
+    math verbs, leak no stdlib / infra imports, and the vector ops of
+    :mod:`rig.vector` must be gone."""
 
     def test_all_is_the_expected_surface(self):
         expected = {
@@ -1025,9 +1024,8 @@ class TestLiteralVectorInputs(MayaTestCase):
     """Regression: component-wise math ops must accept FLAT LITERAL vec3
     inputs (not just compound Plugs), never crashing a scalar-only Maya-2024+
     native node with 'Cannot inject sequence of size 3 into scalar attribute'.
-    A plain list of numbers with no vector to line up with is rows (vectorize
-    decision 4): three scalar calls, folded to a List of three numbers, where
-    it used to be one compound plug; the values are the same. Values are
+    A plain list of numbers with no vector to line up with is rows: three
+    scalar calls, folded to a List of three numbers. Values are
     version-independent."""
 
     TEST_START_NEW_SCENE = True

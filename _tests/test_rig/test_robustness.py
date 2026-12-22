@@ -1,5 +1,4 @@
-"""The freed / deleted robustness run (2026-10-17): the live crashes the r3b verifier found,
-and the decision "Deleted nodes in a List + the cmds crash" (2026-10-16).
+"""Freed and deleted nodes: live crashes, deleted nodes in a List, maya.cmds given a List.
 
 * `TestDataFnSetRefusesCompoundsAndMultis`: ``get_data_fn_set()`` on a compound or a multi
   (array) plug raises TypeError (Maya read freed memory for its data handle: an access
@@ -9,18 +8,17 @@ and the decision "Deleted nodes in a List + the cmds crash" (2026-10-16).
   fix (OpenMaya reads a Plug, a str with ``__getitem__``, as a sequence: an access violation).
 * `TestDeletedNodeName`: a deleted or freed node's str is its last known name, marked
   ("obj1 (deleted)"), its repr ``Transform("obj1", deleted)``; a plug of one has a marked str and
-  repr (decision 6C, 2026-10-17); every operation on the node (and rig's private name reader,
+  repr; every operation on the node (and rig's private name reader,
   `_name_of`) still raises "already deleted!".
-* `TestListSkipsDeletedElements` (re-pinned, decisions 1A-4A and 6C 2026-10-17, the List
-  rule): every rig operation on a List holding a deleted or freed element (a node, or a plug of
-  one) raises the List error; Python's len(), indexing and iteration answer; an undo makes the
-  List usable again (it skipped the element with one warning per statement).
+* `TestListSkipsDeletedElements` (the List rule): every rig operation on a List holding a
+  deleted or freed element (a node, or a plug of one) raises the List error; Python's len(),
+  indexing and iteration answer; an undo makes the List usable again.
 * `TestRawCmdsGivenADeletedList`: maya.cmds given a List whose first element is a deleted or
   freed node raises a clean error instead of crashing Maya (select / delete / setAttr / xform /
   parent; deleted to the undo queue, after a flushUndo, a new scene, a file open), in its own
   mayapy so a crash fails the test instead of the run.
 
-Fix round (2026-10-17, the reviews of the robustness run; runs/features/robust/fix):
+More freed and deleted cases:
 
 * `TestAnimCurveOfAFreedPlug`: ``AnimCurve.of`` on a plug of a freed node raises before its
   MPlug is read (an access violation), and a List holding such elements raises the List error.
@@ -33,12 +31,9 @@ Fix round (2026-10-17, the reviews of the robustness run; runs/features/robust/f
 * `TestRigWrappersGivenADeletedList`: rig's wrappers given a user's List raise the List error
   (positional and keyword arguments), before Maya is called.
 * `TestNoPythonFrame`: a str() / repr() called by C code with no Python frame below it.
-* `TestOneWarningPerStatement`, `TestDeletedElementsFollowUps` (re-pinned, the List rule): no
+* `TestOneWarningPerStatement`, `TestDeletedElementsFollowUps` (the List rule): no
   warning, every statement raises; get() is a numpy array or raises; a deleted probe raises;
   nested Lists, hash, Components.
-
-Negative control: every test fails on b42933c (runs/features/robust/impl/negctl, and
-runs/features/robust/fix/out/nc_base for the fix round's).
 """
 
 import json
@@ -61,9 +56,9 @@ from rig._tests._base import MayaTestCase, own_interpreter
 
 
 def _in_own_mayapy(code):
-    """(exit code, stdout, stderr) of `code`, which ran in a new mayapy on this rig until
-    2026-11-10 (a crash failed the test, not the run): the suite runs in this session only now,
-    so the test is skipped (`own_interpreter`); the cases stay as they ran."""
+    """(exit code, stdout, stderr) of `code` in a new mayapy on this rig (a crash fails the
+    test, not the run): the suite runs in this session only, so the test is skipped
+    (`own_interpreter`); the cases stay as written."""
     own_interpreter("a raw Maya case a crash must not take the suite with")
 
 
@@ -140,7 +135,7 @@ class TestDataFnSetRefusesCompoundsAndMultis(MayaTestCase):
             with self.subTest(plug=label):
                 self.assertRegex(result[label], r"^TypeError: .* is a multi \(array\) plug, which has no "
                                                 r"data handle: .*; ask an element \(.*\[0\]\)$")
-        # one plug's data, as before
+        # one plug's data
         self.assertEqual(result["tx"],             "returned NoneType")
         self.assertEqual(result["worldMatrix[0]"], "returned MFnMatrixData")
         self.assertEqual(result["outMesh"],        "returned MFnMeshData")
@@ -190,7 +185,7 @@ class TestMeshPointsRefuseRigObjects(MayaTestCase):
             with self.subTest(set_points=label):
                 self.assertRegex(result[f"set_points {label}"],
                                  r"^TypeError: Mesh\.set_points takes points .* not the plug 'loc\.")
-        # a value, or numbers, as before
+        # a value, or numbers
         self.assertEqual(result["closest value"], [0.0, 0.0, 0.5])
         self.assertEqual(result["closest list"], [0.0, 0.0, 0.5])
 
@@ -205,7 +200,7 @@ class TestDeletedNodeName(MayaTestCase):
 
     def setUp(self):
         super().setUp()
-        self.undo_on()  # puts back the undo state it found (S2_finish: no test leaves undo off)
+        self.undo_on()  # puts back the undo state it found (no test leaves undo off)
 
     def test_a_node_deleted_to_the_undo_queue(self):
         node = Node(cmds.createNode("transform", name="obj1"))
@@ -216,8 +211,8 @@ class TestDeletedNodeName(MayaTestCase):
         self.assertEqual(f"{node}",  "renamed (deleted)")
         self.assertEqual(repr(node), 'Transform("renamed", deleted)')
         self.assertEqual(repr(plug), 'Plug("obj1.translateX", deleted)')
-        # (re-pinned, decision 6C 2026-10-17: a plug's str is marked too, the
-        # name it was built with; rig's private name reader raises)
+        # (a plug's str is marked too, the name it was built with; rig's private
+        # name reader raises)
         self.assertEqual(str(plug), "obj1.translateX (deleted)")
         for label, op in (
             ("get_name", lambda: node.get_name()), ("get_node_type", lambda: node.get_node_type()),
@@ -245,9 +240,8 @@ class TestDeletedNodeName(MayaTestCase):
             node.get_name()
 
     def test_a_converted_material_shows_its_name(self):
-        # re-pinned (astype in place, decision 2026-10-22, option A): the
-        # object converted is the new node; another object of the old one is
-        # named by the old node's aside name
+        # astype in place: the object converted is the new node; another object
+        # of the old one is named by the old node's aside name
         red  = Blinn.define("red")
         held = Blinn("red")
         red.astype(rig.nodetypes.Phong)
@@ -271,18 +265,16 @@ class TestDeletedNodeName(MayaTestCase):
 
 
 class TestListSkipsDeletedElements(MayaTestCase):
-    """Re-pinned (decisions 1A-4A and 6C, 2026-10-17, the List rule; the test ids are
-    kept): every rig operation on a List holding a deleted element raises one RuntimeError
-    naming it, before anything is read or written; Python's len(), indexing and iteration
-    answer; an undo that brings the element back makes the List usable again (the robustness
-    run skipped it, with one warning per statement)."""
+    """The List rule: every rig operation on a List holding a deleted element raises one
+    RuntimeError naming it, before anything is read or written; Python's len(), indexing and
+    iteration answer; an undo that brings the element back makes the List usable again."""
 
     TEST_START_NEW_SCENE = True
     USED                 = r"^List element \[1\] Transform\(\"c1\", deleted\) was deleted: this List can no longer be used; build a new List$"
 
     def setUp(self):
         super().setUp()
-        self.undo_on()  # puts back the undo state it found (S2_finish: no test leaves undo off)
+        self.undo_on()  # puts back the undo state it found (no test leaves undo off)
         names     = [cmds.createNode("transform", name=f"c{i}") for i in range(3)]
         self.ctls = List([Node(n) for n in names])
         self.c0, self.c1, self.c2 = (Node(n) for n in names)
@@ -296,7 +288,7 @@ class TestListSkipsDeletedElements(MayaTestCase):
         warn.assert_not_called()
 
     def test_the_element_stays_in_its_slot(self):
-        # Python's len(), indexing and iteration answer (decision 6C): Maya's
+        # Python's len(), indexing and iteration answer: Maya's
         # argument readers go through them
         self.assertEqual(len(self.ctls), 3)
         self.assertEqual(
@@ -370,7 +362,7 @@ class TestListSkipsDeletedElements(MayaTestCase):
         )
 
     def test_one_undo_step(self):
-        # the undo of the delete makes the same List usable again (state-based, 1A);
+        # the undo of the delete makes the same List usable again (state-based);
         # the redo makes it raise again
         self.refused(lambda: self.ctls.tx << [1, 2, 3])
         cmds.undo()  # the delete of c1
@@ -459,7 +451,7 @@ class TestRawCmdsGivenADeletedList(MayaTestCase):
 
 
 # --------------------------------------------------------------------- #
-#  Fix round (2026-10-17): the reviews of the robustness run
+#  More freed and deleted cases
 # --------------------------------------------------------------------- #
 
 
@@ -501,8 +493,7 @@ _CURVES_OF = _HEAD + r"""
 class TestAnimCurveOfAFreedPlug(MayaTestCase):
     """``AnimCurve.of(x)`` read the MPlug of a plug whose node a file open or a new scene
     freed (an access violation, or values read from freed memory): it raises "... already
-    deleted!" before the read, and a List holding such elements raises the List error
-    (re-pinned, decisions 1A-4A and 6C 2026-10-17: it skipped them)."""
+    deleted!" before the read, and a List holding such elements raises the List error."""
 
     def test_raises_already_deleted_and_a_list_skips(self):
         code, out, err = _in_own_mayapy(_CURVES_OF)
@@ -783,7 +774,7 @@ class TestRigWrappersGivenADeletedList(MayaTestCase):
     """rig's wrappers given a user's List holding a deleted element (``node.delete(nodes)``,
     ``duplicate``, ``set_parent``, ``ObjectSet.add_members``, ``find_all``,
     ``DisplayLayer.create``, ``BlendShape.create``, ``rc.select``, a List given as a keyword
-    argument): re-pinned (decisions 1A-4A and 6C, 2026-10-17, the List rule): each raises
+    argument): by the List rule, each raises
     the List error before Maya is called, and nothing is changed. A plain list of deleted nodes
     reaches Maya, which raises its own clean error (their str() is the marked name)."""
 
@@ -842,7 +833,7 @@ class TestNoPythonFrame(MayaTestCase):
         import _thread
         import time
 
-        self.undo_on()  # puts back the undo state it found (S2_finish: no test leaves undo off)
+        self.undo_on()  # puts back the undo state it found (no test leaves undo off)
         node = Node(cmds.createNode("transform", name="obj1"))
         plug = node.tx
         cmds.delete("obj1")
@@ -875,17 +866,16 @@ class TestNoPythonFrame(MayaTestCase):
 
 
 class TestOneWarningPerStatement(MayaTestCase):
-    """Re-pinned (decisions 1A-4A and 6C, 2026-10-17, the List rule; the test ids are
-    kept): no warning anywhere; every statement on a List holding a deleted element raises the
-    List error, a chained one at its first use, each pass of a loop, another List of the same
-    names too (it warned once per statement and skipped)."""
+    """The List rule: no warning anywhere; every statement on a List holding a deleted element
+    raises the List error, a chained one at its first use, each pass of a loop, another List of
+    the same names too."""
 
     TEST_START_NEW_SCENE = True
     USED                 = r"^List element \[1\] Transform\(\"c1\", deleted\) was deleted: this List can no longer be used; build a new List$"
 
     def setUp(self):
         super().setUp()
-        self.undo_on()  # puts back the undo state it found (S2_finish: no test leaves undo off)
+        self.undo_on()  # puts back the undo state it found (no test leaves undo off)
         names     = [cmds.createNode("transform", name=f"c{i}") for i in range(3)]
         self.ctls = List([Node(n) for n in names])
         cmds.delete("c1")
@@ -927,16 +917,15 @@ class TestOneWarningPerStatement(MayaTestCase):
 
 
 class TestDeletedElementsFollowUps(MayaTestCase):
-    """Re-pinned (decisions 1A-4A and 6C, 2026-10-17, the List rule; the test ids are
-    kept): get() is a numpy array, and raises once an element is deleted; a deleted probe
-    raises its "already deleted!" (no identity match); a nested List's deleted element raises
-    with its path; hash raises; a Components on a deleted shape raises (each was skipped)."""
+    """The List rule: get() is a numpy array, and raises once an element is deleted; a deleted
+    probe raises its "already deleted!" (no identity match); a nested List's deleted element
+    raises with its path; hash raises; a Components on a deleted shape raises."""
 
     TEST_START_NEW_SCENE = True
 
     def setUp(self):
         super().setUp()
-        self.undo_on()  # puts back the undo state it found (S2_finish: no test leaves undo off)
+        self.undo_on()  # puts back the undo state it found (no test leaves undo off)
 
     def test_get_keeps_a_list_with_skip(self):
         names = [cmds.createNode("transform", name=f"c{i}") for i in range(3)]

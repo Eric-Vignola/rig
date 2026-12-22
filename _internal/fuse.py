@@ -1,10 +1,10 @@
 """``rig.fuse()``: rig's scalar and vector math compiled into ``rigExpression`` nodes.
 
-Prototype (phase 1 of ``rig_fuse_design.md``). Inside ``with rig.fuse():``, or
-everywhere with ``rig.set_options(fuse=True)``, an operator or a fusable function
-whose operands are scalar or vector plugs, numbers or fused values returns a
-:class:`Fused` value: an expression, which builds no node. A fused value becomes a
-plug (it *materializes*) where rig needs one:
+Prototype. Inside ``with rig.fuse():``, or everywhere with
+``rig.set_options(fuse=True)``, an operator or a fusable function whose operands
+are scalar or vector plugs, numbers or fused values returns a :class:`Fused`
+value: an expression, which builds no node. A fused value becomes a plug (it
+*materializes*) where rig needs one:
 
 * it is connected: ``plug << fused``, a List's or a Node's ``<<``, ``fused >> plug``;
 * it is given to a function that does not fuse, or put in a List;
@@ -65,14 +65,14 @@ matrix, the identity). Inside a node the math is untouched: ``clamp(1 / x, 0, 10
 10 at ``x = 0``; and between two fused nodes too, as one reads the other's value off
 its raw twin (`RAW_ATTR`: ``scalarRaw[]`` ...), which is not guarded.
 
-rig's own functions fuse inside too (decision 5). A function in `TRACE` (the easing
-curves, ``interpolate.sequence`` / ``interp`` / ``smootherstep``, vector ``elerp`` /
-``angle``, ``searchsorted``, ``all``, ``argmin`` ...) runs its own body on the call's
-plugs and fused values (`_trace`): its operators and calls fuse, its containers are not
-made and it publishes nothing. A body step that would build something (a node, a fused
-value made a plug) drops the trace, and rig builds the function's network as it always
-did. A function that makes its nodes by hand has a fused form in `FORMS` instead
-(``choice``, vector ``slerp``, ``triple_product``, ``smoothstep``, ``inverse_lerp``).
+rig's own functions fuse inside too. A function in `TRACE` (the easing curves,
+``interpolate.sequence`` / ``interp`` / ``smootherstep``, vector ``elerp`` / ``angle``,
+``searchsorted``, ``all``, ``argmin`` ...) runs its own body on the call's plugs and
+fused values (`_trace`): its operators and calls fuse, its containers are not made and
+it publishes nothing. A body step that would build something (a node, a fused value
+made a plug) drops the trace, and rig builds the function's network as it always did. A
+function that makes its nodes by hand has a fused form in `FORMS` instead (``choice``,
+vector ``slerp``, ``triple_product``, ``smoothstep``, ``inverse_lerp``).
 """
 from __future__ import annotations
 

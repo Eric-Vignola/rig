@@ -89,8 +89,7 @@ class TestPlugListInjection(MayaTestCase):
         return List([Node.create("transform", name=f"{prefix}{i}") for i in range(4)])
 
     # one value for every element, or one each: any other length is a ValueError
-    # raised before an element is written (the rule of rig's functions, decision 3A;
-    # a shorter side held its last value, and a longer one stopped at the List's end)
+    # raised before an element is written (the rule of rig's functions)
 
     def test_lshift_a_shorter_right_side_raises(self):
         nodes = self._four()
@@ -153,8 +152,8 @@ class TestPlugListSlicing(MayaTestCase):
 
     def test_list_key_returns_pluglist_of_those_slots(self):
         # Regression: a zero-argument ``super()`` inside a generator
-        # expression raised ``TypeError: super(type, obj)`` for every list
-        # key, so ``pl[[0, 2]]`` was broken.
+        # expression would raise ``TypeError: super(type, obj)`` for every
+        # list key, so ``pl[[0, 2]]`` would break.
         for i in range(3):
             Node.create("transform", name=f"c{i}")
         pl  = List(["c0", "c1", "c2"]).tx
@@ -317,11 +316,11 @@ class TestPlugListComponentRange(MayaTestCase):
     """``Node('shape').vtx[0:5]`` returns a List of indexed
     controlPoints plugs -- numpy-style slicing on geometry components.
 
-    The previous implementation built the List via the non-idiomatic
-    ``List([f"{shape}.vtx[0:5]"])`` (string range parsing). The
-    intended user-facing API is ``Node(shape).vtx[0:5]``, which goes
-    through Attribute's component-aware ``__getitem__`` and returns a
-    List of indexed controlPoints plugs directly.
+    The user-facing API is ``Node(shape).vtx[0:5]``, not the
+    non-idiomatic ``List([f"{shape}.vtx[0:5]"])`` (string range
+    parsing): it goes through Attribute's component-aware
+    ``__getitem__`` and returns a List of indexed controlPoints plugs
+    directly.
     """
 
     TEST_START_NEW_SCENE = True
@@ -346,7 +345,7 @@ class TestPlugListComponentRange(MayaTestCase):
 
 
 class TestPlugListGet(MayaTestCase):
-    """v3.O: ``List.get()`` returns numpy-aware stacked values, mirroring
+    """``List.get()`` returns numpy-aware stacked values, mirroring
     ``items >> None``. Useful for snapshot-copy idioms
     (``target.t << source.t.get()``) without building live connections.
     """
@@ -391,13 +390,13 @@ class TestPlugListGet(MayaTestCase):
         self.assertEqual(result, [1.0, None, 2.0])
 
     def test_get_enables_snapshot_copy_idiom(self):
-        # The motivating use case: copy values without connecting.
+        # The use case: copy values without connecting.
         a = Node.create("transform", name="a")
         b = Node.create("transform", name="b")
         a.t << [1.0, 2.0, 3.0]
 
         # Snapshot copy: no live connection, just one-shot value transfer.
-        # List([a.t]).get() now returns shape (1, 3); index [0] gives
+        # List([a.t]).get() returns shape (1, 3); index [0] gives
         # the single (3,) vector that goes into b.t.
         b.t << List([a.t]).get()[0]
 
@@ -411,8 +410,8 @@ class TestPlugListGet(MayaTestCase):
 
 class TestGetMatchesRshiftNone(MayaTestCase):
     """Regression: ``Plug.get()`` and ``List.get()`` must produce the
-    same shape as their ``>> None`` counterparts. Pins the unification
-    so a future refactor of either path stays in sync.
+    same shape as their ``>> None`` counterparts. Pins that so a
+    refactor of either path stays in sync.
     """
 
     TEST_START_NEW_SCENE = True
@@ -451,7 +450,7 @@ class TestGetMatchesRshiftNone(MayaTestCase):
 
 
 class TestPlugListPow(MayaTestCase):
-    """``List ** scalar`` maps the new ``Plug.__pow__`` per-element --
+    """``List ** scalar`` maps ``Plug.__pow__`` per-element --
     so a list of quaternions yields a list of fractional rotations.
     """
 

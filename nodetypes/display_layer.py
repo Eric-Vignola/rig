@@ -29,9 +29,9 @@ Usage::
     cube >> DisplayLayer()                           # the layer holding cube, or None
     layer.rename("geo") ; layer.clear() ; layer.delete()
 
-There is one way in and out of a layer (decision 2026-10-16): the raw
-``add_members`` / ``remove_members`` an object set has raise a TypeError
-naming ``cube << layer`` / ``layer.remove(cube)``.
+There is one way in and out of a layer: the raw ``add_members`` /
+``remove_members`` an object set has raise a TypeError naming
+``cube << layer`` / ``layer.remove(cube)``.
 """
 
 from __future__ import annotations
@@ -49,8 +49,8 @@ from rig._internal.undo import _undo_chunk
 
 
 # ``rig.membership._LayerMember``, the membership a layer node runs (its
-# ``<<`` / ``>>`` / ``in`` / ``of``): set when ``rig.membership`` loads (the
-# D31 pattern keeps nodetypes free of imports of the DSL modules)
+# ``<<`` / ``>>`` / ``in`` / ``of``): set when ``rig.membership`` loads
+# (this keeps nodetypes free of imports of the DSL modules)
 _LAYER_MEMBER = None
 
 # A display layer name Maya keeps: identifiers joined by namespace separators.
@@ -164,8 +164,7 @@ class DisplayLayer(DGNode):
         them) back to defaultLayer when it is in this layer, exactly as ``x <<
         -layer`` (its shorthand) does: the same refusals, before any write (a
         component, a DG node, an attribute plug, ``defaultLayer`` itself), one
-        undo step. Returns ``members``, as ``<<`` returns its left-hand side
-        (decision 2026-10-16)."""
+        undo step. Returns ``members``, as ``<<`` returns its left-hand side."""
         return (-self)._member().inject(members)
 
     def __contains__(self, lhs: Any) -> bool:
@@ -190,18 +189,18 @@ class DisplayLayer(DGNode):
         return [_cast(x) for x in objs or []]
 
     def add_members(self, *args: Any, **kwargs: Any) -> None:
-        """Refused (one way only, decision 2026-10-16): ``cube << layer``
-        puts a node in this layer, with its checks (a component or a DG node
-        is refused, where ``editDisplayLayerMembers`` silently stored a
-        component's whole shape)."""
+        """Refused (one way only): ``cube << layer`` puts a node in this
+        layer, with its checks (a component or a DG node is refused, where
+        ``editDisplayLayerMembers`` silently stored a component's whole
+        shape)."""
         raise TypeError(
             f"layer.add_members is not rig's form: write cube << {self!r} (a List or "
             f"list of nodes too); {self!r}.remove(cube) takes them out"
         )
 
     def remove_members(self, *args: Any, **kwargs: Any) -> None:
-        """Refused (one way only, decision 2026-10-16):
-        ``layer.remove(cube)`` (shorthand ``cube << -layer``) takes a node out."""
+        """Refused (one way only): ``layer.remove(cube)`` (shorthand
+        ``cube << -layer``) takes a node out."""
         raise TypeError(
             f"layer.remove_members is not rig's form: write {self!r}.remove(cube) "
             f"(shorthand cube << -layer); cube << {self!r} puts it in"
@@ -292,7 +291,7 @@ class DisplayLayer(DGNode):
             raise RuntimeError(f"Maya renamed '{old}' to '{got}', not '{new_name}'")
 
 
-# the public names (decision 2026-10-17: import leaks hidden)
+# the public names (import leaks hidden)
 __all__ = [
     "DisplayLayer",
 ]

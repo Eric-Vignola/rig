@@ -104,8 +104,7 @@ _RENEW = "hierarchy.renew_uuids()"
 # a locator is a "transform" holding a locator shape.
 SERIALIZED_NODE_TYPES = ("transform", "joint")
 
-# cmds.addAttr(dataType=...) names of the typed attribute data kinds (read-only,
-# decision 2026-10-17)
+# cmds.addAttr(dataType=...) names of the typed attribute data kinds (read-only)
 TYPED_DATA_NAMES = _MappingProxyType({
     OpenMaya.MFnData.kString:      "string",
     OpenMaya.MFnData.kStringArray: "stringArray",
@@ -403,9 +402,9 @@ def _clip_rows(hierarchy: HierarchyData | ClipData, solved: dict, only: set | No
 
     A node's visibility and the user attributes the clip animates are keyed the same way,
     where they change along the frames (a double3 / float3 one child at a time): keyable or
-    not where the clip lists them (``clip.user_channels``, a cgmath of 2026-12-11 on), the
-    keyable ones on an older cgmath. What holds a whole number steps from key to key, as
-    Maya keys it: the visibility, a bool, an enum, a long, short, byte or char.
+    not where the clip lists them (``clip.user_channels``), the keyable ones on an older
+    cgmath. What holds a whole number steps from key to key, as Maya keys it: the
+    visibility, a bool, an enum, a long, short, byte or char.
 
     A row's key lands on the row's frame number (``clip.frame_numbers``: ``start_frame + k``
     for a clip with a row a frame, and on a cgmath from before frame numbers) whatever the
@@ -1505,11 +1504,11 @@ class Transform(DAGNode):
 
         A user attribute comes across with the ``keyable`` it has, on a
         cgmath whose clip holds one keyable or not (its ``ClipData`` has
-        ``user_channels``, 2026-12-11 on). An older cgmath's clip holds a
-        keyable one only: there, one that changes along the frames and is
-        not keyable is made keyable in the clip (and in a scene made from
-        it), and one warning names every such attribute. A user attribute
-        that holds geometry is skipped, as `serialize` skips it.
+        ``user_channels``). An older cgmath's clip holds a keyable one
+        only: there, one that changes along the frames and is not keyable
+        is made keyable in the clip (and in a scene made from it), and
+        one warning names every such attribute. A user attribute that
+        holds geometry is skipped, as `serialize` skips it.
 
         A channel keyed in Maya keeps its keys. Where one animation curve of
         time goes straight into a channel, or into one of its axes, and
@@ -1552,7 +1551,7 @@ class Transform(DAGNode):
 
         With the evaluation manager off (DG) what is read is the frame's
         value. With it on (serial, parallel) it is what the manager
-        computed, and that is what the clip holds: on the game skeleton
+        computed, and that is what the clip holds: on the skeleton
         measured, DG's value on every frame under parallel evaluation, and
         the value of the frame before on two joints under serial
         evaluation. With `verify_evaluation`, what is read is compared with
@@ -1668,22 +1667,22 @@ class Transform(DAGNode):
         one-frame clip makes no curve. A node's
         visibility and the user attributes the clip animates (a number, a bool,
         an enum, a double3 or float3; keyable or not, the keyable ones only on
-        a cgmath before 2026-12-11) are keyed the same way where they change,
-        stepped where they hold a whole number (the visibility, a bool, an
-        enum, an integer), as Maya keys them. What gets no key takes its
-        value on the clip's first frame (what `serialize_clip` records comes
-        back this way). Frame for frame: a row's key lands on the row's frame
-        number (``clip.frame_numbers``: ``start_frame + k`` for a clip with a
-        row a frame) whatever the scene's rate; a clip at another fps
-        logs one warning naming both, keys or none, and the scene's time unit
-        and playback range are not touched. The tangents and the infinities
-        are the clip's: linear keys, as a clip reads a straight line between
-        two rows (a step out for a clip whose ``interpolation`` is "step"),
-        and its ``pre_infinity`` and ``post_infinity``, so Maya plays between
-        two keys and past them what ``clip.sample()`` reads there; Maya's
-        global default tangent is not read. A clip that turns rotate along
-        the shorter arc (``rotate_interpolation`` "quaternion") between rows
-        set apart is keyed on every whole frame.
+        an older cgmath) are keyed the same way where they change, stepped
+        where they hold a whole number (the visibility, a bool, an enum, an
+        integer), as Maya keys them. What gets no key takes its value on the
+        clip's first frame (what `serialize_clip` records comes back this way).
+        Frame for frame: a row's key lands on the row's frame number
+        (``clip.frame_numbers``: ``start_frame + k`` for a clip with a row a
+        frame) whatever the scene's rate; a clip at another fps logs one
+        warning naming both, keys or none, and the scene's time unit and
+        playback range are not touched. The tangents and the infinities are the
+        clip's: linear keys, as a clip reads a straight line between two rows
+        (a step out for a clip whose ``interpolation`` is "step"), and its
+        ``pre_infinity`` and ``post_infinity``, so Maya plays between two keys
+        and past them what ``clip.sample()`` reads there; Maya's global default
+        tangent is not read. A clip that turns rotate along the shorter arc
+        (``rotate_interpolation`` "quaternion") between rows set apart is keyed
+        on every whole frame.
         A channel whose rows are baked from a curve the clip holds
         (``clip.curves``, cgmath 4.2.0 on: what `serialize_clip` reads off a
         keyed channel, what an fbx file's own keys load as) is keyed as
@@ -1944,8 +1943,8 @@ class Transform(DAGNode):
         **kwargs: Any,
     ) -> DAGNode:
         """[Internal] ``Transform.create(transform_data)`` / ``Joint.create(
-        joint_data)`` (decision 2026-10-16): `DGNode.create` hands it the
-        positional ``inputs`` of a create on a transform class.
+        joint_data)``: `DGNode.create` hands it the positional ``inputs`` of
+        a create on a transform class.
 
         The node the data describes (its ``node_type``: a transform, a joint, a
         locator's transform), named the data's name
@@ -2343,7 +2342,7 @@ class Transform(DAGNode):
                 LOGGER.warning(f"Skipped user defined attr {_name_of(node)}.{name} value: {e}")
 
 
-# the public names (decision 2026-10-17: import leaks hidden)
+# the public names (import leaks hidden)
 __all__ = [
     "LEGACY_DATA_TYPES",
     "SERIALIZED_NODE_TYPES",

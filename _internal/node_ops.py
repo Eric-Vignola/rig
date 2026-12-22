@@ -9,8 +9,8 @@ call time the framework picks the highest-``since`` implementation that is
 input is compound) wraps the call in standard publish-input -> fan-out ->
 publish-output container boilerplate.
 
-This replaces dozens of hand-written ``if MAYA_VERSION >= 2024:`` branches
-in Eric Vignola's original library with declarative, version-keyed registration.
+This replaces hand-written ``if MAYA_VERSION >= 2024:`` branches with
+declarative, version-keyed registration.
 
 Example::
 
@@ -165,9 +165,9 @@ class NodeOp(_Declared):
         ):
             return self.scalar_fn(*args, **kwargs)
 
-        # 2. cache lookup. Mirrors the @memoize body so that v1 operators
+        # 2. cache lookup. Mirrors the @memoize body so that operators
         #    (Plug.__add__ -> _plus_minus_average_op(...) -> NodeOp.__call__)
-        #    get the same dedupe behaviour the v2 helpers get from their
+        #    get the same dedupe behaviour the helpers get from their
         #    explicit ``@memoize def f(...)`` wrappers.
         try:
             scope_key = tuple(c._scope_key for c in container._stack[:1])

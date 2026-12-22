@@ -773,7 +773,7 @@ frames gets one curve, with a key on every frame the clip holds; a flat one is a
 with no curve, so a one-frame clip makes no curve. A clip has no current frame:
 a channel with no key takes its value on the first frame. A node's visibility
 and the user attributes the clip animates (a number, a bool, an enum, a double3
-or float3; keyable or not, the keyable ones only on a cgmath before 2026-12-11)
+or float3; keyable or not, the keyable ones only on an older cgmath)
 are keyed the same way where they change, stepped where they hold a whole
 number, as Maya keys them. A row's key lands on the row's frame number
 (`clip.frame_numbers`: `start_frame + k` for a clip with a row a frame)
@@ -879,7 +879,7 @@ clip = root.serialize_clip(verify_evaluation=True)        # checked against DG's
 | | |
 |---|---|
 | The channels | `scale`, `rotate`, `translate`, `rotateAxis`, a joint's `jointOrient`, `visibility`, and the user attributes that are one number (a number, a bool, an enum) or a double3 / float3 |
-| A user attribute that is not keyable | comes across as it is, and is keyed back as it is, on a cgmath whose `ClipData` has `user_channels` (2026-12-11 on). An older cgmath's clip holds a keyable one only: there, one that changes is keyable in the clip (and in a scene made from it), and one warning names it |
+| A user attribute that is not keyable | comes across as it is, and is keyed back as it is, on a cgmath whose `ClipData` has `user_channels`. An older cgmath's clip holds a keyable one only: there, one that changes is keyable in the clip (and in a scene made from it), and one warning names it |
 | The scene | left as it was: the timeline is stepped by the API and put back, and the selection and the undo queue are not touched. What listens to a time change runs (expressions, `timeChanged` script jobs) |
 | `step=` | the distance between two samples, in frames, a number above 0 (1 by default). The samples are `start`, `start + step` and so on up to `end`, each a row of the clip on the frame it was read on (`clip.frame_numbers`), the clip at the scene's `fps`. Keyed back, each row lands on its own frame, and between two rows the clip, and Maya, read a straight line. On a cgmath whose clip holds a row a frame only, a sample is one frame of the clip, its `fps` the scene's divided by `step`, and one warning says so |
 | An `offsetParentMatrix` | the clip holds none: a node moved by one, set or driven, has it in its scale, rotate and translate on every frame, and lands where Maya has it (`serialize` and `serialize_hierarchy` do the same). A driven offset is read on every frame whatever `channels=` says. A compensating joint under a node whose offset scales takes that scale itself. A transform takes a shear when the offset needs one; a joint holds none, lands as close as its channels get, and one warning names it. `key_hierarchy` leaves a node's offset as it is: keyed back onto the nodes the clip was read off, the offset counts twice, and one warning names them |

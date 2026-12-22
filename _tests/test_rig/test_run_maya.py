@@ -3,7 +3,7 @@ callbacks a run made keep their modules.
 
 * `TestShared`: a run's rig is the session's rig (``isinstance`` holds, no callback owner
   replaced); cgmath is shared even when the file imports it, so a session ``serialize()``
-  after a run still works (the evaluation's cgmath poison: ``KeyError: '_scale'``).
+  after a run still works (the cgmath poison: ``KeyError: '_scale'``).
 * `TestUndo`: a copy of ``examples/rail_spine.py`` with a typo after the build raises
   NameError, and ONE undo goes back to the start; a run inside a run joins the outer step;
   a ``rig.exec`` is one step too, named after the code's first line.

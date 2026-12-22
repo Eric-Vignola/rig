@@ -23,10 +23,8 @@ class TestNodeConstruction(MayaTestCase):
         self.assertEqual(str(node1), str(node2))
 
     def test_construct_from_attribute_string_strips_attr(self):
-        # v3.O: ``Node("cube1.translateX")`` strips the attribute and
-        # returns a Node for the owning DG node -- symmetric with the
-        # original DSL's ``node._`` idiom for going from a plug back to
-        # the bare node.
+        # ``Node("cube1.translateX")`` strips the attribute and
+        # returns a Node for the owning DG node.
         cmds.createNode("transform", name="cube1")
         node = Node("cube1.translateX")
         self.assertIsInstance(node, Node)
@@ -39,14 +37,14 @@ class TestNodeConstruction(MayaTestCase):
         self.assertEqual(str(node), "cube1")
 
     def test_construct_from_indexed_component_string(self):
-        # v3.O: indexed component strings are also accepted by the strip.
+        # Indexed component strings are also accepted by the strip.
         cube  = cmds.polyCube(name="poly1")[0]
         shape = cmds.listRelatives(cube, shapes=True)[0]
         node  = Node(f"{shape}.vtx[0]")
         self.assertEqual(str(node), shape)
 
     def test_construct_from_plug_strips_to_node(self):
-        # v3.O: ``Node(plug)`` returns the owning bare Node.
+        # ``Node(plug)`` returns the owning bare Node.
         cmds.createNode("transform", name="cube1")
         plug = Plug("cube1.translateX")
         node = Node(plug)
@@ -90,11 +88,10 @@ class TestNodeAssignmentSugar(MayaTestCase):
 
     def test_setattr_underscore_bypass(self):
         # Internal state (_*) should bypass the inject sugar.
-        # re-pinned (round 4a M8, the _dg_node shim it read is gone): a "_" name
-        # is stored on the node object, with no Maya attr and no Maya write
-        # re-pinned (decision 2026-10-16, the '_' rule B): a node keeps a '_'
-        # name as Python state when its class body declares it; undeclared, with
-        # no Maya attr of that name, it raises
+        # a "_" name is stored on the node object, with no Maya attr and no Maya
+        # write
+        # the '_' rule: a node keeps a '_' name as Python state when its class
+        # body declares it; undeclared, with no Maya attr of that name, it raises
         class _Stated(Transform):
             _private = None
 
@@ -205,8 +202,8 @@ class TestNodeRshift(MayaTestCase):
 
     def test_rshift_none_returns_dgnode(self):
         # `Node >> None` returns the typed DGNode instance (e.g. Transform):
-        # since the class swap (round 4a, C8) the node already is that typed
-        # node, a Node too, so `>> None` returns the node itself.
+        # the node already is that typed node, a Node too, so `>> None`
+        # returns the node itself.
         from rig.nodetypes.dg_node import DGNode
         from rig.nodetypes.transform import Transform
 
@@ -324,8 +321,8 @@ class TestNodeComponentAliasResolution(MayaTestCase):
     #    so the DSL resolves a component to the SAME canonical plug whether you
     #    go through Node attribute access (find_attr) or Plug construction
     #    (_maybe_translate_component). Maya 2026 changed cmds.listAttr's
-    #    reported name (vtx/pt -> pnts, map -> uvSet.uvSetPoints), which had
-    #    silently diverged the two paths.
+    #    reported name (vtx/pt -> pnts, map -> uvSet.uvSetPoints), which would
+    #    silently diverge the two paths.
 
     def test_vtx_resolution_matches_plug_construction(self):
         cube  = cmds.polyCube(name="cube_consistency_vtx")[0]
@@ -390,8 +387,8 @@ class TestNodeComponentAliasResolution(MayaTestCase):
     #    setting via node.<alias>[N] (a) actually changes the live geometry
     #    and (b) produces the SAME result as the Plug(...) construction path.
     #    (The exact set arithmetic -- controlPoints applies an absolute vertex
-    #    position rather than a raw tweak -- is pre-existing DSL behavior and
-    #    deliberately not asserted here; we only pin liveness + equivalence.)
+    #    position rather than a raw tweak -- is DSL behavior and deliberately
+    #    not asserted here; we only pin liveness + equivalence.)
 
     def test_node_vtx_set_matches_plug_path_and_is_live(self):
         a      = cmds.polyCube(name="cube_set_node")[0]
@@ -429,7 +426,7 @@ class TestNodeComponentAliasResolution(MayaTestCase):
         shape = cmds.listRelatives(cube, shapes=True)[0]
         node  = Node(shape)
         # A name that is neither an attribute, a plug-backed component alias
-        # nor a face/edge selection (`f` / `e` resolve to Components now)
+        # nor a face/edge selection (`f` / `e` resolve to Components)
         # must still raise AttributeError.
         with self.assertRaises(AttributeError):
             _ = node.completely_made_up_attribute_xyz
@@ -614,9 +611,9 @@ class TestNodeMultiDimComponentIndexing(MayaTestCase):
         )
 
     def test_lattice_slab(self):
-        # Round U (U5, decision): a bare int leaving 2 axes raises, so a
-        # chained pt[0][1] can never silently read pt[0][0][1]. The slab is
-        # spelled with explicit slices.
+        # A bare int leaving 2 axes raises, so a chained pt[0][1] can never
+        # silently read pt[0][0][1]. The slab is spelled with explicit
+        # slices.
         shape = self._lattice("lat_slab", (3, 4, 5))
         with self.assertRaises(IndexError):
             Node(shape).pt[0]
@@ -668,8 +665,8 @@ class TestNodeMultiDimComponentIndexing(MayaTestCase):
         shape   = self._lattice("lat_rename_pre", (3, 4, 5))
         handle  = Node(shape).pt  # bind before the rename
         renamed = cmds.rename(shape, "lat_rename_post")
-        # exercises _axis_sizes lattice branch + _element (round U: a bare
-        # handle[0] raises IndexError, the slab is spelled handle[0, :, :])
+        # exercises _axis_sizes lattice branch + _element (a bare handle[0]
+        # raises IndexError, the slab is spelled handle[0, :, :])
         slab = handle[0, :, :]
         self.assertEqual(len(slab), 20)  # 4 * 5 at s=0
         self.assertEqual(str(slab[0]), f"{renamed}.pt[0][0][0]")
@@ -897,9 +894,9 @@ class TestNodeUnresolvedMultiChild(MayaTestCase):
 
     blendShape ``weights`` is the child of the ``weightList`` multi; Maya's
     ``findPlug("weights")`` returns ``weightList[-1].weights`` (unresolved
-    parent index). Indexing it returned the wrong plug and slicing it aborted
-    Maya with ``TDEbadMultiIndex``. The intended target-weight accessor is the
-    top-level ``weight`` multi, which stays unaffected.
+    parent index). Indexing it would return the wrong plug and slicing it would
+    abort Maya with ``TDEbadMultiIndex``. The intended target-weight accessor
+    is the top-level ``weight`` multi, which stays unaffected.
     """
 
     TEST_START_NEW_SCENE = True
@@ -917,8 +914,8 @@ class TestNodeUnresolvedMultiChild(MayaTestCase):
             _ = bs.weights
 
     def test_weights_slice_does_not_abort(self):
-        # Before the fix ``bs.weights[:]`` aborted Maya (TDEbadMultiIndex);
-        # attribute access now raises before any slicing occurs.
+        # ``bs.weights[:]`` would abort Maya (TDEbadMultiIndex); attribute
+        # access raises before any slicing occurs.
         bs = self._blendshape()
         with self.assertRaises(AttributeError):
             _ = bs.weights[:]

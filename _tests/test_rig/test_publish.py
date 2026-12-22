@@ -1,4 +1,4 @@
-"""Tests for v4.G container-publishing API: ``container.publish_input``,
+"""Tests for the container-publishing API: ``container.publish_input``,
 ``container.publish_output``, the ``>>`` shortcut, and the
 ``flatten_containers`` global option."""
 
@@ -32,7 +32,7 @@ def _bind_pairs(ctn):
 
 
 class TestPublishOption(MayaTestCase):
-    """v4.G: ``flatten_containers`` global option."""
+    """``flatten_containers`` global option."""
 
     TEST_START_NEW_SCENE = True
 
@@ -51,7 +51,7 @@ class TestPublishOption(MayaTestCase):
 
 
 class TestPublishInput(MayaTestCase):
-    """v4.G: ``container.publish_input`` -- expose a knob on the active container."""
+    """``container.publish_input`` -- expose a knob on the active container."""
 
     TEST_START_NEW_SCENE = True
 
@@ -112,7 +112,7 @@ class TestPublishInput(MayaTestCase):
                 container.publish_input(n.weight, "")
 
     def test_publish_input_fires_at_top_level_under_flatten(self):
-        # Under the leaf-frame-realness rule (v4.P): top-level container is
+        # Under the leaf-frame-realness rule: top-level container is
         # always real (flatten only flattens NESTED scopes), so publish fires
         # at top level even with flatten_containers=True. This is what makes
         # ``set_options(create_containers=True)`` alone give a published
@@ -124,7 +124,7 @@ class TestPublishInput(MayaTestCase):
             pub = container.publish_input(n.weight, "weight")
             # Publish FIRED (not passthrough): the name is on the container's
             # native publish table. (Native publish of a member returns the
-            # real inner plug, so ``pub == n.weight`` -- that is expected now.)
+            # real inner plug, so ``pub == n.weight`` -- that is expected.)
             self.assertIn(
                 "weight", cmds.container("flat", q=True, publishName=True) or []
             )
@@ -161,7 +161,7 @@ class TestPublishInput(MayaTestCase):
 
 
 class TestPublishOutput(MayaTestCase):
-    """v4.G: ``container.publish_output`` -- expose a result on the active container."""
+    """``container.publish_output`` -- expose a result on the active container."""
 
     TEST_START_NEW_SCENE = True
 
@@ -222,7 +222,7 @@ class TestPublishOutput(MayaTestCase):
 
 
 class TestRshiftContainerShortcut(MayaTestCase):
-    """v4.G: ``plug >> container`` shortcut auto-routes via attribute writability."""
+    """``plug >> container`` shortcut auto-routes via attribute writability."""
 
     TEST_START_NEW_SCENE = True
 
@@ -267,7 +267,7 @@ class TestRshiftContainerShortcut(MayaTestCase):
             n << Float("blend")
             pub = n.blend >> container
             # Publish FIRED (not passthrough): name is on the native publish
-            # table. (>> of a member returns the real inner plug now.)
+            # table. (>> of a member returns the real inner plug.)
             self.assertIn(
                 "blend", cmds.container("flat", q=True, publishName=True) or []
             )
@@ -303,7 +303,7 @@ class TestRshiftContainerShortcut(MayaTestCase):
 
 
 class TestPublishInputExternalSource(MayaTestCase):
-    """v4.G+ extension: ``container.publish_input`` accepts external Plugs,
+    """``container.publish_input`` accepts external Plugs,
     scalars, sequences, and ``None`` as the source -- creates the container
     attr fresh (with optional addAttr kwargs) and wires the source IN.
 
@@ -387,7 +387,7 @@ class TestPublishInputExternalSource(MayaTestCase):
             self.assertEqual(
                 cmds.attributeQuery("weight", node=attributes_node, max=True), [1.0]
             )
-            # Default for the new branch is keyable=True (channel-box visible).
+            # Default for this branch is keyable=True (channel-box visible).
             self.assertTrue(cmds.getAttr("outer.weight", keyable=True))
 
     def test_int_source_creates_long_attr(self):
@@ -460,7 +460,7 @@ class TestPublishInputExternalSource(MayaTestCase):
                 container.publish_input(2.0, "weight")
 
     def test_external_source_fires_at_top_level_under_flatten(self):
-        # Under the leaf-frame-realness rule (v4.P): top-level container is
+        # Under the leaf-frame-realness rule: top-level container is
         # real even with flatten=True, so external-source publish_input fires.
         set_options(flatten_containers=True)
         with container("flat"):
@@ -468,7 +468,7 @@ class TestPublishInputExternalSource(MayaTestCase):
             pub      = container.publish_input(external.tx, "input1")
             # Publish FIRED (not passthrough): name is on the native publish
             # table. (``src`` is created inside the container, so it is a member
-            # bound directly -- ``pub == external.tx`` is expected now.)
+            # bound directly -- ``pub == external.tx`` is expected.)
             self.assertIn(
                 "input1", cmds.container("flat", q=True, publishName=True) or []
             )
@@ -489,7 +489,7 @@ class TestPublishInputExternalSource(MayaTestCase):
                 )
 
     def test_external_source_passthrough_when_create_containers_false(self):
-        # v4.G+ (unified passthrough policy): scalar source passes
+        # unified passthrough policy: scalar source passes
         # through unchanged when create_containers=False.
         set_options(create_containers=False)
         try:
@@ -544,7 +544,7 @@ class TestPublishInputExternalSource(MayaTestCase):
 
 
 class TestPublishAttributesOption(MayaTestCase):
-    """v4.G+ extension: ``publish_attributes`` option toggles whether
+    """``publish_attributes`` option toggles whether
     ``publish_input`` / ``publish_output`` create container attrs.
 
     When False, both methods passthrough -- return the source unchanged --
@@ -630,9 +630,9 @@ class TestPublishAttributesOption(MayaTestCase):
             set_options(flatten_containers=True, publish_attributes=True)
 
     def test_create_containers_false_also_passthroughs(self):
-        # v4.G+ (unified passthrough policy): all three "no-publish"
+        # unified passthrough policy: all three "no-publish"
         # gates -- create_containers=False, publish_attributes=False,
-        # flatten_containers=True -- now passthrough the source. So
+        # flatten_containers=True -- passthrough the source. So
         # combining create_containers=False with publish_attributes=False
         # produces the same result as either alone: source returned.
         try:
@@ -705,7 +705,7 @@ class TestPublishAttributesOption(MayaTestCase):
 
 
 class TestPublishMultiCompound(MayaTestCase):
-    """v4.G+ extension: compound-multi (e.g. ``at='double3', multi=True``)
+    """Compound-multi (e.g. ``at='double3', multi=True``)
     publishing creates parent + X/Y/Z children correctly, accepts
     sequence-of-vec3 / sequence-of-Plug sources for both inputs and
     outputs, auto-infers shape from 2D arrays, and routes range kwargs
@@ -928,7 +928,7 @@ class TestPublishMultiCompound(MayaTestCase):
 
 
 class TestPublishMultiParentResolution(MayaTestCase):
-    """Fix: publishing a multi-PARENT plug (e.g. ``worldMatrix``, which is a
+    """Publishing a multi-PARENT plug (e.g. ``worldMatrix``, which is a
     per-instance multi) as a SINGULAR input/output auto-resolves it to its
     ``[0]`` element.
 
@@ -1016,10 +1016,10 @@ class TestPublishMultiParentResolution(MayaTestCase):
         )
 
     def test_rshift_shortcut_resolves_multi_parent(self):
-        # #5: the ``>>`` publish shortcut routes through ``_publish_to_container``
+        # the ``>>`` publish shortcut routes through ``_publish_to_container``
         # directly (NOT through publish_input/publish_output), so it must ALSO
         # resolve a bare multi-parent (worldMatrix) to its ``[0]`` element.
-        # Before the fix, ``a.wm >> container`` cloned a *multi* and raised
+        # ``a.wm >> container`` cloned a *multi* and raised
         # "Incompatible multi-attribute parent levels" -- diverging from the
         # ``container.publish_input(a.wm, ...)`` spelling.
         a = Node.create("transform", name="a")
@@ -1067,9 +1067,9 @@ class TestPublishMultiParentResolution(MayaTestCase):
         from rig._internal.container import _resolve_multi_parent_source
 
         a = Node.create("transform", name="a")
-        # re-pinned (decisions 2026-10-16, the property ban and class data):
-        # is_multi is a method, and a class assignment of a descriptor (a
-        # PropertyMock) is refused, so the method is patched with a plain mock
+        # the property ban and class data: is_multi is a method, and a class
+        # assignment of a descriptor (a PropertyMock) is refused, so the method
+        # is patched with a plain mock
         with mock.patch.object(type(a.wm), "is_multi", side_effect=RuntimeError("boom")):
             result = _resolve_multi_parent_source(a.wm, {})
         self.assertIsInstance(result, Attribute)
@@ -1091,7 +1091,7 @@ class TestPublishMultiParentResolution(MayaTestCase):
 
 
 class TestNodeOpFanOutPublishing(MayaTestCase):
-    """v4.P: NodeOp framework's SCOPE_SCALAR + compound fan-out wraps in a
+    """NodeOp framework's SCOPE_SCALAR + compound fan-out wraps in a
     container AND publishes input1/input2/.../output on it, so external
     callers get a stable named interface -- not the raw _constant aggregator.
 
@@ -1112,9 +1112,8 @@ class TestNodeOpFanOutPublishing(MayaTestCase):
         if get_maya_version() < 2024:
             self.skipTest("native 2024+ math node types require Maya 2024+")
         super().setUp()
-        # Verify these tests run under defaults: flatten=True (the user's
-        # exact scenario) -- leaf-frame-realness rule still publishes at
-        # top level.
+        # Verify these tests run under defaults: flatten=True --
+        # leaf-frame-realness rule still publishes at top level.
         set_options(flatten_containers=True)
 
     def tearDown(self):
@@ -1216,8 +1215,8 @@ class TestNodeOpFanOutPublishing(MayaTestCase):
         )
 
     def test_reported_repro_node_dot_input1_works(self):
-        """Verbatim reported repro: ``(node1.t % node2.t).input1`` should not
-        raise AttributeError; should return the published Plug."""
+        """``(node1.t % node2.t).input1`` should not raise AttributeError;
+        should return the published Plug."""
         set_options(maya_version=2026)
         node1 = Node.create("transform", name="user_src1")
         node2 = Node.create("transform", name="user_src2")
@@ -1400,7 +1399,7 @@ class TestNativePublishCapabilities(MayaTestCase):
         real            = _bound_plug("ic", "vec")
         attributes_node = real.split(".")[0]
         # Inferred as a 3-element compound (double3 / float3 by element type) --
-        # crucially NOT a multi (the v4.R scalar-list -> compound heuristic).
+        # crucially NOT a multi (the scalar-list -> compound heuristic).
         self.assertIn(
             cmds.attributeQuery("vec", node=attributes_node, attributeType=True),
             ("double3", "float3"),

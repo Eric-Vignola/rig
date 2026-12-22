@@ -63,7 +63,7 @@ class Time(_AttrSpec):
         self.kargs.pop("dt",       None)
 
 
-# the public names (decision 2026-10-17: import leaks hidden)
+# the public names (import leaks hidden)
 __all__ = [
     "Angle",
     "Bool",

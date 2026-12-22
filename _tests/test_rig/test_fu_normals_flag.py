@@ -1,18 +1,14 @@
-"""Follow-up of the features run (decision 1 of 2026-10-16): ``normals=``, a
-restore flag.
+"""``normals=``, a restore flag.
 
 ``Mesh.create``, ``Mesh.load`` (the class form) and ``Mesh('x').load`` (the instance form)
 take ``normals=True``: the data's normals bring back the hard / soft edges and the locked
-normals, as before (the default). ``normals=False`` skips that restore, for speed: the data's
+normals (the default). ``normals=False`` skips that restore, for speed: the data's
 normals are not read, a new mesh is all smooth, an updated mesh keeps its own shading.
 
 The pattern is named (``mesh._RESTORE_FLAGS``), and the vertex-colour flag ``colors=``
-followed it (2026-11-09, test_class_mesh_colors): one keyword per part of the data a create or
-a load restores at a cost of its own, the same on the three doors, True by default, a bool
-(anything else a TypeError before anything is read or made).
-
-Each test failed at fe09f88 (negative control: ``normals=False`` was taken as the mesh's
-internal ``normals`` attribute), except the guards.
+follows it (test_class_mesh_colors): one keyword per part of the data a create or a load
+restores at a cost of its own, the same on the three doors, True by default, a bool (anything
+else a TypeError before anything is read or made).
 """
 
 import inspect

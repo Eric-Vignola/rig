@@ -1,9 +1,8 @@
-"""``Mesh.create(item)``: one mesh of a cgmath Scene, a ``Renderable`` (the Renderable round,
-2 of 6; the plan of 2026-11-09 and the decisions of 2026-11-10).
+"""``Mesh.create(item)``: one mesh of a cgmath Scene, a ``Renderable``.
 
 * ``item.mesh`` is built with ``item.uvs`` as the UV sets, named ``item.name`` (the mesh's name,
   else its node's) unless ``name=`` says; with ``uuids=True`` the shape takes ``item.mesh.uuid``
-  (the default keeps Maya's own: the decision of 2026-11-13).
+  (the default keeps Maya's own).
 * Where it goes: under the scene node holding ``item.mesh.parent_uuid`` (the node a
   ``Transform.create_hierarchy(scene.hierarchy, uuids=True)`` of the same scene made), as
   ``transform=`` puts a shape; when the scene holds the node and no Maya node holds its uuid, a

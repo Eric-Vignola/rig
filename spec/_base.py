@@ -26,8 +26,7 @@ Float("w", max=10)`` keeps ``w`` driven and gives it a max. Another kind of
 attribute raises TypeError; ``overwrite=True`` deletes it and adds it again
 (see ``_AttrSpec._redeclare``).
 
-Ported from Eric Vignola's BSD-3 ``rig.attributes._Attribute``, slimmed to
-use ``rig.nodetypes.Attribute.get_data_type`` instead of regex-parsing
+Uses ``rig.nodetypes.Attribute.get_data_type`` instead of regex-parsing
 ``getAddAttrCmd()`` output.
 """
 
@@ -87,13 +86,13 @@ _STRUCTURE = frozenset((
     "longName", "attributeType", "dataType", "multi", "size", "overwrite", "parent",
     "numberOfChildren",
 ))
-# the settings ``addAttr -edit`` changes (runs\r4b\NC8\probe_addattr*.txt); the
-# default goes through the API in rig's undoable command where it can (Maya's
-# undo of an ``addAttr -edit -defaultValue`` sets it to 0), keyable through
+# the settings ``addAttr -edit`` changes; the default goes through the API in
+# rig's undoable command where it can (Maya's undo of an
+# ``addAttr -edit -defaultValue`` sets it to 0), keyable through
 # ``setAttr -keyable``, hidden through the API; any other setting cannot change
 # (equal to the attribute's, or a TypeError): hasMinValue / hasMaxValue among
 # them, since an edit toggles them whatever the value and its undo / redo are
-# not inverses (runs\r4b\FIX; a min / max given sets them)
+# not inverses (a min / max given sets them)
 _EDITABLE = frozenset((
     "defaultValue", "minValue", "maxValue", "softMinValue", "softMaxValue", "niceName",
     "enumName", "category",
@@ -186,7 +185,7 @@ class _AttrSpec(_Declared):
     settings passed applied (``_redeclare``).
     """
 
-    # the public fields (a typo is refused, decision 2026-10-17)
+    # the public fields (a typo is refused)
     _FIELDS = ("kargs", "size", "overwrite", "compound", "notes")
 
     def __init__(self, name: Optional[str] = None, **kargs: Any) -> None:
@@ -1074,9 +1073,9 @@ def _clone_attribute(
 
     Optionally connect ``src_plug`` into the new attribute.
 
-    Returns the new :class:`Plug`. Slimmed from Eric's 160-line version by
-    leaning on ``rig.nodetypes.Attribute``'s ``get_data_type()`` /
-    ``get_attribute_type()`` / ``is_multi()`` / ``get_child_count()``.
+    Returns the new :class:`Plug`. Leans on ``rig.nodetypes.Attribute``'s
+    ``get_data_type()`` / ``get_attribute_type()`` / ``is_multi()`` /
+    ``get_child_count()``.
     """
     from rig._internal.node import Node
     from rig._internal.plug import Plug
@@ -1104,8 +1103,8 @@ def _clone_attribute(
     spec     = _spec_from_attribute(src_plug, attr_name, bool(multi))
     new_plug = dst_node << spec
 
-    # v4.F.b: if the source is a populated multi, mirror its existing
-    # indices onto the new attribute so downstream slice / iteration /
+    # if the source is a populated multi, mirror its existing indices
+    # onto the new attribute so downstream slice / iteration /
     # batch-write idioms work without manual priming.
     #
     # Without this, ``node.multi >> dst`` would clone the multi root but

@@ -1,8 +1,7 @@
 """Joint orient / rotation conversions and orient (their euler math comes from
-``cgmath.transforms``; no test covered them before cgmath 1.0.4 absorbed the
-standalone ``transforms`` package). `TestOneMethodWithAKeyword` holds the names
-review's merges (decision 2026-10-30): each twin that one flag split is one
-method, its results the twins' and a leaf joint no crash."""
+``cgmath.transforms``). `TestOneMethodWithAKeyword` holds the merges: each twin
+that one flag split is one method, its results the twins' and a leaf joint no
+crash."""
 
 import unittest
 
@@ -11,7 +10,7 @@ from maya import cmds
 from rig.nodetypes import AmbiguousNodeError, Joint, Node
 from rig._tests._base import MayaTestCase
 
-# the twins the merges retired, and the spelling each hint gives now
+# the twins the merges retired, and the spelling each hint gives
 _OLD_METHODS = {
     "hierarchy_to_rotations": "node.orients_to_rotations(hierarchy=True)",
     "hierarchy_to_orients":   "node.rotations_to_orients(hierarchy=True)",

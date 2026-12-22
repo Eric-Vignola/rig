@@ -1,4 +1,4 @@
-"""Round 4b, step NC3: ``Cls.create`` always makes a new node, with one signature.
+"""``Cls.create`` always makes a new node, with one signature.
 
 * ``TestCreate``: ``name=`` and (a DAG class) ``parent=`` are keywords only; a
   class that makes just its node refuses a positional argument
@@ -10,7 +10,7 @@
   raises with a zero ``ls`` delta), then set with ``<<`` (a value, an enum
   field name, a plug that connects, a spec such as ``lock``). Inside a scope
   the sets are in the create's one undo step. ``parent=`` places the node
-  under its parent even beside a world node of the same name (J2).
+  under its parent even beside a world node of the same name.
   ``Node.create`` of a type no class is registered for splits its keywords
   the same way (createNode's flags, else attributes).
 * ``TestCreateFlags``: each class's ``_CREATE_FLAGS`` go to its command; a
@@ -79,9 +79,8 @@ class TestCreate(_SceneCase):
     def test_a_positional_name_is_refused_before_anything_is_made(self):
         cmds.createNode("transform", name="test")
         before = _scene()
-        # a transform class also takes one TransformData (decision 2026-10-16,
-        # "List casting details + Transform.create(data)"): its refusal names it
-        # re-pinned (decision 2026-10-22, "create() call shape"): the refusal says what to write
+        # a transform class also takes one TransformData: its refusal names it
+        # and says what to write
         for cls, text in (
             (Transform, r"^Transform\.create\('test'\): the name is a keyword: Transform\.create\(name='test'\) makes one, "
                         r"Transform\.define\('test'\) finds or makes it; a positional argument is the "
@@ -181,7 +180,7 @@ class TestCreate(_SceneCase):
         self.assertEqual(cmds.getAttr("j.t"),      [(1.0, 2.0, 3.0)])
         self.assertEqual(cmds.getAttr("j.radius"), 2)
         self.assertEqual(cmds.getAttr("j.ro"),     2)
-        # a DG class: an attribute, where DGNode's _create used to drop it silently
+        # a DG class: an attribute
         c = Choice.create(name="c", selector=2)
         self.assertEqual(cmds.getAttr(f"{c}.selector"), 2)
 
@@ -241,7 +240,7 @@ class TestCreate(_SceneCase):
         self.assertEqual(cmds.getAttr("ns:x.tx"), 2)
 
     def test_parent_beside_a_world_node_of_the_same_name(self):
-        """J2 (fixed in 4a): a world ``ctl`` does not rename the new child."""
+        """A world ``ctl`` does not rename the new child."""
         cmds.createNode("transform", name="ctl")
         grp = Transform.create(name="grp")
         ctl = Transform.create(name="ctl", parent=grp)
@@ -307,8 +306,8 @@ class TestCreateFlags(_SceneCase):
             {"name", "n", "empty", "e", "noRecurse", "nr", "number", "num", "makeCurrent", "mc"},
         )
         self.assertEqual(ShadingEngine._CREATE_FLAGS, {"name", "n"})
-        # normals and colors: the restore flags (FU 1; 2026-11-09); re-pinned (decisions 2026-10-29:
-        # transform= and world_space=; 2026-11-09: hierarchy=, where the data sits; uv_data= is uvs=)
+        # normals and colors: the restore flags; transform= and world_space=; hierarchy=, where
+        # the data sits; uv_data= is uvs=
         self.assertEqual(Mesh._CREATE_FLAGS,       {"name", "uvs", "normals", "colors", "transform", "world_space", "hierarchy", "uuids", "_placed"})
         self.assertEqual(NurbsCurve._CREATE_FLAGS, {"name", "degree", "kv", "transform", "world_space", "hierarchy", "uuids"})
         self.assertEqual(Reference._CREATE_FLAGS,  {"file_path", "namespace"})
@@ -425,7 +424,7 @@ class TestCreateFlags(_SceneCase):
 
 class TestSharedRefused(_SceneCase):
     """``shared=`` on any creator is a TypeError naming ``define``, with nothing
-    made (CC-6); ``rn``'s ``s=`` is the scale attribute."""
+    made; ``rn``'s ``s=`` is the scale attribute."""
 
     def test_typed_create(self):
         cmds.createNode("transform", name="s")
@@ -498,7 +497,7 @@ class TestSharedRefused(_SceneCase):
         b = rn.transform(name="a", s=[1, 3, 1])
         self.assertEqual(cmds.getAttr(f"{a}.s"), [(2.0, 2.0, 2.0)])
         self.assertEqual(cmds.getAttr(f"{b}.s"), [(1.0, 3.0, 1.0)])
-        self.assertEqual((str(a), str(b)),       ("a", "a1"))  # two nodes: s is no longer shared
+        self.assertEqual((str(a), str(b)),       ("a", "a1"))  # two nodes: s is not shared
         # the typed create too: s is no create flag
         t = Transform.create(name="t", s=[4, 4, 4])
         self.assertEqual(cmds.getAttr(f"{t}.s"), [(4.0, 4.0, 4.0)])

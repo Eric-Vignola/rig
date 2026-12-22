@@ -1,4 +1,4 @@
-"""Round 4a, review fixes (step FIX).
+"""Scope registration, typed creates, keys, the ``=`` sugar, comparisons and List probes.
 
 * A scope registers only the nodes a call made for itself: a deformer's
   ``...ShapeOrig`` under the user's mesh, a history shape and a skin's shared
@@ -27,7 +27,7 @@
 * ``List`` reads its probe once per call, and a str probe finds the node it
   names.
 * ``Node.find_all`` lists a type no class is registered for.
-* ``plug << x`` follows the operand-shape rule (F14).
+* ``plug << x`` follows the operand-shape rule.
 """
 
 from unittest import mock
@@ -79,10 +79,10 @@ class _SceneCase(MayaTestCase):
 
     def tearDown(self):
         for key, value in self._options.items():
-            # re-pinned (decision 2026-10-16, ContainerOptions is read-only): set_options
+            # ContainerOptions is read-only: set_options
             rig.set_options(**{key: value})
         cmds.namespace(set=":")
-        # re-pinned (decision 2026-10-16, the predicate guard): a method
+        # a method (the predicate guard)
         self.assertFalse(container.is_active())
         super().tearDown()
 
@@ -222,8 +222,8 @@ class TestNodeCreateTypedDispatch(_SceneCase):
                 self.assertEqual(set(cmds.ls(long=True)), before)
 
     def test_a_node_that_takes_no_input_takes_no_positional_argument(self):
-        # re-pinned (round features s7, F4): a nurbsSurface is built from its data now
-        # (NurbsSurface.create(data)): a str is refused as no NurbsSurfaceData, nothing made
+        # a nurbsSurface is built from its data (NurbsSurface.create(data)): a str is
+        # refused as no NurbsSurfaceData, nothing made
         before = set(cmds.ls(long=True))
         for node_type in ("transform", "joint", "choice", "multiplyDivide"):
             with self.subTest(node_type=node_type):
@@ -231,7 +231,7 @@ class TestNodeCreateTypedDispatch(_SceneCase):
                     Node.create(node_type, "grp")
                 self.assertEqual(set(cmds.ls(long=True)), before)
         with self.subTest(node_type="nurbsSurface"):
-            # re-pinned (decision 2026-10-22, "create() call shape"): the refusal says what to write
+            # the refusal says what to write
             with self.assertRaisesRegex(TypeError, r"^NurbsSurface\.create\('grp'\): the name is a keyword: "
                                                    r"NurbsSurface\.create\(data, name='grp'\) makes one; a positional "
                                                    r"argument is the NurbsSurfaceData a surface is built from$"):
@@ -247,7 +247,7 @@ class TestNodeCreateTypedDispatch(_SceneCase):
             ("skinCluster", "geom, influences"),
             ("mesh", "mesh_data"),
             ("nurbsCurve", "points"),
-            ("nurbsSurface", "data"),  # round features s7, F4
+            ("nurbsSurface", "data"),
             ("reference", "file_path, namespace"),
         ):
             with self.subTest(node_type=node_type):
@@ -256,7 +256,7 @@ class TestNodeCreateTypedDispatch(_SceneCase):
                 self.assertEqual(set(cmds.ls(long=True)), before)
         # the selected mesh was never deformed
         self.assertEqual(cmds.listHistory(cube), ["cubeShape"])
-        # with its inputs the typed create runs, as before
+        # with its inputs the typed create runs
         target = cmds.polyCube(name="target", ch=False)[0]
         blend  = Node.create("blendShape", target, cube)
         self.assertEqual(cmds.nodeType(str(blend)), "blendShape")
@@ -320,8 +320,8 @@ class TestContainerFalseHasOneMeaning(_SceneCase):
         self.assertEqual(str(made[4].get_parent()), "inner_mesh")
         self.assertEqual(str(made[5].get_parent()), "inner_nmesh")
         self.assertEqual(_members(box),             sorted([str(kept.get_parent()), str(kept)]))
-        # re-pinned (round 6, decision: the in-session cleanup registry):
-        # rig-owned through the registry, no __rig__ tag by default
+        # rig-owned through the in-session cleanup registry, no __rig__ tag by
+        # default
         from rig._internal.container import _is_rig_owned
 
         self.assertTrue(_is_rig_owned("inner_m"))
@@ -406,7 +406,7 @@ class _PlugCase(_SceneCase):
         self.a, self.b = Node("a"), Node("b")
 
     def tearDown(self):
-        # re-pinned (decision 2026-10-16, ContainerOptions is read-only): set_options
+        # ContainerOptions is read-only: set_options
         rig.set_options(constant_folding=True)
         super().tearDown()
 
@@ -446,9 +446,8 @@ class TestTypedAttributeAndPlugAreOneKey(_PlugCase):
 
 class TestSetattrSugarState(_SceneCase):
     def test_a_declared_default_is_python_state(self):
-        # re-pinned (decision 2026-10-16, class data and the '_' rule): a
-        # node class declares its Python state under '_' names (``side = None``
-        # is refused when the class is made)
+        # a node class declares its Python state under '_' names
+        # (``side = None`` is refused when the class is made)
         class _Ctl(Transform):
             CUSTOM_NODE_TYPE = "r4aReviewCtl"
             _side            = None
@@ -482,17 +481,16 @@ class TestSetattrSugarState(_SceneCase):
 
     def test_an_undeclared_name_says_how_to_keep_state(self):
         node = Node(cmds.createNode("transform", name="x"))
-        # re-pinned (decision 2026-10-16, class data): the hint names the '_'
-        # spelling a class body declares
+        # the hint names the '_' spelling a class body declares
         with self.assertRaisesRegex(
             AttributeError, r"^Attribute not found: .*keeps Python state under a '_' "
             r"name its class body declares: _label = None"
         ):
             node.label = 1
         self.assertNotIn("label", vars(node))
-        # the constants of the rig classes stay constants of the class. Re-pinned
-        # (decision 2026-10-16, class data): an instance never reads class
-        # data, so ``layer.DEFAULT = x`` is the Maya attr's sugar, which misses
+        # the constants of the rig classes stay constants of the class. An
+        # instance never reads class data, so ``layer.DEFAULT = x`` is the Maya
+        # attr's sugar, which misses
         layer = DisplayLayer.create(name="L")
         with self.assertRaisesRegex(AttributeError, r"DEFAULT is class data: DisplayLayer\.DEFAULT"):
             layer.DEFAULT = "other"
@@ -503,7 +501,7 @@ class TestSetattrSugarState(_SceneCase):
         curve = cmds.curve(point=[(0, 0, 0), (1, 0, 0)], degree=1)
         shape = Node(cmds.listRelatives(curve, shapes=True)[0])
         maker = Node(cmds.createNode("makeNurbCircle", name="mk"))
-        # re-pinned (decision 2026-10-16, name clashes): the attr is the plug, `=` its `<<`
+        # the attr is the plug, `=` its `<<`
         shape.create = maker.outputCurve
         self.assertEqual(
             cmds.listConnections(f"{shape}.create", source=True, plugs=True),
@@ -514,7 +512,7 @@ class TestSetattrSugarState(_SceneCase):
         self.assertEqual(cmds.getAttr("mk.rename"), 3.0)
         maker.rename << 4
         self.assertEqual(maker.rename >> None, 4.0)
-        # the old advice still works
+        # the advice for a shadowed Maya attr works
         Plug(maker.find_attr("rename")) << 5
         self.assertEqual(cmds.getAttr("mk.rename"), 5.0)
 
@@ -568,8 +566,8 @@ class TestOrderingHasNoTruthValue(_PlugCase):
         result = a.tx >= b.tx
         self.assertIsInstance(result, Plug)
         self.assertIsInstance(F.greater_than(a.tx, b.tx), Plug)
-        # == / != of two plugs keep their identity truth; (re-pinned, decision
-        # 8A, 2026-10-17) a plain plug has no truth value
+        # == / != of two plugs keep their identity truth; a plain plug has no
+        # truth value
         with self.assertRaisesRegex(TypeError, r"^a plug has no truth value \('a\.translateX'\)"):
             bool(a.tx)
         self.assertFalse(bool(a.tx == b.tx))
@@ -603,9 +601,8 @@ class TestContainerFindAllAndPublishNames(_SceneCase):
         with container("box") as box:
             inner = Node.create("transform", name="inner")
             container.publish_input(inner.tx, "wrap")
-            # re-pinned (fix round 2026-10-16, the name rule with aliases): a
-            # method's name publishes too (bare, the published plug); a private
-            # member's name is still refused
+            # the name rule with aliases: a method's name publishes too (bare,
+            # the published plug); a private member's name is still refused
             container.publish_input(inner.ty, "cleanup")
             with self.assertRaisesRegex(ValueError, r"'_name' is a Container attribute"):
                 container.publish_input(inner.tz, "_name")
@@ -650,8 +647,8 @@ class TestListProbes(_PlugCase):
         # the probe is named once per call, whatever the number of elements
         probe_node, probe_plug = self.b, self.b.tx
         calls = []
-        # re-pinned (decision 6C 2026-10-17): rig reads a node's name
-        # through its private name reader (``_rig_name``), not its str()
+        # rig reads a node's name through its private name reader
+        # (``_rig_name``), not its str()
         node_str  = type(probe_node)._rig_name
         plug_name = Attribute.get_full_name
 
@@ -671,9 +668,8 @@ class TestListProbes(_PlugCase):
             self.assertNotIn(probe_node, nodes)
             self.assertNotIn(probe_plug, plugs)
             self.assertNotIn(probe_plug, nodes)
-        # re-pinned (decision 2026-10-16, the property ban): a plug's name
-        # reads its node's str(node) (was its name property), so naming the probe
-        # plug counts its node too; each probe is still named once per call
+        # a plug's name reads its node's str(node), so naming the probe plug
+        # counts its node too; each probe is still named once per call
         self.assertEqual(calls, ["node", "plug", "node", "plug", "node"])
 
     def test_a_deleted_probe_or_element_raises(self):
@@ -681,11 +677,10 @@ class TestListProbes(_PlugCase):
         gone = Node(cmds.createNode("transform", name="gone"))
         plug = gone.tx
         cmds.delete("gone")
-        # re-pinned (decisions 1A-4A and 6C 2026-10-17, the List rule): a
-        # deleted probe raises its "already deleted!" (reading it is an
+        # a deleted probe raises its "already deleted!" (reading it is an
         # operation on the deleted node: no identity match); a List cannot hold
         # a deleted element, and one built before the delete raises the List
-        # error at every probe, a live one too
+        # error at every probe, a live one too (the List rule)
         live = List([self.a, self.a.tx])
         for probe in (gone, plug):
             with self.subTest(probe=type(probe).__name__):
@@ -743,6 +738,6 @@ class TestLshiftOperandShapes(_PlugCase):
         self.assertEqual(
             cmds.listConnections("a.tx", source=True, plugs=True), ["b.translateX"]
         )
-        # a set on the right of a DSL operator was already refused
+        # a set on the right of a DSL operator is refused
         with self.assertRaises(TypeError):
             a.tx + {1}
