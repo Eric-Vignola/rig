@@ -16,6 +16,9 @@
 * With the evaluation manager on, what is read is what the manager computed (nothing is
   checked by default). ``verify_evaluation=True`` checks it against a time context, and when a
   channel fails every frame is read once more with the manager off.
+* ``evaluation="parallel"`` or ``"dg"`` reads the frames in that mode and puts the session's
+  back after, whatever happens; nothing is set when the session is in it, or when no frame is
+  stepped.
 * ``step=`` is the distance between two samples, in frames: a sample is a row of the clip on
   the frame it was read on, the clip at the scene's rate.
   A cgmath whose clip holds a row a frame only: a sample a frame, the rate divided by it, and
@@ -27,12 +30,19 @@
   tangents by name, its infinities. A hierarchy every recorded channel of which is such a
   curve is read off the curves, the timeline not stepped; the tests of the stepped read say so
   with `_stepping`.
+* ``euler_filter=True`` puts each rotate row on the representation of its rotation nearest the
+  row before, each node in its own rotate order (cgmath's ``euler_filter``: the values of Maya's
+  ``filterCurve`` wherever that one keeps the pose within 0.000115 degree; where it would turn
+  it further, on a row after one at gimbal lock, the pose is kept): every pose as it was, within
+  0.000115 degree on a row after one at gimbal lock, the first row as read, a node that keeps
+  the curve of a rotate axis left alone, a value the filter does not move the same to the bit.
 """
 
 import unittest
 from unittest import mock
 
 import numpy as np
+from cgmath import transforms
 from cgmath.hierarchy import ClipData, HierarchyData
 from maya import cmds
 from maya.api import OpenMaya
@@ -950,6 +960,267 @@ class TestTheEvaluationManager(_Case):
 
 
 # ---------------------------------------------------------------------------------------------
+class TestTheEvaluationKeyword(_Case):
+    """``evaluation="parallel"`` or ``"dg"``: the frames read off the timeline are read in that
+    mode, set for them and put back after, whatever happens. Nothing is set when the session
+    is in that mode already, or when no frame is stepped; None, the default, sets nothing. The
+    timeline is stepped in every test here (`_stepping`) but the one that says otherwise."""
+
+    def setUp(self):
+        super().setUp()
+        mode = cmds.evaluationManager(query=True, mode=True)[0]
+        self.addCleanup(cmds.evaluationManager, mode=mode)
+        self.stepping = _stepping()
+        self.stepping.start()
+        self.addCleanup(self.stepping.stop)
+
+    def stepped(self, seen, lag=False):
+        """`_stepped`, the mode of each call in `seen`; with `lag`, its read of ``mid.rotate``
+        one frame behind while the evaluation manager is on, as measured under serial
+        evaluation."""
+        real = _clip_sample._stepped
+
+        def stepped(plan, times, unit):
+            threes, ones, moved = real(plan, times, unit)
+            mode = cmds.evaluationManager(query=True, mode=True)[0]
+            seen.append(mode)
+            if lag and mode != "off":
+                column             = [plug.name() for plug in plan.threes].index("mid.rotate")
+                threes[1:, column] = threes[:-1, column].copy()
+            return threes, ones, moved
+
+        return mock.patch.object(_clip_sample, "_stepped", side_effect=stepped)
+
+    def watched(self):
+        """``(made, patch)``: while `patch` is on, `made` takes the mode of every
+        ``evaluationManager`` call that sets one."""
+        made = []
+        real = cmds.evaluationManager
+
+        def evaluation_manager(*args, **keywords):
+            if not keywords.get("query") and "mode" in keywords:
+                made.append(keywords["mode"])
+            return real(*args, **keywords)
+
+        return made, mock.patch.object(cmds, "evaluationManager", side_effect=evaluation_manager)
+
+    def assert_dg(self, got, want):
+        for channel in _CHANNELS:
+            np.testing.assert_allclose(getattr(got, channel), getattr(want, channel), atol=1e-9, err_msg=channel)
+
+    def test_what_is_no_evaluation(self):
+        root  = _skeleton()
+        words = r"serialize_clip: evaluation= takes None \(the session's mode\), 'dg' or 'parallel', not "
+        with mock.patch.object(_clip_sample, "record") as record:
+            for error, values in ((TypeError, (1, True, ["parallel"])), (ValueError, ("serial", "off", "DG", ""))):
+                for value in values:
+                    with self.subTest(value=value):
+                        with self.assertRaisesRegex(error, words):
+                            root.serialize_clip(1, 10, evaluation=value)
+        record.assert_not_called()
+
+    def test_the_default_sets_no_mode(self):
+        root = _skeleton()
+        for mode in ("off", "parallel", "serial"):
+            with self.subTest(mode):
+                cmds.evaluationManager(mode=mode)
+                made, watched = self.watched()
+                with watched:
+                    root.serialize_clip(1, 10)
+                    root.serialize_clip(1, 10, evaluation=None, verify_evaluation=True)
+                self.assertEqual(made, [])
+
+    def test_parallel_from_dg_or_serial(self):
+        root = _skeleton()
+        cmds.evaluationManager(mode="off")
+        want = root.serialize_clip(1, 10)
+        for mode in ("off", "serial"):
+            with self.subTest(mode):
+                cmds.evaluationManager(mode=mode)
+                cmds.currentTime(5)
+                seen = []
+                made, watched = self.watched()
+                with watched, self.stepped(seen), self.assertNoLogs(_LOG, level="WARNING"):
+                    got = root.serialize_clip(1, 10, evaluation="parallel")
+                self.assertEqual(seen, ["parallel"])
+                self.assertEqual(made, ["parallel", mode])
+                self.assert_dg(got, want)
+                self.assertEqual(cmds.evaluationManager(query=True, mode=True)[0], mode)
+                self.assertEqual(cmds.currentTime(query=True), 5.0)
+
+    def test_dg_from_parallel_or_serial(self):
+        """Read with the manager off: a channel the manager would lag on is the frame's value."""
+        root = _skeleton()
+        cmds.evaluationManager(mode="off")
+        want = root.serialize_clip(1, 10)
+        for mode in ("parallel", "serial"):
+            with self.subTest(mode):
+                cmds.evaluationManager(mode=mode)
+                cmds.currentTime(5)
+                seen = []
+                made, watched = self.watched()
+                with watched, self.stepped(seen, lag=True), self.assertNoLogs(_LOG, level="WARNING"):
+                    got = root.serialize_clip(1, 10, evaluation="dg")
+                self.assertEqual(seen, ["off"])
+                self.assertEqual(made, ["off", mode])
+                self.assert_dg(got, want)
+                self.assertEqual(cmds.evaluationManager(query=True, mode=True)[0], mode)
+                self.assertEqual(cmds.currentTime(query=True), 5.0)
+
+    def test_the_session_s_own_mode_sets_nothing(self):
+        root = _skeleton()
+        for mode, asked in (("off", "dg"), ("parallel", "parallel")):
+            with self.subTest(asked):
+                cmds.evaluationManager(mode=mode)
+                seen = []
+                made, watched = self.watched()
+                with watched, self.stepped(seen):
+                    root.serialize_clip(1, 10, evaluation=asked)
+                self.assertEqual(made, [])
+                self.assertEqual(seen, [mode])
+
+    def test_the_time_changes(self):
+        """Every time change, and the mode it is made in: the first frame, for what is read
+        once; the mode asked for, and one change thrown away; the frames; the session's mode
+        back, one more change thrown away, and the frame the timeline was on."""
+        root = _skeleton()
+        real = _clip_sample.OpenMayaAnim.MAnimControl
+        unit = OpenMaya.MTime.uiUnit()
+        for mode, asked, want in (
+            ("off", "parallel", [(1, "off"), (0, "parallel"), *[(f, "parallel") for f in range(1, 11)],
+                                 (11, "off"), (5, "off")]),
+            ("parallel", "dg", [(0, "parallel"), (1, "parallel"), (0, "off"), *[(f, "off") for f in range(1, 11)],
+                                (11, "parallel"), (5, "parallel")]),
+        ):
+            with self.subTest(asked):
+                cmds.evaluationManager(mode=mode)
+                cmds.currentTime(5)
+                changes = []
+
+                class Control:
+                    currentTime = staticmethod(real.currentTime)
+
+                    @staticmethod
+                    def setCurrentTime(time):
+                        changes.append((time.asUnits(unit), cmds.evaluationManager(query=True, mode=True)[0]))
+                        real.setCurrentTime(time)
+
+                with mock.patch.object(_clip_sample.OpenMayaAnim, "MAnimControl", Control):
+                    root.serialize_clip(1, 10, evaluation=asked)
+                self.assertEqual(changes, want)
+
+    def test_nothing_stepped_sets_no_mode(self):
+        """A hierarchy read off its own curves, or one with nothing driven, steps no frame."""
+        self.stepping.stop()
+        for label in ("off its curves", "nothing driven"):
+            with self.subTest(label):
+                self.new_scene()
+                root = _skeleton()
+                if label == "nothing driven":
+                    cmds.cutKey("root", "mid")
+                elif not _CURVES:  # an older cgmath: the curves are not read
+                    continue
+                cmds.evaluationManager(mode="off")
+                made, watched = self.watched()
+                with watched, mock.patch.object(_clip_sample, "_stepped", wraps=_clip_sample._stepped) as stepped:
+                    root.serialize_clip(1, 10, evaluation="parallel")
+                stepped.assert_not_called()
+                self.assertEqual(made, [])
+
+    def test_with_verify_evaluation(self):
+        """The check follows the mode the frames are read in: under parallel, a channel that
+        lags is read once more with the manager off, then the session's mode is put back; with
+        the manager off nothing is checked."""
+        root = _skeleton()
+        cmds.evaluationManager(mode="off")
+        want = root.serialize_clip(1, 10)
+        cmds.currentTime(5)
+        seen = []
+        made, watched = self.watched()
+        with watched, self.stepped(seen, lag=True), self.assertLogs(_LOG, level="WARNING") as logs:
+            got = root.serialize_clip(1, 10, evaluation="parallel", verify_evaluation=True)
+        self.assertEqual(seen, ["parallel", "off"])
+        self.assertEqual(made, ["parallel", "off", "parallel", "off"])
+        self.assertRegex(logs.output[0], r"serialize_clip: under parallel evaluation 1 channel\(s\) read off the "
+                                         r"timeline were not what a time context gives \(mid\.rotate\)")
+        self.assertEqual(len(logs.output), 1)
+        self.assert_dg(got, want)
+        self.assertEqual(cmds.evaluationManager(query=True, mode=True)[0], "off")
+        self.assertEqual(cmds.currentTime(query=True), 5.0)
+        cmds.evaluationManager(mode="parallel")
+        with mock.patch.object(_clip_sample, "_suspects") as suspects:
+            got = root.serialize_clip(1, 10, evaluation="dg", verify_evaluation=True)
+        suspects.assert_not_called()
+        self.assert_dg(got, want)
+        self.assertEqual(cmds.evaluationManager(query=True, mode=True)[0], "parallel")
+
+    def test_the_mode_time_and_refresh_are_put_back_when_a_read_fails(self):
+        root  = _skeleton()
+        about = cmds.about
+        real  = _clip_sample._stepped
+
+        def not_batch(*args, **keywords):
+            return False if keywords.get("batch") else about(*args, **keywords)
+
+        def failing_unmanaged(plan, times, unit):  # lags under the manager, fails with it off
+            if cmds.evaluationManager(query=True, mode=True)[0] == "off":
+                raise RuntimeError("no read")
+            threes, ones, moved = real(plan, times, unit)
+            threes[1:] = threes[:-1].copy()
+            return threes, ones, moved
+
+        for mode, asked in (("off", "parallel"), ("parallel", "dg"), ("serial", "parallel")):
+            for label, name, failure, keywords in (
+                ("the frames", "_stepped", RuntimeError("no read"), {}),
+                ("the check", "_suspects", RuntimeError("no read"), {"verify_evaluation": True}),
+                ("the frames read with the manager off", "_stepped", failing_unmanaged, {"verify_evaluation": True}),
+            ):
+                if asked == "dg" and keywords:  # with the manager off nothing is checked
+                    continue
+                with self.subTest(mode=mode, failing=label):
+                    cmds.evaluationManager(mode=mode)
+                    cmds.currentTime(6)
+                    failing = mock.patch.object(_clip_sample, name, side_effect=failure)
+                    drawn   = mock.patch.object(cmds, "about", side_effect=not_batch)
+                    with drawn, mock.patch.object(cmds, "refresh") as refresh, failing:
+                        with self.assertRaisesRegex(RuntimeError, "no read"):
+                            root.serialize_clip(1, 10, evaluation=asked, **keywords)
+                    self.assertEqual(refresh.call_args_list, [mock.call(suspend=True), mock.call(suspend=False)])
+                    self.assertEqual(cmds.evaluationManager(query=True, mode=True)[0], mode)
+                    self.assertEqual(cmds.currentTime(query=True), 6.0)
+                    self.assertAlmostEqual(cmds.getAttr("mid.rotateZ"), cmds.getAttr("mid.rotateZ", time=6))
+
+    def test_the_scene_is_right_once_the_mode_is_back(self):
+        """On the frame the timeline went back to, the last one read too, the scene shows that
+        frame's value."""
+        root = _skeleton()
+        for mode, asked in (("parallel", "dg"), ("off", "parallel")):
+            for frame in (5, 10):
+                with self.subTest(asked=asked, frame=frame):
+                    cmds.evaluationManager(mode=mode)
+                    cmds.currentTime(frame)
+                    root.serialize_clip(1, 10, evaluation=asked)
+                    self.assertAlmostEqual(cmds.getAttr("mid.rotateZ"), cmds.getAttr("mid.rotateZ", time=frame))
+                    self.assertAlmostEqual(cmds.getAttr("root.translateX"), cmds.getAttr("root.translateX", time=frame))
+
+    def test_a_change_of_mode_is_no_undo_entry(self):
+        root = _skeleton()
+        cmds.setAttr("probe.translateX", 2.0)
+        self.undo_on()
+        for mode, asked in (("off", "parallel"), ("parallel", "dg")):
+            with self.subTest(asked):
+                cmds.evaluationManager(mode=mode)
+                cmds.setAttr("probe.translateX", 3.0)  # the last entry of the undo queue
+                before = (cmds.undoInfo(query=True, undoName=True), cmds.undoInfo(query=True, redoName=True))
+                root.serialize_clip(1, 10, evaluation=asked)
+                after = (cmds.undoInfo(query=True, undoName=True), cmds.undoInfo(query=True, redoName=True))
+                self.assertEqual(after, before)
+                cmds.undo()
+                self.assertEqual(cmds.getAttr("probe.translateX"), 2.0)
+                self.assertEqual(cmds.evaluationManager(query=True, mode=True)[0], mode)
+
+
+# ---------------------------------------------------------------------------------------------
 class TestOffsets(_Case):
     """A node moved by its offsetParentMatrix: the offset is in its scale, rotate and translate,
     so the clip places the node where Maya has it, and holds no offset."""
@@ -1512,3 +1783,345 @@ class TestTheClipKeysBack(_Case):
         for frame in (1, 5, 10):
             self.assertAlmostEqual(cmds.getAttr("root.flash", time=frame), float(np.ravel(clip["root"].flash)[frame - 1]))
             self.assertEqual(bool(cmds.getAttr("grp.visibility", time=frame)), bool(np.asarray(clip["grp"].visibility)[frame - 1]))
+
+
+# ---------------------------------------------------------------------------------------------
+def _tumbling():
+    """driver, a transform keyed to tumble from frame 1 to 30 (X a turn and more, Y past a
+    half turn and back, Z nearly two turns), and root > spin0 ... spin5, a joint of each
+    rotate order (0 xyz to 5 zyx) under root turned 30 degrees on X, each orient constrained
+    to the driver. Maya solves each joint's rotate from the driver's rotation on every frame:
+    it jumps by whole turns, and on every order to the other Euler solution of the same
+    rotation, while no joint turns more than 44 degrees a frame (measured). The joints'
+    names."""
+    cmds.createNode("transform", name="driver")
+    _key("driver.rotateX", {1: 0.0, 30: 400.0})
+    _key("driver.rotateY", {1: 0.0, 15: 200.0, 30: -100.0})
+    _key("driver.rotateZ", {1: 0.0, 30: 630.0})
+    cmds.select(clear=True)
+    cmds.joint(name="root")
+    cmds.setAttr("root.rotate", 30, 0, 0)
+    names = []
+    for order in range(6):
+        cmds.select("root")
+        names.append(cmds.joint(name=f"spin{order}"))
+        cmds.setAttr(f"spin{order}.rotateOrder", order)
+        cmds.orientConstraint("driver", f"spin{order}")
+    cmds.select(clear=True)
+    return names
+
+
+def _keyed_turns(parent):
+    """Under `parent`, joints keyed on their rotate from frame 1 to 30: keyed, whose curves
+    hold few keys and so come across beside the rows (X steps from 0 to 360 and back, Y turns
+    twice, Z turns less than half a turn); part, X keyed so too and Z keyed on every frame (a
+    bake: rows alone), stepping from 160 to -180 twice; baked, Z keyed so, and X on every
+    frame from 401 to 430, past a turn from the first frame on."""
+    for name in ("keyed", "part", "baked"):
+        cmds.select(parent)
+        cmds.joint(name=name)
+    _key("keyed.rotateX", {1: 0.0, 10: 360.0, 20: 0.0})
+    _key("keyed.rotateY", {1: 0.0, 30: 720.0})
+    _key("keyed.rotateZ", {1: 0.0, 15: 90.0, 30: -30.0})
+    _key("part.rotateX",  {1: 0.0, 10: 360.0})
+    cmds.keyTangent("keyed", "part", attribute="rotateX", outTangentType="step")
+    wrapped = {frame: float((20 * (frame - 1) + 180) % 360 - 180) for frame in range(1, 31)}
+    _key("part.rotateZ",  wrapped)
+    _key("baked.rotateZ", wrapped)
+    _key("baked.rotateX", {frame: 400.0 + frame for frame in range(1, 31)})
+    cmds.select(clear=True)
+
+
+def _rotate_rows(clip, names):
+    """The rotate rows of the nodes `names` of `clip`, (F, N, 3)."""
+    return np.stack([np.asarray(clip[name].rotate, dtype=float) for name in names], axis=1)
+
+
+def _played_rotate(names, frames=range(1, 31)):
+    """Maya's rotate of each node of `names` on each of `frames`, (F, N, 3)."""
+    return np.array([[cmds.getAttr(f"{name}.rotate", time=frame)[0] for name in names] for frame in frames])
+
+
+def _rotations(rows, orders):
+    """The local rotation of every row of `rows` ((F, N, 3), degrees), node n in the rotate
+    order ``orders[n]``, by Maya's ``MEulerRotation``: (F, N, 3, 3)."""
+    return np.array([
+        [np.array(OpenMaya.MEulerRotation(*np.radians(row), int(order)).asMatrix()).reshape(4, 4)[:3, :3]
+         for row, order in zip(frame, orders)]
+        for frame in rows
+    ])
+
+
+def _step(rows):
+    """The largest change of any axis of `rows` from one row to the next."""
+    return float(np.abs(np.diff(rows, axis=0)).max())
+
+
+def _leaves(value, path=""):
+    """Every leaf of `value`, a clip's ``to_dict()``, by its path: an array as its type,
+    shape and bytes, anything else as its repr (a float's tells -0.0 from 0.0)."""
+    if isinstance(value, dict):
+        return {leaf: held for key in value for leaf, held in _leaves(value[key], f"{path}/{key}").items()}
+    if isinstance(value, (list, tuple)):
+        return {leaf: held for at, item in enumerate(value) for leaf, held in _leaves(item, f"{path}[{at}]").items()}
+    if isinstance(value, np.ndarray):
+        held = repr(value.tolist()) if value.dtype == object else value.tobytes()
+        return {path: (value.dtype.str, value.shape, held)}
+    return {path: repr(value)}
+
+
+class TestTheEulerFilter(_Case):
+    """``euler_filter=True``: once the clip is built, each rotate row is the representation of
+    its rotation nearest the row before, in its node's rotate order (cgmath's
+    ``euler_filter``). Every pose is as it was, within 0.000115 degree on a row after one at
+    gimbal lock, the first row as read, a node that keeps the curve of a rotate axis is left
+    as its curve plays it, and a value the filter does not move keeps its bits. False, the
+    default, is the clip as it was."""
+
+    def setUp(self):
+        super().setUp()
+        mode = cmds.evaluationManager(query=True, mode=True)[0]
+        self.addCleanup(cmds.evaluationManager, mode=mode)
+
+    def assert_bits(self, got, want, msg=None):
+        self.assertEqual(np.asarray(got).tobytes(), np.asarray(want).tobytes(), msg)
+
+    def assert_same_clip(self, got, want):
+        self.assertEqual(_leaves(got.to_dict()), _leaves(want.to_dict()))
+
+    def assert_same_poses(self, got, want, orders):
+        np.testing.assert_allclose(_rotations(got, orders), _rotations(want, orders), rtol=0, atol=1e-12)
+
+    def test_the_default_leaves_a_jump_as_the_scene_has_it(self):
+        names = _tumbling()
+        root  = Node("root")
+        clip  = root.serialize_clip(1, 30, type="joint")
+        rows  = _rotate_rows(clip, names)
+        np.testing.assert_array_equal(rows, _played_rotate(names))
+        self.assertGreater(_step(rows), 300.0)  # the scene jumps
+        self.assert_same_clip(root.serialize_clip(1, 30, type="joint", euler_filter=False), clip)
+
+    def test_no_row_turns_the_long_way(self):
+        names  = _tumbling()
+        rows   = _rotate_rows(Node("root").serialize_clip(1, 30, type="joint", euler_filter=True), names)
+        poses  = _rotations(rows, range(6))
+        cosine = (np.einsum("fnij,fnij->fn", poses[:-1], poses[1:]) - 1.0) / 2.0
+        self.assertLess(np.degrees(np.arccos(np.clip(cosine, -1.0, 1.0))).max(), 90.0)  # no joint turns that fast
+        self.assertLess(_step(rows), 180.0)
+
+    def test_every_pose_is_as_it_was_in_every_rotate_order(self):
+        for joint_orient in ((0.0, 0.0, 0.0), (10.0, 20.0, 30.0)):
+            with self.subTest(joint_orient=joint_orient):
+                self.new_scene()
+                names = _tumbling()
+                for name in names:
+                    cmds.setAttr(f"{name}.jointOrient", *joint_orient)
+                root   = Node("root")
+                off    = root.serialize_clip(1, 30, type="joint")
+                on     = root.serialize_clip(1, 30, type="joint", euler_filter=True)
+                before = _rotate_rows(off, names)
+                after  = _rotate_rows(on, names)
+                orders = [cmds.getAttr(f"{name}.rotateOrder") for name in names]
+                worlds = np.asarray(on.world_matrix), np.asarray(off.world_matrix)
+                self.assertEqual(orders, list(range(6)))
+                self.assert_same_poses(after, before, orders)
+                np.testing.assert_allclose(*worlds, rtol=0, atol=1e-12)
+                if joint_orient == (0.0, 0.0, 0.0):
+                    # on every order a row is put on the other solution, every axis moved: there a wrong
+                    # rotate order turns the pose
+                    self.assertTrue((after != before).all(axis=2).any(axis=0).all())
+                self.assert_bits(after[0], before[0])  # the first row as read
+                left = np.abs(after - before) <= 1e-9
+                self.assertTrue(left.any() and not left.all())
+                self.assert_bits(after[left], before[left])  # a value the filter leaves keeps its bits
+                for channel in ("scale", "translate", "rotate_axis", "joint_orient", "shear", "visibility"):
+                    self.assert_bits(getattr(on, channel), getattr(off, channel), channel)
+
+    def test_what_the_filter_leaves_keeps_its_bits(self):
+        """A value goes through radians and back only where the filter moves it: some values in
+        degrees do not come back to the bit."""
+        unit  = OpenMaya.MAngle.internalToUI(1.0)
+        tried = np.arange(1.0, 30.0, 0.01)
+        apart = tried[(tried / unit) * unit != tried]
+        self.assertGreater(len(apart), 18)
+        cmds.select(clear=True)
+        cmds.joint(name="root")
+        clip = ClipData(Node("root").serialize_hierarchy(), frames=6)
+        rows = apart[:18].reshape(6, 3).copy()
+        rows[3:, 0] += 360.0  # a whole turn from the fourth row on, on X
+        clip["root"].rotate = rows
+        _clip_sample._filter_rotate(clip, set())
+        held = np.asarray(clip["root"].rotate)
+        np.testing.assert_allclose(held[3:, 0], rows[3:, 0] - 360.0, rtol=0, atol=1e-12)
+        self.assert_bits(held[:3], rows[:3])
+        self.assert_bits(held[:, 1:], rows[:, 1:])
+
+    def test_maya_s_euler_filter_gives_the_same_rows(self):
+        """``bakeResults`` and ``filterCurve`` (Maya's Euler filter) on the same joints."""
+        for joint_orient in ((0.0, 0.0, 0.0), (10.0, 20.0, 30.0)):
+            with self.subTest(joint_orient=joint_orient):
+                self.new_scene()
+                names = _tumbling()
+                for name in names:
+                    cmds.setAttr(f"{name}.jointOrient", *joint_orient)
+                got = _rotate_rows(Node("root").serialize_clip(1, 30, type="joint", euler_filter=True), names)
+                cmds.bakeResults(names, time=(1, 30), simulation=True, attribute=["rx", "ry", "rz"])
+                plugs = [f"{name}.rotate{axis}" for name in names for axis in "XYZ"]
+                cmds.filterCurve(cmds.listConnections(plugs, source=True, destination=False, type="animCurve"))
+                want = _played_rotate(names)
+                self.assertLess(_step(want), 180.0)
+                np.testing.assert_allclose(got, want, rtol=0, atol=1e-9)
+
+    def test_a_rotate_with_no_jump_is_the_same_to_the_bit(self):
+        root  = _skeleton()
+        curve = mock.patch.object(_clip_sample, "_curve_read", wraps=_clip_sample._curve_read)
+        for label, read in (("off its curves", curve), ("stepped", _stepping())):
+            with self.subTest(label):
+                with read, mock.patch.object(_clip_sample, "_filter_rotate", wraps=_clip_sample._filter_rotate) as run:
+                    off = root.serialize_clip(1, 10)
+                    on  = root.serialize_clip(1, 10, euler_filter=True)
+                run.assert_called_once()
+                self.assert_same_clip(on, off)
+
+    def test_a_keyed_rotate_keeps_its_curve_and_its_rows(self):
+        """A node that keeps the curve of a rotate axis is left as its curve plays it, a step of
+        a whole turn too, and its other axes with it; a rotate keyed on every frame holds its
+        rows alone, and is filtered."""
+        for label in ("stepped", "off its curves"):
+            with self.subTest(label):
+                self.new_scene()
+                spins = _tumbling() if label == "stepped" else []
+                if not spins:
+                    cmds.select(clear=True)
+                    cmds.joint(name="root")
+                _keyed_turns("root")
+                root = Node("root")
+                with mock.patch.object(_clip_sample, "_stepped", wraps=_clip_sample._stepped) as stepped:
+                    off = root.serialize_clip(1, 30, type="joint")
+                    on  = root.serialize_clip(1, 30, type="joint", euler_filter=True)
+                self.assertEqual(stepped.called, bool(spins) or not _CURVES)
+                if _CURVES:
+                    self.assertEqual(sorted(on["keyed"].curves), ["rotate_x", "rotate_y", "rotate_z"])
+                    self.assertEqual(sorted(on["part"].curves), ["rotate_x"])
+                    self.assertTrue(on.curves.valid, on.curves.mismatches)
+                    for name in ("keyed", "part"):
+                        self.assertEqual(sorted(on[name].curves), sorted(off[name].curves))
+                        for channel, held in on[name].curves.items():
+                            self.assert_bits(held.times,  off[name].curves[channel].times,  f"{name}.{channel}")
+                            self.assert_bits(held.values, off[name].curves[channel].values, f"{name}.{channel}")
+                        self.assert_bits(on[name].rotate, off[name].rotate, name)
+                    np.testing.assert_allclose(on["keyed"].rotate, _played_rotate(["keyed"])[:, 0], rtol=0, atol=1e-9)
+                    self.assertEqual(_step(on["keyed"].rotate), 360.0)
+                    self.assertGreater(_step(on["part"].rotate), 300.0)
+                    self.assertNotIn("rotate_z", on["baked"].curves)
+                before, after = np.asarray(off["baked"].rotate)[:, None], np.asarray(on["baked"].rotate)[:, None]
+                self.assertGreater(_step(before), 300.0)
+                self.assertLess(_step(after), 180.0)
+                self.assert_same_poses(after, before, [0])
+                self.assert_bits(after[0], before[0])  # the first row as read, a turn past 0
+                if spins:
+                    self.assertLess(_step(_rotate_rows(on, spins)), 180.0)
+
+    def test_a_node_moved_by_a_driven_offset(self):
+        """A joint whose rotate a constraint writes, jumping, under an offset that turns: the
+        offset put into its channels is cgmath's solve, each row nearest the row before
+        already, and the clip places the node where Maya has it, filtered or not."""
+        _tumbling()
+        cmds.select("root")
+        cmds.joint(name="carried")
+        cmds.setAttr("carried.rotateOrder", 1)
+        cmds.orientConstraint("driver", "carried")
+        cmds.createNode("composeMatrix", name="turn")
+        _key("turn.inputRotateY", {1: 0.0, 30: 30.0})
+        _key("turn.inputTranslateX", {1: 0.0, 30: 5.0})
+        cmds.connectAttr("turn.outputMatrix", "carried.offsetParentMatrix")
+        cmds.select(clear=True)
+        want = _worlds(["carried"], range(1, 31))
+        off  = Node("root").serialize_clip(1, 30, type="joint")
+        on   = Node("root").serialize_clip(1, 30, type="joint", euler_filter=True)
+        rows = np.asarray(off["carried"].rotate)[:, None], np.asarray(on["carried"].rotate)[:, None]
+        self.assertGreater(_step(_played_rotate(["carried"])), 300.0)  # the scene's own rotate jumps
+        self.assertLess(_step(rows[1]), 180.0)
+        self.assert_same_poses(rows[1], rows[0], [1])
+        at = [node.name for node in on.list].index("carried")
+        np.testing.assert_allclose(np.asarray(on.world_matrix)[:, at], want[:, 0], rtol=0, atol=1e-9)
+
+    def test_half_a_frame(self):
+        names = _tumbling()
+        root  = Node("root")
+        off   = root.serialize_clip(1, 30, type="joint", step=0.5)
+        on    = root.serialize_clip(1, 30, type="joint", step=0.5, euler_filter=True)
+        self.assertEqual(on.frame_count, 59)
+        if _NUMBERED:
+            np.testing.assert_array_equal(on.frame_numbers, np.arange(1.0, 30.25, 0.5))
+        before, after = _rotate_rows(off, names), _rotate_rows(on, names)
+        self.assertGreater(_step(before), 180.0)
+        self.assertLess(_step(after), 180.0)
+        self.assert_same_poses(after, before, range(6))
+
+    def test_parallel_from_a_dg_session(self):
+        names = _tumbling()
+        root  = Node("root")
+        cmds.evaluationManager(mode="off")
+        want = _rotate_rows(root.serialize_clip(1, 30, type="joint", euler_filter=True), names)
+        got  = _rotate_rows(root.serialize_clip(1, 30, type="joint", euler_filter=True, evaluation="parallel"), names)
+        self.assertEqual(cmds.evaluationManager(query=True, mode=True)[0], "off")
+        np.testing.assert_allclose(got, want, rtol=0, atol=1e-9)
+        self.assertLess(_step(got), 180.0)
+
+    def test_once_on_what_the_clip_holds_last(self):
+        """Under parallel evaluation with ``verify_evaluation=True``, a read that lags is read
+        again with the manager off: the filter runs once, on that read."""
+        names = _tumbling()
+        root  = Node("root")
+        cmds.evaluationManager(mode="off")
+        want = _rotate_rows(root.serialize_clip(1, 30, type="joint", euler_filter=True), names)
+        real = _clip_sample._stepped
+
+        def lagging(plan, times, unit):
+            threes, ones, moved = real(plan, times, unit)
+            if cmds.evaluationManager(query=True, mode=True)[0] != "off":
+                threes[1:] = threes[:-1].copy()
+            return threes, ones, moved
+
+        cmds.evaluationManager(mode="parallel")
+        with mock.patch.object(_clip_sample, "_stepped", side_effect=lagging), self.assertLogs(_LOG, level="WARNING"):
+            with mock.patch.object(transforms, "euler_filter", wraps=transforms.euler_filter) as euler_filter:
+                got = root.serialize_clip(1, 30, type="joint", euler_filter=True, verify_evaluation=True)
+        euler_filter.assert_called_once()
+        np.testing.assert_allclose(_rotate_rows(got, names), want, rtol=0, atol=1e-9)
+
+    def test_channels_by_name(self):
+        """The rotate named is filtered as a driven one is; one not named is not read, one
+        static value: nothing moves."""
+        names = _tumbling()
+        root  = Node("root")
+        want  = root.serialize_clip(1, 30, type="joint", euler_filter=True)
+        got   = root.serialize_clip(1, 30, type="joint", channels=["rotate"], euler_filter=True)
+        np.testing.assert_array_equal(_rotate_rows(got, names), _rotate_rows(want, names))
+        off = root.serialize_clip(1, 30, type="joint", channels=["translate"])
+        on  = root.serialize_clip(1, 30, type="joint", channels=["translate"], euler_filter=True)
+        self.assert_same_clip(on, off)
+
+    def test_what_is_no_bool(self):
+        root = _skeleton()
+        with mock.patch.object(_clip_sample, "record") as record:
+            for value in (1, 0, None, "yes", np.bool_(True)):
+                with self.subTest(value=value):
+                    with self.assertRaisesRegex(TypeError, r"serialize_clip: euler_filter= takes a bool, not "):
+                        root.serialize_clip(1, 10, euler_filter=value)
+        record.assert_not_called()
+
+    def test_a_cgmath_with_no_euler_filter(self):
+        """True is refused before anything is read; False reads as ever."""
+        root  = _skeleton()
+        want  = root.serialize_clip(1, 10)
+        words = r"serialize_clip: euler_filter=True needs a cgmath whose transforms hold euler_filter; this cgmath is "
+        self.assertTrue(_clip_sample.holds_euler_filter())
+        with mock.patch.object(_clip_sample, "holds_euler_filter", return_value=False):
+            with mock.patch.object(_clip_sample, "record") as record:
+                with self.assertRaisesRegex(ImportError, words):
+                    root.serialize_clip(1, 10, euler_filter=True)
+            record.assert_not_called()
+            got = root.serialize_clip(1, 10, euler_filter=False)
+        self.assert_same_clip(got, want)

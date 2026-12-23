@@ -722,15 +722,17 @@ def _serialize_hierarchy(
 
 
 def _serialize_clip(
-    root:    DAGNode,
-    first:   int,
-    last:    int,
-    kinds:   tuple   | None,
-    exclude: tuple,
-    mode:    str,
-    names:   tuple,
-    verify:  bool,
-    step:    int     | float,
+    root:         DAGNode,
+    first:        int,
+    last:         int,
+    kinds:        tuple   | None,
+    exclude:      tuple,
+    mode:         str,
+    names:        tuple,
+    verify:       bool,
+    step:         int     | float,
+    evaluation:   str     | None,
+    euler_filter: bool,
 ) -> ClipData:
     """`Transform.serialize_clip`, its arguments checked: the walk, then the frames
     (`rig.nodetypes._clip_sample`), which read the nodes once with the timeline on `first`,
@@ -745,7 +747,9 @@ def _serialize_clip(
         _set_parent_uuid(tree[0], None)
         return tree
 
-    clip = _clip_sample.record("serialize_clip", objs, read_rest, first, last, mode, names, verify, step)
+    clip = _clip_sample.record(
+        "serialize_clip", objs, read_rest, first, last, mode, names, verify, step, evaluation, euler_filter
+    )
     _warn_left_out("serialize_clip", skipped, lost)
     return clip
 
@@ -1236,32 +1240,32 @@ class Transform(DAGNode):
         if parent is not None:
             _set_parent_uuid(node, type(parent)._raw_get_uuid(parent))
 
+        # every channel off this node, by the name that is its alone: the data's is the short
+        # one, and getAttr answers for every node that shares it, the first one's first
+        name = _name_of(self)
+
         # if there is a locatorShape, set this type as "locator"
-        node.node_type = cmds.nodeType(_name_of(self))
+        node.node_type = cmds.nodeType(name)
 
         if node.node_type == "joint":
-            # off this node, by the name that is its alone: the data's is the short one, and
-            # getAttr answers for every joint that shares it, the first one's first
-            node.joint_orient             = np.array(cmds.getAttr(f"{_name_of(self)}.jo")[0])
-            node.segment_scale_compensate = bool(cmds.getAttr(f"{_name_of(self)}.ssc"))
-            node.rotate_axis              = np.array(self.find_attr("ra").get()[0])
-            node.radius                   = self.find_attr("radius").get()
+            node.joint_orient             = np.array(cmds.getAttr(f"{name}.jo")[0])
+            node.segment_scale_compensate = bool(cmds.getAttr(f"{name}.ssc"))
+            node.rotate_axis              = np.array(cmds.getAttr(f"{name}.ra")[0])
+            node.radius                   = cmds.getAttr(f"{name}.radius")
 
         else:
-            locators = cmds.listRelatives(
-                _name_of(self), c=True, ni=True, f=False, type="locator"
-            )
+            locators = cmds.listRelatives(name, c=True, ni=True, f=False, type="locator")
 
             # the shape's localScale/localPosition are not carried, only the kind
             if locators:
                 node.node_type = "locator"
 
-        node.scale        = np.array(self.find_attr("s").get()[0])
-        node.rotate       = np.array(self.find_attr("r").get()[0])
-        node.translate    = np.array(self.find_attr("t").get()[0])
-        node.rotate_order = self.find_attr("ro").get()
-        node.rotate_axis  = np.array(self.find_attr("ra").get()[0])
-        node.visibility   = self.find_attr("v").get()
+        node.scale        = np.array(cmds.getAttr(f"{name}.s")[0])
+        node.rotate       = np.array(cmds.getAttr(f"{name}.r")[0])
+        node.translate    = np.array(cmds.getAttr(f"{name}.t")[0])
+        node.rotate_order = cmds.getAttr(f"{name}.ro")
+        node.rotate_axis  = np.array(cmds.getAttr(f"{name}.ra")[0])
+        node.visibility   = cmds.getAttr(f"{name}.v")
 
         # capture user defined attrs
         attrs = self.list_attr(ud=True)
@@ -1440,8 +1444,10 @@ class Transform(DAGNode):
         type:              str  | list | None = None,
         exclude:           str  | list | None = None,
         channels:          str  | list        = "driven",
+        evaluation:        str  | None        = None,
         verify_evaluation: bool               = False,
         step:              int  | float       = 1,
+        euler_filter:      bool               = False,
     ) -> ClipData:
         """Serialize a whole hierarchy over a range of frames: this node and
         the transforms and joints below it as a ClipData, one frame of the
@@ -1450,6 +1456,8 @@ class Transform(DAGNode):
             clip = Node("char:root").serialize_clip(type="joint", exclude="*helper__*")
             clip = Node("char:root").serialize_clip(step=0.5)                 # two samples a frame
             clip = Node("char:root").serialize_clip(verify_evaluation=True)   # checked against DG's values on a few frames
+            clip = Node("char:root").serialize_clip(evaluation="parallel")    # read under parallel evaluation
+            clip = Node("char:root").serialize_clip(euler_filter=True)        # each rotate row nearest the one before
 
         Args:
             start: The first frame, a whole number. None (the default): the
@@ -1475,6 +1483,14 @@ class Transform(DAGNode):
                 A name or a list of them (``["rotate", "flash"]``): those
                 channels on every node that has them, driven or not, and
                 nothing else.
+            evaluation: By keyword only, the evaluation manager's mode the
+                frames are read in. None (the default): the session's, as
+                it is. ``"parallel"``, or ``"dg"`` (the manager off): that
+                mode is set for the frames read off the timeline, and the
+                session's is put back after them, whatever happens. Nothing
+                is set when the session is in that mode already, or when no
+                frame is stepped (every channel read off its curve, or
+                nothing driven). Serial evaluation is not taken.
             verify_evaluation: By keyword only, a bool, read with the
                 evaluation manager on. False (the default): what the manager
                 computes is what the clip holds. True: it is checked against
@@ -1489,6 +1505,10 @@ class Transform(DAGNode):
                 each is one frame of the clip, whose rate is the scene's
                 divided by `step` (48 for 0.5 in a scene at 24), and one
                 warning says so.
+            euler_filter: By keyword only, a bool. False (the default): each
+                rotate row is what Maya gives on its frame. True: each is on
+                the representation of its rotation nearest the row before,
+                in its node's rotate order, as said below.
 
         The channels: ``scale``, ``rotate``, ``translate``, ``rotateAxis``, a
         joint's ``jointOrient``, ``visibility``, and the user defined
@@ -1564,14 +1584,47 @@ class Transform(DAGNode):
         which is right (and so is what the manager computes for it). The
         check samples: a channel that lags on other frames only passes.
 
+        With `evaluation`, the frames are read in the mode it names, and
+        what is said above holds for that mode: with ``"dg"`` nothing is
+        checked. Which mode is faster depends on the scene: 300 frames of
+        200 joints a constraint moves, in a scene that holds nothing else,
+        read in a quarter of DG's time under parallel evaluation, the
+        change of mode and back included, the values the same to the bit;
+        in a scene that holds much else to evaluate (meshes a skin
+        deforms), parallel evaluation computes all of it on every frame
+        and DG can be the faster. A change of mode empties the cache of
+        cached playback.
+
+        With `euler_filter`, a rotate that jumps from one row to the next by
+        a whole turn, or to the other Euler angles of the same rotation (as
+        a constraint, an IK solver or an offset put into the channels can
+        write it), turns the short way: each row of the clip's ``rotate`` is
+        on the representation nearest the row before, in the node's rotate
+        order (cgmath's ``euler_filter``). The values are those of Maya's
+        Euler filter (``filterCurve``) wherever that one keeps the pose
+        within 0.000115 degree; on a row after one at gimbal lock (the
+        middle angle at 90 or -90 degrees) Maya's can turn the pose further,
+        and there the pose is kept and the values can differ from Maya's
+        from that row on. Every pose is as it was, within 0.000115 degree on
+        a row after one at gimbal lock and to rounding on any other, the
+        first row as read, and a value the filter does not move the same to
+        the bit. A node that keeps the curve of a rotate axis
+        (``clip.curves``) is left as it is, its rows being what the curve
+        plays; every other channel is untouched.
+
         Raises (every check but the last runs before anything is read):
             TypeError: ``start`` or ``end`` is no whole number; ``type``,
                 ``exclude`` or ``channels`` is no str and no list of them;
-                ``verify_evaluation`` is no bool; ``step`` is no number.
+                ``verify_evaluation`` is no bool; ``step`` is no number;
+                ``evaluation`` is no str and not None; ``euler_filter`` is no
+                bool.
+            ImportError: ``euler_filter=True`` on a cgmath whose transforms
+                hold no ``euler_filter``.
             ValueError: ``end`` is before ``start``, or the playback range
-                holds no whole frame; ``step`` is not above 0; ``type``
-                names a node type no TransformData describes; ``channels``
-                names a channel no node recorded has.
+                holds no whole frame; ``step`` is not above 0;
+                ``evaluation`` is neither ``"dg"`` nor ``"parallel"``;
+                ``type`` names a node type no TransformData describes;
+                ``channels`` names a channel no node recorded has.
 
         Returns:
             A ClipData object at the scene's ``fps``: ``frame_count`` rows
@@ -1591,8 +1644,12 @@ class Transform(DAGNode):
         mode, names = _clip_sample.channel_choice("serialize_clip", channels)
         if not isinstance(verify_evaluation, bool):
             raise TypeError(f"serialize_clip: verify_evaluation= takes a bool, not {verify_evaluation!r}")
-        step = _clip_sample.step_size("serialize_clip", step)
-        return _serialize_clip(self, first, last, kinds, patterns, mode, names, verify_evaluation, step)
+        step      = _clip_sample.step_size("serialize_clip", step)
+        evaluated = _clip_sample.evaluation_mode("serialize_clip", evaluation)
+        filtered  = _clip_sample.euler_filtering("serialize_clip", euler_filter)
+        return _serialize_clip(
+            self, first, last, kinds, patterns, mode, names, verify_evaluation, step, evaluated, filtered
+        )
 
     @classmethod
     @_typed_creator

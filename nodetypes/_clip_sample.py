@@ -4,16 +4,22 @@ Nothing here edits a node, so no undo rule applies. The timeline is stepped by t
 (``MAnimControl.setCurrentTime``, which no undo entry records) and put back, with the
 viewports' refresh suspended meanwhile (``refresh -suspend``, not undoable either): the
 graph evaluates on every frame and nothing is drawn. The one thing changed and put back
-besides is the evaluation mode, when the check below is asked for and fails (`_unmanaged`):
-no undo entry records that either (measured).
+besides is the evaluation mode: for the frames, when ``evaluation=`` names another one than
+the session's (`record`), and when the check below is asked for and fails (`_unmanaged`).
+No undo entry records that either (measured).
 
 Speed comes from reading little, once a sample:
 
 * the plan (`_plan`) is made once: the plugs to read, as ``MPlug`` objects. By default only
   what has an input (a key, a constraint, any connection), and the rotate and translate of
   the joints an ikHandle turns, which the solver writes with no connection;
-* a sample is one time change, then one data handle per channel of three (``asDouble3``,
-  no command, no string) and one ``asDouble`` per number, into numpy rows;
+* a sample is one time change, then one call per channel of three, no command, no string:
+  a transform's or a joint's scale, rotate and translate through its ``MFnTransform``
+  (``scale()``, ``rotation()``, ``translation(kTransform)``: the plug's values to the
+  bit, pulled as a read of the plug pulls them, at a quarter to a third of a data
+  handle's cost; measured in DG and parallel, keyed, constrained, by IK, past limits and
+  turns, every rotate order), any other one through its data handle (``asDouble3``);
+  then one ``asDouble`` per number. Each kind goes into its numpy row at once;
 * the clip is built once, each channel written as one (F, N, 3) block. What does not
   change along the frames stays one static value (cgmath's rule).
 
@@ -66,6 +72,22 @@ fail the check whatever the manager did: it is then recorded with the manager of
 is right (measured: DG's stepped values are the simulation's, and so are parallel's,
 which is what the clip holds when nothing is checked).
 
+``evaluation=`` (`evaluation_mode`) names the mode the frames are read in, ``"dg"`` (the
+manager off) or ``"parallel"``, where the session is in another one. It is set once the
+plan says the timeline is stepped, so never for a hierarchy read off its curves, and what
+is read once (``read_rest``) is read in the session's mode before it. One time change is
+thrown away after the change, as above; the session's mode is put back after the frames,
+whatever happens, and one more change is thrown away before the timeline goes back. The
+check follows the mode set: none with the manager off. Serial evaluation is not taken: it
+lags on a cycle (above). A change of mode and back is paid on every call (the graph is
+built again on every change), and it empties the cache of cached playback, which the
+frames played after it fill again. Which mode is the faster depends on the scene.
+Measured in a Maya 2025 with viewports, a whole call: 300 frames of 200 joints a parent
+and a scale constraint move, in a scene that holds nothing else, take 3.5 s in a DG
+session and 0.8 s with ``"parallel"`` asked there, the values the same to the bit. A
+scene that holds much else to evaluate (meshes a skin deforms) has all of it computed on
+every frame under parallel evaluation, and there DG can be the faster.
+
 Values are Maya's internal ones (centimetres, radians), turned into the scene's units once
 at the end, as ``getAttr`` gives them.
 
@@ -80,13 +102,31 @@ is checked against a time context on a few rows (`_suspects`); a failure steps t
 as for any other hierarchy. The timeline still goes to the first frame, for what is not
 recorded. Under the scene's time warp the timeline is stepped (`_time_warped`): it alone
 plays the warp.
+
+Euler filter. A rotate a constraint, an IK solver or a decomposition writes can jump from
+one frame to the next by a whole turn, or to the other Euler angles of the same rotation:
+the pose is right on every frame, and what reads between two rows turns the long way.
+``euler_filter=True`` (`euler_filtering`) has each rotate row on the representation of its
+rotation nearest the row before, in its node's rotate order (cgmath's ``euler_filter``),
+once the clip is built, its offsets folded and its curves kept (`_filter_rotate`). The
+values are those of Maya's Euler filter (``filterCurve``) wherever that one keeps the pose
+within 0.000115 degree; on a row after one at gimbal lock (the middle angle at 90 or -90
+degrees) Maya's can turn the pose further, and there the pose is kept and the values can
+differ from Maya's from that row on. So every pose is as it was read, within 0.000115
+degree on a row after one at gimbal lock and to rounding on any other. The first row stays
+as read; a node that keeps the curve of a rotate axis is left alone, its rows being what
+the curve plays; the filter works in radians and only a value it moves is turned into the
+scene's unit again, so every other keeps its bits. Measured on 200 joints over 300 frames:
+about 3 ms of the call.
 """
 
 from __future__ import annotations
 
+import functools
 import logging
 import math
 import numbers
+import os
 from typing import Any, Callable
 
 import numpy as np
@@ -96,6 +136,9 @@ from rig._internal.journal import cmds_edit as _cmds_edit
 from rig.nodetypes import _clip_curves, _offsets
 
 LOGGER = logging.getLogger(__name__)
+
+# the node types whose scale, rotate and translate a sample reads through their MFnTransform
+_TRANSFORMS = ("transform", "joint")
 
 # the channels of three a clip holds frame by frame that rig serializes, as (the clip's
 # member, Maya's attribute, its unit); a transform has no joint orient
@@ -139,17 +182,25 @@ _MOVES = 1e-5
 # the frames checked against a time context past the first one, at most
 _CHECKED = 3
 
+# what ``evaluation=`` takes, and the evaluation manager's mode each one sets
+_EVALUATIONS = {"dg": "off", "parallel": "parallel"}
+
+# a node's rotate, axis by axis, as a clip names the curve of each: a node that keeps one is
+# not filtered (`_filter_rotate`)
+_ROTATE_AXES = ("rotate_x", "rotate_y", "rotate_z")
+
 
 class _Plan:
     """What is read on every frame, made once: the plugs, and where each lands."""
 
     __slots__ = (
-        "threes", "three_place", "three_unit", "three_solved", "scalars", "scalar_unit", "visible", "users",
-        "moved", "moved_node", "fixed",
+        "threes", "three_read", "three_place", "three_unit", "three_solved", "scalars", "scalar_unit", "visible",
+        "users", "moved", "moved_node", "fixed",
     )
 
     def __init__(self):
         self.threes       = []  # MPlug, a compound of three doubles
+        self.three_read   = []  # what reads it on a sample, per plug of `threes` (`_reader`)
         self.three_place  = []  # (index in _THREES, node) per plug of `threes`
         self.three_unit   = []  # "angle", "linear" or None per plug of `threes`
         self.three_solved = []  # True per plug of `threes` an IK solver writes
@@ -200,6 +251,36 @@ def step_size(method: str, step: Any) -> int | float:
     if not math.isfinite(step) or step <= 0:
         raise ValueError(f"{method}: step= takes a number of frames above 0, not {step!r}")
     return int(step) if float(step).is_integer() else float(step)
+
+
+def evaluation_mode(method: str, evaluation: Any) -> str | None:
+    """What ``evaluation=`` says: None (the session's mode, as it is), or the evaluation
+    manager's mode the timeline is stepped in, ``"off"`` for ``"dg"`` and ``"parallel"``.
+    Serial evaluation is not taken: it lags one frame on a channel in a cycle (above). A
+    TypeError for anything that is no str, a ValueError for another name, both before
+    anything is read."""
+    if evaluation is None:
+        return None
+    if not isinstance(evaluation, str) or evaluation not in _EVALUATIONS:
+        error = ValueError if isinstance(evaluation, str) else TypeError
+        raise error(f"{method}: evaluation= takes None (the session's mode), 'dg' or 'parallel', not {evaluation!r}")
+    return _EVALUATIONS[evaluation]
+
+
+def euler_filtering(method: str, euler_filter: Any) -> bool:
+    """What ``euler_filter=`` says: whether the rotate rows are filtered (`_filter_rotate`).
+    A TypeError for anything that is no bool, and for True an ImportError on a cgmath with no
+    Euler filter (`holds_euler_filter`), both before anything is read."""
+    if not isinstance(euler_filter, bool):
+        raise TypeError(f"{method}: euler_filter= takes a bool, not {euler_filter!r}")
+    if euler_filter and not holds_euler_filter():
+        import cgmath
+
+        raise ImportError(
+            f"{method}: euler_filter=True needs a cgmath whose transforms hold euler_filter; this cgmath is "
+            f"{getattr(cgmath, '__version__', '?')} at {os.path.dirname(cgmath.__file__)}"
+        )
+    return euler_filter
 
 
 def sample_times(first: int, last: int, step: int | float) -> list:
@@ -280,6 +361,14 @@ def holds_frame_numbers() -> bool:
     return hasattr(ClipData, "sample")
 
 
+def holds_euler_filter() -> bool:
+    """True when this cgmath puts Euler angles sampled over time each on the representation of
+    its rotation nearest the frame before: its ``cgmath.transforms`` has ``euler_filter``."""
+    from cgmath import transforms
+
+    return hasattr(transforms, "euler_filter")
+
+
 def _user_candidates(attrs: dict) -> dict:
     """``{name: the names of its numbers}`` of the user defined attributes `attrs` (a
     TransformData's specs) a clip can hold frame by frame, keyable or not: a number, a bool
@@ -305,6 +394,27 @@ def _user_candidates(attrs: dict) -> dict:
     return found
 
 
+def _reader(plug: OpenMaya.MPlug, channel: int, transform: OpenMaya.MFnTransform | None) -> Callable[[], Any]:
+    """What reads the channel of three `plug`, `channel` its index in `_THREES`, on a sample:
+    a call that gives its three numbers, Maya's internal values. The scale, rotate or
+    translate of a transform or a joint is read through the node's `transform` (None for
+    any other node type), anything else through the plug's data handle."""
+    if transform is not None and channel == 0:
+        return transform.scale
+    if transform is not None and channel == 1:
+        return transform.rotation
+    if transform is not None and channel == 2:
+        return functools.partial(transform.translation, OpenMaya.MSpace.kTransform)
+
+    def read() -> list:
+        handle = plug.asMDataHandle()
+        values = handle.asDouble3()
+        plug.destructHandle(handle)
+        return values
+
+    return read
+
+
 def _plan(method: str, objs: list, tree: list, mode: str, names: tuple) -> _Plan:
     """The plugs read on every frame for the nodes `objs` (their MObjects) and `tree` (their
     TransformData, read once), by `mode` (`channel_choice`): what is driven, everything a
@@ -318,6 +428,7 @@ def _plan(method: str, objs: list, tree: list, mode: str, names: tuple) -> _Plan
     for index, (obj, data) in enumerate(zip(objs, tree)):
         node  = OpenMaya.MFnDependencyNode(obj)
         by_ik = OpenMaya.MObjectHandle(obj).hashCode() in solved
+        moves = OpenMaya.MFnTransform(obj) if node.typeName in _TRANSFORMS else None
 
         offset, matrix = _offsets.held(obj)
         if offset is not None:
@@ -337,6 +448,7 @@ def _plan(method: str, objs: list, tree: list, mode: str, names: tuple) -> _Plan
             if taken:
                 met.add(member)
                 plan.threes.append(plug)
+                plan.three_read.append(_reader(plug, channel, moves))
                 plan.three_place.append((channel, index))
                 plan.three_unit.append(unit)
                 plan.three_solved.append(by_ik and member in _SOLVED_BY_IK)
@@ -383,22 +495,24 @@ def _plan(method: str, objs: list, tree: list, mode: str, names: tuple) -> _Plan
 def _stepped(plan: _Plan, times: list, unit: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Every sample of `times` read off the timeline, one time change each: ``(threes, ones,
     moved)``. (F, the plan's channels of three, 3) and (F, its numbers) are Maya's internal
-    values; (F, its driven offsets, 4, 4) is in the scene's unit (`_offsets.value`)."""
-    threes   = np.empty((len(times), len(plan.threes), 3))
+    values; (F, its driven offsets, 4, 4) is in the scene's unit (`_offsets.value`). On a
+    sample the channels of three are read in the plan's order (`_reader`), then the numbers,
+    then the offsets, each kind into its row at once."""
+    threes   = np.empty((len(times), 3 * len(plan.threes)))
     ones     = np.empty((len(times), len(plan.scalars)))
     moved    = np.empty((len(times), len(plan.moved), 4, 4))
     set_time = OpenMayaAnim.MAnimControl.setCurrentTime
     for row, time in enumerate(times):
         set_time(OpenMaya.MTime(time, unit))
-        for column, plug in enumerate(plan.threes):
-            handle              = plug.asMDataHandle()
-            threes[row, column] = handle.asDouble3()
-            plug.destructHandle(handle)
-        for column, plug in enumerate(plan.scalars):
-            ones[row, column] = plug.asDouble()
+        values = []
+        extend = values.extend
+        for read in plan.three_read:
+            extend(read())
+        threes[row] = values
+        ones[row]   = [plug.asDouble() for plug in plan.scalars]
         for column, plug in enumerate(plan.moved):
             moved[row, column] = _offsets.value(plug)
-    return threes, ones, moved
+    return threes.reshape(len(times), len(plan.threes), 3), ones, moved
 
 
 def _curves(plan: _Plan) -> tuple[list, list]:
@@ -562,30 +676,37 @@ def _unmanaged(plan: _Plan, times: list, unit: int, managed: str) -> tuple[np.nd
 
 
 def record(
-    method:    str,
-    objs:      list,
-    read_rest: Callable[[], list],
-    first:     int,
-    last:      int,
-    mode:      str,
-    names:     tuple,
-    verify:    bool               = False,
-    step:      int | float        = 1,
+    method:       str,
+    objs:         list,
+    read_rest:    Callable[[], list],
+    first:        int,
+    last:         int,
+    mode:         str,
+    names:        tuple,
+    verify:       bool                       = False,
+    step:         int                | float = 1,
+    evaluation:   str                | None  = None,
+    euler_filter: bool                       = False,
 ) -> Any:
     """The ClipData of the nodes `objs` (their MObjects, root first, parents first) from
     frame `first` to `last`, a sample every `step` frames: `read_rest` gives their
     TransformData, and is called with the timeline on `first`, so what is not recorded holds
-    its value there. With the evaluation manager on and `verify`, what is read is checked
-    (`_suspects`), and read once more with the manager off when it fails. The timeline, the
-    evaluation mode and the viewports' refresh are put back whatever happens."""
-    unit    = OpenMaya.MTime.uiUnit()
-    times   = sample_times(first, last, step)
-    control = OpenMayaAnim.MAnimControl
-    before  = control.currentTime()
-    managed = cmds.evaluationManager(query=True, mode=True)[0]
-    managed = None if managed == "off" else managed
-    drawn   = not cmds.about(batch=True)
-    rebuilt = False
+    its value there. With `evaluation` (`evaluation_mode`), the timeline is stepped in that
+    mode when the session is in another one: the mode is set once the plan says the timeline
+    is stepped, and put back after. With the evaluation manager on and `verify`, what is read
+    is checked (`_suspects`), and read once more with the manager off when it fails. The
+    timeline, the evaluation mode and the viewports' refresh are put back whatever happens.
+    With `euler_filter`, the rotate rows of the clip built from the last read are filtered
+    (`_clip`), once."""
+    unit     = OpenMaya.MTime.uiUnit()
+    times    = sample_times(first, last, step)
+    control  = OpenMayaAnim.MAnimControl
+    before   = control.currentTime()
+    found    = cmds.evaluationManager(query=True, mode=True)[0]
+    managed  = None if found == "off" else found
+    drawn    = not cmds.about(batch=True)
+    rebuilt  = False
+    switched = False
     if drawn:
         cmds.refresh(suspend=True)
     try:
@@ -607,6 +728,13 @@ def record(
             if read is not None and any(_suspects(plan, times, unit, *read)[:3]):
                 read = None
         if read is None:
+            if evaluation is not None and evaluation != found:
+                # the mode asked for, put back below; the first time change after it is
+                # thrown away, as above
+                switched = True
+                managed  = None if evaluation == "off" else evaluation
+                _cmds_edit.evaluationManager(mode=evaluation)
+                control.setCurrentTime(OpenMaya.MTime(first - 1, unit))
             read = _stepped(plan, times, unit)
             if managed and verify:
                 suspects = _suspects(plan, times, unit, *read)
@@ -618,14 +746,16 @@ def record(
                     read    = _unmanaged(plan, times, unit, managed)
                     LOGGER.warning(_failing(method, managed, tree, plan, suspects))
     finally:
-        if rebuilt:
+        if switched:
+            _cmds_edit.evaluationManager(mode=found)
+        if rebuilt or switched:
             # the mode is back and its graph is not built: one more change that is thrown
             # away, to a frame that is neither the last one read nor the one to go back to
             control.setCurrentTime(OpenMaya.MTime(max(times[-1], before.asUnits(unit)) + 1.0, unit))
         control.setCurrentTime(before)
         if drawn:
             cmds.refresh(suspend=False)
-    return _clip(method, tree, plan, *read, first, step, curves)
+    return _clip(method, tree, plan, *read, first, step, curves, euler_filter)
 
 
 def _failing(method: str, managed: str, tree: list, plan: _Plan, suspects: tuple) -> str:
@@ -660,23 +790,50 @@ def _scale(units: list) -> np.ndarray:
     return np.array([by_unit[unit] for unit in units], dtype=float)
 
 
+def _filter_rotate(clip: Any, kept: set) -> None:
+    """The rotate rows of `clip` along its frames, each on the representation of its
+    rotation nearest the row before, in its node's rotate order (cgmath's ``euler_filter``):
+    every pose as it was (within 0.000115 degree on a row after one at gimbal lock), no axis
+    a half turn or more from the row before where the node turns less than that. The first
+    row of each node is kept, and so is every node of `kept` (uuids: a node that keeps the
+    curve of a rotate axis, whose rows are what it plays). The filter works in radians, and
+    only a value it moves is turned back into the scene's unit: any other keeps its bits."""
+    from cgmath.transforms import euler_filter
+
+    columns = [column for column, node in enumerate(clip.list) if node.uuid not in kept]
+    if not columns:
+        return
+    unit    = OpenMaya.MAngle.internalToUI(1.0)
+    block   = np.array(clip.rotate, dtype=float)
+    rows    = block[:, columns]
+    radians = rows / unit
+    turned  = euler_filter(radians, np.asarray(clip.rotate_order)[columns])
+    moved   = turned != radians
+    if moved.any():
+        block[:, columns] = np.where(moved, turned * unit, rows)
+        clip.rotate       = block
+
+
 def _clip(
-    method: str,
-    tree:   list,
-    plan:   _Plan,
-    threes: np.ndarray,
-    ones:   np.ndarray,
-    moved:  np.ndarray,
-    first:  int,
-    step:   int        | float = 1,
-    curves: tuple      | None  = None,
+    method:       str,
+    tree:         list,
+    plan:         _Plan,
+    threes:       np.ndarray,
+    ones:         np.ndarray,
+    moved:        np.ndarray,
+    first:        int,
+    step:         int        | float = 1,
+    curves:       tuple      | None  = None,
+    euler_filter: bool               = False,
 ) -> Any:
     """The ClipData of `tree` (the nodes at the first frame) and what was read (`_stepped`):
     each channel one block, a node's visibility, then the user attributes that change,
-    keyable or not, the offsets, put into the channels (`_offsets.fold`), and last the
-    curves (`_curves`), each kept beside its channel's rows where the rows are what it plays
+    keyable or not, the offsets, put into the channels (`_offsets.fold`), then the curves
+    (`_curves`), each kept beside its channel's rows where the rows are what it plays
     (`_clip_curves.beside`, then ``clip.curves.attach`` for all of them in one call: the
-    rows are never written). An older
+    rows are never written), and last, with `euler_filter`, the rotate rows filtered
+    (`_filter_rotate`): a rotate an offset was put into too, and none of a node that keeps
+    the curve of a rotate axis. An older
     cgmath's clip holds a keyable user attribute only (`holds_any_user_attribute`): there,
     one that changes and is not keyable is keyable in the data, named in one warning.
 
@@ -747,6 +904,7 @@ def _clip(
     if offsets:
         _offsets.fold(clip, offsets, method)
 
+    kept = {}  # {uuid: {channel: whether the clip keeps its curve}}
     if curves is not None and count > 1:
         numbers = np.asarray(clip.frame_numbers, dtype=float)
         scales  = _scale(plan.three_unit), _scale(plan.scalar_unit)
@@ -769,7 +927,10 @@ def _clip(
             for leaf, column in zip(leaves, columns) if (index, name) in animated else ():
                 hold(index, leaf, curves[1][column], scales[1][column])
         if found:
-            clip.curves.attach(found)
+            kept = clip.curves.attach(found)
+
+    if euler_filter and count > 1:
+        _filter_rotate(clip, {uuid for uuid, held in kept.items() if any(held.get(axis) for axis in _ROTATE_AXES)})
 
     if marked:
         LOGGER.warning(

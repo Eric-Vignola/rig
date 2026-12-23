@@ -4251,6 +4251,8 @@ clip = root.serialize_clip(1, 150, channels="all")                           # e
 clip = root.serialize_clip(channels=["rotate", "flash"])                     # those channels only
 clip = root.serialize_clip(step=0.5)                                         # two samples a frame
 clip = root.serialize_clip(verify_evaluation=True)                           # checked against DG's values on a few frames
+clip = root.serialize_clip(evaluation="parallel")                            # read under parallel evaluation
+clip = root.serialize_clip(euler_filter=True)                                # each rotate row nearest the one before
 pose = root.serialize_hierarchy(type="joint", exclude="*helper__*")          # the same filter, one pose
 ```
 
